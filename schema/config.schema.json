@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/specl/schema/config.schema.json",
+  "title": "specl config",
+  "description": "The contents of specl.config.json.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "specs": {
+      "default": [
+        "specs/**/*.specl.{ts,mts,js,mjs,json,yaml,yml}"
+      ],
+      "description": "Globs of spec source files.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tests": {
+      "default": [
+        "**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+        "**/{test,tests,__tests__,e2e}/**",
+        "**/*_test.{go,py,rb}",
+        "**/test_*.py",
+        "**/*{Test,Tests,IT}.{java,kt,cs}",
+        "**/*.{feature,hurl,bats}"
+      ],
+      "description": "Globs of files scanned for criterion IDs.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ignore": {
+      "default": [
+        "**/node_modules/**",
+        "**/.venv/**",
+        "**/venv/**",
+        "**/site-packages/**",
+        "**/__pycache__/**",
+        "**/.tox/**",
+        "**/vendor/**",
+        "**/target/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/coverage/**",
+        "**/.git/**",
+        "**/fixtures/**"
+      ],
+      "description": "Globs never read by specl.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "docs": {
+      "default": [
+        "docs/**/*.md"
+      ],
+      "description": "Globs of Markdown whose front matter `id` can be linked from a spec.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "outDir": {
+      "default": "specs/generated",
+      "description": "Where the compiled contract is written. Commit this directory.",
+      "type": "string"
+    },
+    "evidenceDir": {
+      "default": ".specl",
+      "description": "Where evidence for the current commit is written. Do not commit it.",
+      "type": "string"
+    },
+    "attestationsDir": {
+      "default": "specs/attestations",
+      "description": "Where manual attestations are kept. Commit this directory.",
+      "type": "string"
+    },
+    "junit": {
+      "default": [],
+      "description": "Globs of JUnit XML reports that carry test results.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "allowImports": {
+      "default": [
+        "zod",
+        "valibot",
+        "arktype",
+        "typebox",
+        "@sinclair/typebox",
+        "xstate"
+      ],
+      "description": "Packages a spec file may import, besides specl and relative files.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "checkFreshness": {
+      "default": true,
+      "description": "Report a passing test or recipe result as stale when code in the criterion scope, or a test that names it, changed after the result was recorded.",
+      "type": "boolean"
+    },
+    "guardSpecs": {
+      "default": false,
+      "description": "Whether the agent hook also blocks edits to spec source files.",
+      "type": "boolean"
+    },
+    "drift": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "base": {
+          "description": "Git ref to compare against. Defaults to the main branch of the remote.",
+          "type": "string"
+        },
+        "scope": {
+          "default": "warn",
+          "description": "Code changed inside a criterion scope while its criterion and tests did not.",
+          "type": "string",
+          "enum": [
+            "off",
+            "warn",
+            "error"
+          ]
+        },
+        "criterion": {
+          "default": "warn",
+          "description": "A criterion changed while none of its linked tests did.",
+          "type": "string",
+          "enum": [
+            "off",
+            "warn",
+            "error"
+          ]
+        },
+        "specWithCode": {
+          "default": "warn",
+          "description": "An active criterion was changed, removed or made inactive in the same diff as code it governs.",
+          "type": "string",
+          "enum": [
+            "off",
+            "warn",
+            "error"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

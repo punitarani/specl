@@ -1,0 +1,33 @@
+name: specl
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Drift compares against the base branch, so the gate needs history.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      # Make your test runner write JUnit XML into reports/. For Vitest:
+      #   vitest run --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+      - run: npm test
+      # Rebuilds the contract from source, runs recipes, and requires proof for every criterion.
+      - run: npx specl gate --strict --run --junit "reports/junit*.xml"
+      - name: Publish the report
+        if: always()
+        run: test -f .specl/report.md && cat .specl/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: specl-evidence
+          path: .specl/
+          include-hidden-files: true

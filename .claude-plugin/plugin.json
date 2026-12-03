@@ -1,0 +1,8 @@
+{
+  "name": "specl",
+  "version": "0.1.0",
+  "description": "Skills for specl: define what to build as typed specs with stable criterion IDs, then implement and verify against a deterministic gate.",
+  "license": "MIT",
+  "homepage": "https://github.com/punitarani/specl",
+  "repository": "https://github.com/punitarani/specl"
+}

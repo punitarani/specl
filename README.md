@@ -1,0 +1,301 @@
+# specl
+
+Typed specs with stable criterion IDs, and a gate that proves every criterion.
+
+specl keeps what a repository must do as a list of acceptance criteria. Each criterion has an ID
+that never changes, one checkable statement, and a declared way to prove it. A deterministic gate
+then answers one question per criterion: is it proven on this commit?
+
+It is built for repositories where coding agents write most of the code. Agents get a short index
+of what must hold and a command that tells them whether they are done. People get specs they can
+read in a pull request and a verdict the agent cannot edit.
+
+```ts
+// specs/checkout.specl.ts
+import { defineMachine, defineSpec } from 'specl';
+
+const checkout = defineMachine({
+  initial: 'cart',
+  states: {
+    cart: { on: { CHECKOUT: 'payment' } },
+    payment: { on: { PAY_OK: 'paid', PAY_FAILED: 'cart' } },
+    paid: { type: 'final' },
+  },
+});
+
+export default defineSpec({
+  id: 'checkout',
+  title: 'Checkout',
+  intent: './checkout.md',
+  scope: ['src/checkout/**'],
+  machines: { checkout },
+  criteria: [
+    {
+      id: 'CHK-001',
+      title: 'A successful payment completes the order',
+      given: 'a cart with at least one item',
+      when: 'the payment succeeds',
+      then: ['the order is marked paid', 'a receipt is sent'],
+      verify: {
+        kind: 'model',
+        machine: 'checkout',
+        transitions: [{ from: 'payment', event: 'PAY_OK' }],
+      },
+    },
+    {
+      id: 'CHK-002',
+      title: 'Totals never go negative',
+      shall: 'The system shall never produce an order total below zero.',
+      verify: 'property',
+    },
+  ],
+});
+```
+
+```ts
+// test/checkout.test.ts
+it('CHK-001: a successful payment completes the order', () => { ... });
+```
+
+```console
+$ npx specl gate --strict
+✓ passed     CHK-001  A successful payment completes the order
+    1 test passed.
+✗ unlinked   CHK-002  Totals never go negative
+    No test names CHK-002. Put the ID in a test name.
+
+2 criteria: 1 passed, 1 unlinked
+
+Gate failed. Evidence: .specl/evidence.json. Report: .specl/report.md.
+```
+
+## Quick start
+
+```sh
+npm install --save-dev specl
+npx specl init --ci
+```
+
+`init` writes a config, a starter spec, an `AGENTS.md` block, the agent skills and a GitHub Actions
+workflow. It never overwrites a file that exists. Then:
+
+1. Describe a capability in `specs/<name>.specl.ts` (or `.yaml`, `.json`).
+2. Run `npx specl compile`. Read `specs/generated/<name>.md`, the view reviewers see.
+3. Name each test after the criterion it proves.
+4. Make the test runner write JUnit XML and list it under `junit` in `specl.config.ts`.
+5. Run `npx specl gate --strict --run` locally and in CI.
+
+With a coding agent, the quick start is one sentence: "set up specl". The `specl-setup` skill does
+the rest.
+
+## How it works
+
+```mermaid
+flowchart LR
+  S[specs/*.specl.ts<br/>yaml, json] -->|specl compile| C[specs/generated/<br/>JSON contract, Markdown, index]
+  C --> G{specl gate}
+  T[test files<br/>named by criterion ID] --> G
+  J[JUnit XML] --> G
+  R[recipe runs] --> G
+  A[attestations<br/>by people] --> G
+  D[git diff] -->|drift| G
+  G --> E[.specl/evidence.json<br/>.specl/report.md]
+```
+
+| Piece          | What it does                                                                                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spec contract  | A spec is typed data: criteria, data models, state machines, links to PRDs and ADRs. TypeScript, YAML and JSON compile to the same JSON, described by a published JSON Schema.   |
+| Compiler       | Validates every spec, resolves links, and writes the JSON contract, a readable Markdown view with generated Mermaid diagrams, and an index. The output is committed and checked. |
+| Trace          | Links tests to criteria by the ID in the test name. Works with any language and framework.                                                                                       |
+| Recipes        | Criteria that are checked by running commands: a health endpoint, a CLI, a migration. Each step has a timeout, and a step that hangs is stopped with everything it started.      |
+| Attestations   | Criteria only a person can judge. Recorded by name, committed, and stale when the criterion or its code changes.                                                                 |
+| Drift          | Flags code that changed under a criterion while its tests did not, and an active criterion that changed together with its code.                                                  |
+| Gate           | Recomputes everything from source and writes the evidence record. The command CI runs.                                                                                           |
+| Agent adapters | `AGENTS.md` block, four skills, a context lookup, test scaffolds, importers for OpenSpec and Spec Kit, an optional Claude Code hook.                                             |
+
+## Writing criteria
+
+A criterion is one observable behavior, written in one of three forms:
+
+| Form            | Use it for              | Fields                                           |
+| --------------- | ----------------------- | ------------------------------------------------ |
+| Given/When/Then | Behavior with a trigger | `when`, `then`, optional `given`                 |
+| EARS            | Rules that always hold  | `shall`, optional `where`, `while`, `when`, `if` |
+| Free text       | Anything else           | `text`                                           |
+
+and proven in one of five ways:
+
+| `verify`                                  | Proof the gate accepts                                                                                                                                                                                                 |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'test'`                                  | A passing test whose name contains the ID.                                                                                                                                                                             |
+| `'property'`                              | A passing property-based test whose name contains the ID.                                                                                                                                                              |
+| `{ kind: 'model', machine, transitions }` | A passing test whose name contains the ID. The transitions say what the test must drive. specl checks that they exist in the machine (a compile error, and a type error in TypeScript), not that the test drives them. |
+| `{ kind: 'recipe', steps }`               | Every shell step exits and prints as expected.                                                                                                                                                                         |
+| `{ kind: 'manual', steps, expected }`     | A person ran the steps and recorded the result with `specl attest`.                                                                                                                                                    |
+
+A criterion is `active` by default. `draft` criteria are listed but not gated, so a spec can be
+reviewed and merged before the code. `deprecated` criteria are ignored and keep their ID taken.
+
+The full format is in [skills/specl-spec/reference.md](skills/specl-spec/reference.md).
+
+## Statuses
+
+| Status       | Meaning                                                  | Fails the gate  |
+| ------------ | -------------------------------------------------------- | --------------- |
+| `passed`     | Proven by a passing test, recipe or attestation.         | never           |
+| `failed`     | A linked test, a recipe step or an attestation failed.   | always          |
+| `unlinked`   | No test names the criterion.                             | always          |
+| `skipped`    | Every test that names it is todo or skipped.             | always          |
+| `linked`     | A test names it, but no result was supplied.             | with `--strict` |
+| `unverified` | A recipe has not run, or a manual check is not attested. | with `--strict` |
+| `stale`      | Evidence is older than the criterion, the code or tests. | with `--strict` |
+| `draft`      | Not gated yet.                                           | never           |
+
+A result counts for the code it was recorded on. When a file in a criterion's scope, or a test
+file that names it, is modified after the JUnit report was written or the recipe ran, the criterion
+is `stale` until the tests or the recipe run again. Files that git ignores, such as tool caches and
+build output, never count. Set `checkFreshness: false` when your CI restores reports from a cache
+and file times cannot be trusted.
+
+## Languages and monorepos
+
+specl itself runs on Node 22 or later. It is developed on Linux, CI covers Linux and macOS, and
+Windows is untested.
+The repository it checks can be in any language.
+
+|              | TypeScript or JavaScript                              | Python, Go and others                                                                          |
+| ------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Run specl    | `npx specl`, or a dev dependency                      | `npx specl`. Node is needed for the tool only.                                                 |
+| Write specs  | `*.specl.ts`, with state and event names type-checked | `*.specl.yaml` or `.json`, checked when compiling, with editor completion from the JSON Schema |
+| Data models  | Import the real Zod, Valibot or ArkType schema        | Inline JSON Schema, such as the output of Pydantic's `model_json_schema()`                     |
+| Link tests   | `it('CART-001: ...')`                                 | `def test_CART_001_...():`, `func TestCART_001_...`, or the ID anywhere in the test name       |
+| Test results | JUnit XML from Vitest, Jest or Playwright             | JUnit XML from `pytest --junitxml`, `gotestsum` and others                                     |
+| Scaffolds    | Vitest, Jest, Playwright                              | pytest                                                                                         |
+
+A monorepo, mixed languages included, can be set up in two ways:
+
+- **One project at the root.** One config whose globs reach into every package, one index, one
+  gate. Scopes are paths from the root, and each package uses its own ID prefix.
+
+  ```json
+  {
+    "specs": ["packages/*/specs/**/*.specl.ts", "services/*/specs/**/*.specl.yaml"],
+    "junit": ["packages/*/reports/junit.xml", "services/*/reports/junit.xml"]
+  }
+  ```
+
+- **One project per package.** Each package has its own config, generated directory and gate. Run
+  it with `specl gate --cwd services/api`. Drift then looks only at changes inside that package.
+
+Not there yet: a PyPI package, importing Pydantic models directly, running the gate for only the
+packages a change touches, and a CI template for anything but npm.
+
+## Commands
+
+| Command                                                                 | What it does                                                                             |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `specl init [--ci] [--guard]`                                           | Set up specl in a repository. Safe to run again.                                         |
+| `specl compile [--check]`                                               | Validate the specs and write `specs/generated/`. `--check` fails when it is out of date. |
+| `specl gate [--strict] [--run] [--junit <glob>] [--base <ref>]`         | Run every check and write the evidence. Exit 1 unless every criterion holds.             |
+| `specl gate --allow-spec-change`                                        | The same, for a change to an active criterion that a person has approved.                |
+| `specl status`                                                          | The same verdicts, without failing and without writing evidence.                         |
+| `specl trace`                                                           | Show which test names which criterion.                                                   |
+| `specl run [id]...`                                                     | Run recipes and record the results.                                                      |
+| `specl attest <id> --pass\|--fail --by <name>`                          | Record a manual check. Commit the file it writes.                                        |
+| `specl drift [--base <ref>]`                                            | Show drift findings for the current diff.                                                |
+| `specl context [file]... [--changed]`                                   | List the criteria that govern files.                                                     |
+| `specl scaffold [id]... [--framework vitest\|jest\|playwright\|pytest]` | Print pending tests for criteria no test names yet.                                      |
+| `specl paths <spec> [machine]`                                          | List paths through a state machine, for model-based tests.                               |
+| `specl import <openspec\|speckit>`                                      | Convert existing specs. Re-running keeps every ID.                                       |
+| `specl skills [--dir <dir>]`                                            | Install or update the agent skills.                                                      |
+
+Every command takes `--json`, `--cwd <dir>` and `--config <file>`. Exit codes: 0 success, 1 a
+check failed, 2 wrong usage or a broken setup. Run specl from the directory that holds the config
+and the specs, or point at it with `--cwd`. A project without a single spec file is an error, so a
+wrong directory or a wrong glob cannot pass the gate by accident.
+
+## For agents
+
+`specl init` installs four skills into `.claude/skills` and `.agents/skills`:
+
+| Skill             | When it is used                                                                   |
+| ----------------- | --------------------------------------------------------------------------------- |
+| `specl-setup`     | Adding specl to a repository, or importing OpenSpec and Spec Kit specs.           |
+| `specl-spec`      | Turning a feature, bug or requirement into criteria before code is written.       |
+| `specl-implement` | Building against a spec: find the criteria, write the tests first, pass the gate. |
+| `specl-verify`    | Proving the work before hand-off, and answering drift findings.                   |
+
+The package is also a Claude Code plugin (`.claude-plugin/plugin.json`), so the skills can be
+installed once for every repository.
+
+Three rules keep the verdict honest, and the skills repeat them:
+
+- The gate rebuilds the contract from the spec sources on every run. Editing `specs/generated/` or
+  `.specl/evidence.json` changes nothing.
+- Only a person attests a manual check.
+- A criterion is never weakened to make a check pass. A change to an active criterion lands on its
+  own, where a person reviews it. The drift check flags an active criterion that is reworded,
+  removed or made inactive in the same diff as code it governs. Adding a criterion, or making a
+  draft active, together with its code is the normal way to work and is not flagged.
+
+## Configuration
+
+`specl.config.ts` (or `.json`). Every field is optional:
+
+| Field             | Default                                          | Meaning                                                                       |
+| ----------------- | ------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `specs`           | `specs/**/*.specl.{ts,mts,js,mjs,json,yaml,yml}` | Spec sources.                                                                 |
+| `tests`           | common test file patterns                        | Files scanned for criterion IDs.                                              |
+| `ignore`          | dependencies, virtual environments, build output | Files specl never reads.                                                      |
+| `junit`           | `[]`                                             | JUnit XML reports the gate reads results from.                                |
+| `docs`            | `docs/**/*.md`                                   | Markdown whose front matter `id` a spec can link to.                          |
+| `outDir`          | `specs/generated`                                | Compiled output. Commit it, and exclude it from your formatter.               |
+| `evidenceDir`     | `.specl`                                         | Evidence for the current commit. Do not commit it.                            |
+| `attestationsDir` | `specs/attestations`                             | Manual attestations. Commit them.                                             |
+| `allowImports`    | `zod`, `valibot`, `arktype`, `typebox`, `xstate` | Packages a spec file may import.                                              |
+| `checkFreshness`  | `true`                                           | Report a result as stale when the code or its tests changed after it.         |
+| `guardSpecs`      | `false`                                          | Make the Claude Code hook refuse edits to spec sources too.                   |
+| `drift`           | every rule `warn`                                | `base`, and `scope`, `criterion`, `specWithCode` as `off`, `warn` or `error`. |
+
+## What specl does not do
+
+- It does not write specs, plans or code. Use your agent, OpenSpec, Spec Kit or a text editor.
+- It does not run your tests. Your test runner does, and writes JUnit XML.
+- It does not judge test quality. A criterion passes when a test that names it passes, so the
+  proof is as strong as that test. Review the tests like the code.
+- It is not a sandbox. TypeScript specs run in the specl process behind an import allowlist.
+
+## Design decisions
+
+The reasons behind the main choices are in [docs/adr](docs/adr): Zod for the contract, specl's own
+small state machine format with XState optional, committed generated output, linking tests by ID,
+a verdict computed from sources only, and the tooling.
+
+## Development
+
+```sh
+pnpm install
+pnpm check     # format, lint, types, schemas, tests, build, knip, publint, and specl's own gate
+```
+
+To release: set the version in `package.json` and `.claude-plugin/plugin.json`, add the entry to
+`CHANGELOG.md`, then run `npm publish`. `prepublishOnly` runs `pnpm check` first.
+
+specl is specified with specl. Its criteria are in [specs/generated/INDEX.md](specs/generated/INDEX.md),
+and `pnpm check` ends by running the strict gate on them. See [AGENTS.md](AGENTS.md) before
+changing code.
+
+| Path                                        | Holds                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| `src/model/`                                | The contract: Zod schemas and types for specs, config and evidence. |
+| `src/compile/`                              | Loading, validating and rendering specs.                            |
+| `src/trace/`, `src/evidence/`, `src/drift/` | Linking tests, judging criteria, drift rules.                       |
+| `src/gate.ts`                               | The gate: the one place that puts the checks together.              |
+| `src/adapters/`                             | AGENTS.md, skills, the Claude Code hook, XState, importers.         |
+| `src/cli/`                                  | One file per command.                                               |
+| `skills/`, `templates/`, `schema/`          | Shipped with the package. `schema/` is generated by `pnpm schema`.  |
+| `specs/`, `test/`                           | specl's own specs and the tests that prove them.                    |
+
+## License
+
+MIT

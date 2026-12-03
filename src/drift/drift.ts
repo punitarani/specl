@@ -1,0 +1,157 @@
+import type { ContractIndex } from '../compile/render-index.ts';
+import type { Contract, CriterionEntry } from '../compile/types.ts';
+import { globMatcher } from '../fs.ts';
+import type { Config, DriftSeverity } from '../model/config.ts';
+import type { DriftFinding, Link } from '../model/evidence.ts';
+
+export interface DriftInputs {
+  contract: Contract;
+  /** The index as it was at the base commit, when the generated directory existed there. */
+  baseIndex: ContractIndex | undefined;
+  /** Spec sources that already existed at the base commit. Used when there is no base index. */
+  baseSources: ReadonlySet<string>;
+  /** Root-relative files that differ from the base commit. */
+  changed: readonly string[];
+  links: ReadonlyMap<string, Link[]>;
+  isTestFile: (file: string) => boolean;
+  rules: Config['drift'];
+}
+
+type Rule = DriftFinding['rule'];
+
+const AUTOMATED = new Set(['test', 'property', 'model']);
+
+function finding(
+  rule: Rule,
+  severity: DriftSeverity,
+  details: Omit<DriftFinding, 'rule' | 'severity'>,
+): DriftFinding[] {
+  return severity === 'off' ? [] : [{ rule, severity, ...details }];
+}
+
+function baseFingerprints(index: ContractIndex | undefined): Map<string, string> | undefined {
+  return index
+    ? new Map(index.specs.flatMap((spec) => spec.criteria.map((c) => [c.id, c.fingerprint])))
+    : undefined;
+}
+
+function criterionDrift(
+  entry: CriterionEntry,
+  inputs: DriftInputs,
+  code: string[],
+): DriftFinding[] {
+  const { id, fingerprint } = entry;
+  const changed = new Set(inputs.changed);
+  const testsChanged = (inputs.links.get(id) ?? []).some((link) => changed.has(link.file));
+  const before = baseFingerprints(inputs.baseIndex)?.get(id);
+  const isNew = inputs.baseIndex !== undefined && before === undefined;
+  const reworded = before !== undefined && before !== fingerprint;
+  if (testsChanged || isNew) {
+    return [];
+  }
+  if (reworded) {
+    return finding('criterion', inputs.rules.criterion, {
+      criterion: id,
+      message: `${id} changed, but none of the tests that name it did.`,
+      files: [entry.source],
+    });
+  }
+  const touched = code.filter(globMatcher(entry.scope));
+  if (touched.length === 0) {
+    return [];
+  }
+  return finding('scope', inputs.rules.scope, {
+    criterion: id,
+    message: `Code governed by ${id} changed, but the criterion and its tests did not.`,
+    files: touched,
+  });
+}
+
+/** A criterion that was active at the base and no longer demands the same thing. */
+interface Weakened {
+  id: string;
+  /** The spec source that declares it now, or declared it at the base when it is gone. */
+  source: string;
+  /** Code it governs or governed that changed in this diff. */
+  governed: string[];
+}
+
+/**
+ * Active criteria of the base that were reworded, removed or made inactive, where code they govern
+ * changed too. Adding a criterion or making a draft active is not listed: that asks for more.
+ */
+function weakenedCriteria(index: ContractIndex, inputs: DriftInputs, code: string[]): Weakened[] {
+  const current = new Map(inputs.contract.criteria.map((entry) => [entry.id, entry]));
+  return index.specs.flatMap((spec) =>
+    spec.criteria.flatMap((before) => {
+      const now = current.get(before.id);
+      const unchanged =
+        now?.criterion.status === 'active' && now.fingerprint === before.fingerprint;
+      if (before.status !== 'active' || unchanged) {
+        return [];
+      }
+      const governed = code.filter(globMatcher([...before.scope, ...(now?.scope ?? [])]));
+      const source = now?.source ?? spec.source ?? '';
+      return governed.length > 0 ? [{ id: before.id, source, governed }] : [];
+    }),
+  );
+}
+
+function weakenedDrift(index: ContractIndex, inputs: DriftInputs, code: string[]): DriftFinding[] {
+  const bySource = Map.groupBy(weakenedCriteria(index, inputs, code), (entry) => entry.source);
+  return Array.from(bySource).flatMap(([source, entries]) => {
+    const ids = entries.map((entry) => entry.id).join(', ');
+    const governed = Array.from(new Set(entries.flatMap((entry) => entry.governed)));
+    return finding('spec-with-code', inputs.rules.specWithCode, {
+      message: `${ids} changed in ${source} together with code under ${entries.length === 1 ? 'its' : 'their'} scope. Land a change to an active criterion on its own so a person can review it.`,
+      files: [source, ...governed],
+    });
+  });
+}
+
+/**
+ * Without the base index nobody can tell which criteria changed. A spec source that already existed
+ * at the base and changed together with code it governs is then reported as a whole.
+ */
+function changedSpecDrift(inputs: DriftInputs, code: string[]): DriftFinding[] {
+  const changed = new Set(inputs.changed);
+  return inputs.contract.specs.flatMap((spec) => {
+    const governed = code.filter(
+      globMatcher(spec.criteria.flatMap((criterion) => criterion.scope ?? spec.scope)),
+    );
+    const existed = spec.source !== undefined && inputs.baseSources.has(spec.source);
+    if (!spec.source || !existed || !changed.has(spec.source) || governed.length === 0) {
+      return [];
+    }
+    return finding('spec-with-code', inputs.rules.specWithCode, {
+      message: `${spec.source} changed together with code it governs. Land a change to an active criterion on its own so a person can review it.`,
+      files: [spec.source, ...governed],
+    });
+  });
+}
+
+function specWithCodeDrift(inputs: DriftInputs, code: string[]): DriftFinding[] {
+  return inputs.baseIndex
+    ? weakenedDrift(inputs.baseIndex, inputs, code)
+    : changedSpecDrift(inputs, code);
+}
+
+/**
+ * Finds places where code and its criteria moved apart. Three deterministic rules, each of which
+ * can be turned off, reported as a warning, or made a failure:
+ *
+ * - `scope`: code governed by a criterion changed, the criterion and its tests did not.
+ * - `criterion`: a criterion changed, none of its tests did.
+ * - `spec-with-code`: an active criterion was reworded, removed or made inactive in the same diff
+ *   as code it governs.
+ */
+export function findDrift(inputs: DriftInputs): DriftFinding[] {
+  const sources = new Set(inputs.contract.specs.map((spec) => spec.source));
+  const code = inputs.changed.filter((file) => !inputs.isTestFile(file) && !sources.has(file));
+  const perCriterion = inputs.contract.criteria
+    .filter(
+      ({ criterion }) => criterion.status === 'active' && AUTOMATED.has(criterion.verify.kind),
+    )
+    .flatMap((entry) => criterionDrift(entry, inputs, code));
+  return [...perCriterion, ...specWithCodeDrift(inputs, code)];
+}

@@ -1,0 +1,812 @@
+{
+  "indexVersion": 1,
+  "specs": [
+    {
+      "id": "agents",
+      "title": "Agent adapters and command line",
+      "source": "specs/agents.specl.ts",
+      "scope": [
+        "src/adapters/**",
+        "src/cli/**",
+        "src/context.ts",
+        "src/scaffold.ts",
+        "skills/**",
+        "templates/**"
+      ],
+      "criteria": [
+        {
+          "id": "AGENT-001",
+          "title": "Context lists the criteria that govern a file",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "1b371799868d"
+        },
+        {
+          "id": "AGENT-002",
+          "title": "Init leaves a repository that passes the gate",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "4ef9ac99ec2a"
+        },
+        {
+          "id": "AGENT-003",
+          "title": "Init never overwrites what a person wrote",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "0c26d88a836a"
+        },
+        {
+          "id": "AGENT-004",
+          "title": "The package ships four skills that say when to use them",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "fb74a3e12d53"
+        },
+        {
+          "id": "AGENT-005",
+          "title": "The edit hook refuses generated files and attestations",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "b7cee1bcce8c"
+        },
+        {
+          "id": "AGENT-006",
+          "title": "An OpenSpec import keeps IDs when it runs again",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "59f3900995ef"
+        },
+        {
+          "id": "AGENT-007",
+          "title": "A Spec Kit import keeps the numbers of the source",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "1bc4ffa9fb17"
+        },
+        {
+          "id": "AGENT-008",
+          "title": "Scaffold prints a pending test for each unlinked criterion",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "17eda3dc3212"
+        },
+        {
+          "id": "AGENT-009",
+          "title": "Every reporting command can answer in JSON",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "081a67b6fcfb"
+        },
+        {
+          "id": "AGENT-010",
+          "title": "An existing XState machine can be reused",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "363bca07a0d4"
+        },
+        {
+          "id": "AGENT-011",
+          "title": "Wrong usage exits with 2 and says what to run",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "5928579155d4"
+        },
+        {
+          "id": "AGENT-012",
+          "title": "A fresh agent can adopt specl from the skills alone",
+          "status": "draft",
+          "kind": "manual",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "ace067bb34c2"
+        }
+      ]
+    },
+    {
+      "id": "contract",
+      "title": "Spec contract and compiler",
+      "source": "specs/contract.specl.ts",
+      "scope": [
+        "src/model/**",
+        "src/compile/**",
+        "src/api.ts",
+        "src/module-loader.ts",
+        "scripts/generate-schema.ts"
+      ],
+      "criteria": [
+        {
+          "id": "SPEC-001",
+          "title": "Every source language compiles to the same contract",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "b3a5b66b0cfb"
+        },
+        {
+          "id": "SPEC-002",
+          "title": "An invalid spec is reported with the path of the wrong field",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "b2814dae5c15"
+        },
+        {
+          "id": "SPEC-003",
+          "title": "A criterion states exactly one thing",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "a48b24872971"
+        },
+        {
+          "id": "SPEC-004",
+          "title": "IDs are unique across the repository",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "187ab6b8303e"
+        },
+        {
+          "id": "SPEC-005",
+          "title": "A model criterion can only name transitions its machine has",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "3ac94d9f5119"
+        },
+        {
+          "id": "SPEC-006",
+          "title": "Spec files cannot import outside the allowlist",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "74898e2d3dc9"
+        },
+        {
+          "id": "SPEC-007",
+          "title": "Links to documents resolve",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "de77a77a8a7d"
+        },
+        {
+          "id": "SPEC-008",
+          "title": "Stale generated files are detected",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "81b665432f85"
+        },
+        {
+          "id": "SPEC-009",
+          "title": "Models from a schema library become JSON Schema",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "ad9384a20a4a"
+        },
+        {
+          "id": "SPEC-010",
+          "title": "The readable spec is generated, diagrams included",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "4aa3f33988f1"
+        },
+        {
+          "id": "SPEC-011",
+          "title": "Compiling is deterministic",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "18dd543b2255"
+        },
+        {
+          "id": "SPEC-012",
+          "title": "A fingerprint tracks what a criterion demands",
+          "status": "active",
+          "kind": "property",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "23582c0baea5"
+        },
+        {
+          "id": "SPEC-013",
+          "title": "Machine paths reach every state and transition",
+          "status": "active",
+          "kind": "property",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "0d2dd73331a8"
+        },
+        {
+          "id": "SPEC-014",
+          "title": "The published JSON Schemas match the contract",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "12ee963eb220"
+        },
+        {
+          "id": "SPEC-015",
+          "title": "A project without specs is an error",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "c5dc490471fc"
+        }
+      ]
+    },
+    {
+      "id": "drift",
+      "title": "Drift check",
+      "source": "specs/drift.specl.ts",
+      "scope": [
+        "src/drift/**"
+      ],
+      "criteria": [
+        {
+          "id": "DRIFT-001",
+          "title": "Code that changes without its tests is flagged",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "46462d01fb68"
+        },
+        {
+          "id": "DRIFT-002",
+          "title": "Changing code together with its tests is not drift",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "e80956298688"
+        },
+        {
+          "id": "DRIFT-003",
+          "title": "A criterion that changes without its tests is flagged",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "c9598bef8abb"
+        },
+        {
+          "id": "DRIFT-004",
+          "title": "An active criterion that changes together with its code is flagged",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "0b77512b8efb"
+        },
+        {
+          "id": "DRIFT-005",
+          "title": "Each rule can be off, a warning or an error",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "0b575191fba7"
+        },
+        {
+          "id": "DRIFT-006",
+          "title": "Drift is measured from where the branch left its base",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "1fb049232882"
+        },
+        {
+          "id": "DRIFT-007",
+          "title": "A missing base skips the check instead of failing",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "d179df9640c3"
+        },
+        {
+          "id": "DRIFT-008",
+          "title": "A project inside a larger repository sees only its own changes",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "0c31f15f86fb"
+        },
+        {
+          "id": "DRIFT-009",
+          "title": "Without a generated index at the base, a changed spec is flagged as a whole",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "b728ad91003c"
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "title": "Traceability gate",
+      "source": "specs/gate.specl.ts",
+      "scope": [
+        "src/gate.ts",
+        "src/trace/**",
+        "src/evidence/**"
+      ],
+      "criteria": [
+        {
+          "id": "GATE-001",
+          "title": "An active criterion without a test fails the gate",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "f06048ebd1d4"
+        },
+        {
+          "id": "GATE-002",
+          "title": "A test that names an unknown criterion is reported",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "02c772c4b264"
+        },
+        {
+          "id": "GATE-003",
+          "title": "Underscore IDs link like hyphenated ones",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "376e857d2845"
+        },
+        {
+          "id": "GATE-004",
+          "title": "A pending or skipped test is not proof",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "9044ac8c2d22"
+        },
+        {
+          "id": "GATE-005",
+          "title": "Test results decide the status of a linked criterion",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "8c4bd9167afd"
+        },
+        {
+          "id": "GATE-006",
+          "title": "Strict mode requires proof",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "3b80c45bad3a"
+        },
+        {
+          "id": "GATE-007",
+          "title": "Drafts are listed, deprecated criteria are ignored",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "c7c53eea9e18"
+        },
+        {
+          "id": "GATE-008",
+          "title": "Stale generated files fail the gate",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "042bbdcf3959"
+        },
+        {
+          "id": "GATE-009",
+          "title": "A recipe passes only when every step meets its expectations",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "353de3ccfea0"
+        },
+        {
+          "id": "GATE-010",
+          "title": "A recipe result goes stale when its criterion changes",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "98eda1b5cae3"
+        },
+        {
+          "id": "GATE-011",
+          "title": "A manual check counts only when a person attests it",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "7f03fe323156"
+        },
+        {
+          "id": "GATE-012",
+          "title": "An attestation goes stale when the criterion or its code changes",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "bba09b987f2b"
+        },
+        {
+          "id": "GATE-013",
+          "title": "The gate writes evidence and a readable report",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "563ae8e0feb3"
+        },
+        {
+          "id": "GATE-014",
+          "title": "The verdict cannot be changed by editing generated files or evidence",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "90e2b66071a9"
+        },
+        {
+          "id": "GATE-015",
+          "title": "Status shows the verdicts without failing",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "43e0587e4bc9"
+        },
+        {
+          "id": "GATE-016",
+          "title": "A tested criterion follows its lifecycle",
+          "status": "active",
+          "kind": "model",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "40e061f7e775"
+        },
+        {
+          "id": "GATE-018",
+          "title": "One gate covers packages in several languages",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "b54cac5a1768"
+        },
+        {
+          "id": "GATE-019",
+          "title": "A recipe output pattern can match one whole line",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "5328bdce67e7"
+        },
+        {
+          "id": "GATE-020",
+          "title": "A passing result older than the code is stale",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "b06bcf1a42be"
+        },
+        {
+          "id": "GATE-021",
+          "title": "A recipe step is stopped at its timeout",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "872598824e19"
+        },
+        {
+          "id": "GATE-022",
+          "title": "Recipe expectations are checked against the whole output",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "ba645ba97741"
+        },
+        {
+          "id": "GATE-023",
+          "title": "A test name may go on after the ID",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "d1561258dcd7"
+        },
+        {
+          "id": "GATE-017",
+          "title": "The built command line starts",
+          "status": "active",
+          "kind": "recipe",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "49584be405c8"
+        }
+      ]
+    }
+  ]
+}

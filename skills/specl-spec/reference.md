@@ -1,0 +1,169 @@
+# Spec format reference
+
+The same contract can be written in TypeScript, YAML or JSON. TypeScript gives type checking of
+state and event names. All three compile to the same JSON, described by
+`node_modules/specl/schema/spec.schema.json`.
+
+## A complete spec
+
+```ts
+// specs/checkout.specl.ts
+import { defineMachine, defineSpec } from 'specl';
+import { Order } from '../src/checkout/order.schema.ts';
+
+const checkout = defineMachine({
+  initial: 'cart',
+  states: {
+    cart: { on: { CHECKOUT: 'payment' } },
+    payment: { on: { PAY_OK: 'paid', PAY_FAILED: 'cart' } },
+    paid: { type: 'final' },
+  },
+});
+
+export default defineSpec({
+  id: 'checkout',
+  title: 'Checkout',
+  summary: 'Shoppers pay for the items in their cart.',
+  intent: './checkout.md',
+  links: { prd: ['PRD-007'], adr: ['ADR-003'] },
+  scope: ['src/checkout/**'],
+  models: { Order },
+  machines: { checkout },
+  criteria: [
+    {
+      id: 'CHK-001',
+      title: 'A successful payment completes the order',
+      given: 'a cart with at least one item',
+      when: 'the payment succeeds',
+      then: ['the order is marked paid', 'a receipt is sent'],
+      verify: {
+        kind: 'model',
+        machine: 'checkout',
+        transitions: [{ from: 'payment', event: 'PAY_OK' }],
+      },
+    },
+    {
+      id: 'CHK-002',
+      title: 'Totals never go negative',
+      shall: 'The system shall never produce an order total below zero.',
+      verify: { kind: 'property', invariant: 'total >= 0 for any cart and any discounts' },
+    },
+    {
+      id: 'CHK-003',
+      title: 'The health endpoint answers',
+      text: 'GET /health returns 200 while the service is up.',
+      verify: {
+        kind: 'recipe',
+        steps: [{ run: 'curl -fsS localhost:3000/health', expect: { stdoutIncludes: 'ok' } }],
+      },
+    },
+    {
+      id: 'CHK-004',
+      title: 'The receipt email looks right',
+      status: 'draft',
+      text: 'The receipt email shows the logo, the items and the total.',
+      verify: {
+        kind: 'manual',
+        steps: ['Place a test order', 'Open the receipt email'],
+        expected: 'Logo, items and total are visible and aligned.',
+      },
+    },
+  ],
+});
+```
+
+The same spec in YAML starts like this:
+
+```yaml
+# specs/checkout.specl.yaml
+# yaml-language-server: $schema=https://unpkg.com/specl/schema/spec.source.schema.json
+id: checkout
+title: Checkout
+scope: [src/checkout/**]
+criteria:
+  - id: CHK-001
+    title: A successful payment completes the order
+    given: a cart with at least one item
+    when: the payment succeeds
+    then: [the order is marked paid, a receipt is sent]
+    verify: test
+```
+
+## Spec fields
+
+| Field      | Required | Meaning                                                                                                                                                    |
+| ---------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`       | yes      | Kebab-case and unique: `checkout`, `user-auth`.                                                                                                            |
+| `title`    | yes      | Name of the capability.                                                                                                                                    |
+| `summary`  | no       | One sentence on what it does.                                                                                                                              |
+| `intent`   | no       | Path to the Markdown that explains why, relative to the spec file.                                                                                         |
+| `links`    | no       | `prd`, `adr` and `other`: lists of URLs, file paths, or document IDs. A document ID is the `id` in the YAML front matter of a Markdown file under `docs/`. |
+| `scope`    | no       | Globs of the code this spec governs. Criteria inherit it.                                                                                                  |
+| `models`   | no       | Named data shapes: Standard JSON Schema library schemas, or plain JSON Schema.                                                                             |
+| `machines` | no       | Named state machines.                                                                                                                                      |
+| `criteria` | yes      | At least one criterion.                                                                                                                                    |
+
+## Criterion fields
+
+| Field     | Required | Meaning                                                                                    |
+| --------- | -------- | ------------------------------------------------------------------------------------------ |
+| `id`      | yes      | Uppercase prefix and number: `CHK-001`. Unique in the repository, never reused.            |
+| `title`   | yes      | One line a person can scan.                                                                |
+| `status`  | no       | `active` (default), `draft` (listed, not gated) or `deprecated` (ignored, ID stays taken). |
+| statement | yes      | Exactly one form, see below.                                                               |
+| `verify`  | yes      | How it is proven, see below.                                                               |
+| `scope`   | no       | Overrides the spec scope for this criterion.                                               |
+| `links`   | no       | Same shape as the spec links.                                                              |
+| `notes`   | no       | Clarifications for the reader. Not part of what is checked.                                |
+
+### Statement forms
+
+| Form            | Fields                                                                       |
+| --------------- | ---------------------------------------------------------------------------- |
+| Given/When/Then | `when` and `then` required, `given` optional. Each takes a string or a list. |
+| EARS            | `shall` required. Optional conditions: `where`, `while`, `when`, `if`.       |
+| Free text       | `text`.                                                                      |
+
+### Verify kinds
+
+| `verify`                                                           | Proof the gate accepts                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `'test'` or `{ kind: 'test', level? }`                             | A passing test whose name contains the ID. `level` is `unit`, `integration` or `e2e`.                                                                                                                                                                                    |
+| `'property'` or `{ kind: 'property', invariant? }`                 | A passing property-based test whose name contains the ID.                                                                                                                                                                                                                |
+| `{ kind: 'model', machine, transitions: [{ from, event }] }`       | A passing test whose name contains the ID. The transitions say what the test must drive. Unknown machines and transitions are rejected; whether the test drives them is for review.                                                                                      |
+| `{ kind: 'recipe', steps: [{ run, name?, timeoutMs?, expect? }] }` | Every step exits as expected when `specl run` or `specl gate --run` runs it. `expect` takes `exitCode` (default 0), `stdoutIncludes` and `stdoutMatches`, a regular expression in which `^` and `$` match one line. A step is stopped after `timeoutMs` (default 60000). |
+| `{ kind: 'manual', steps, expected }`                              | An attestation recorded by a person with `specl attest`. It goes stale when the criterion or the code in its scope changes.                                                                                                                                              |
+
+## Machines
+
+```ts
+const machine = defineMachine({
+  initial: 'idle',
+  states: {
+    idle: { on: { START: 'running' } },
+    running: { on: { FINISH: 'done', FAIL: 'idle' }, description: 'Work in progress.' },
+    done: { type: 'final' },
+  },
+});
+```
+
+Machines are flat and deterministic: one target per event. The object is also a valid XState v5
+config. To reuse an existing XState machine, wrap it: `machines: { order: fromXState(orderMachine) }`.
+List the paths a model-based test should drive with `npx specl paths <spec-id> <machine>`.
+
+## Naming tests
+
+A test claims a criterion by carrying its ID in its name:
+
+```ts
+it('CHK-001: a successful payment completes the order', () => { ... });
+```
+
+Languages whose test names cannot hold a hyphen use an underscore: `def test_CHK_001_payment():`
+in Python, `func TestCHK_001_Payment(t *testing.T)` in Go. The name may go on after the ID, also
+with a number: `test_CHK_001_3_items`. `it.todo`, `it.skip` and similar markers do not count as
+proof.
+
+A passing result counts for the code it was recorded on. If a file in the criterion's `scope`, or
+a test file that names it, changes after the test report was written, the criterion is `stale`
+until the tests run again. Keep `scope` to the code the criterion really governs.

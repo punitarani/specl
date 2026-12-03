@@ -1,0 +1,151 @@
+/**
+ * The authoring API: what a `*.specl.ts` file and `specl.config.ts` import from `specl`.
+ *
+ * Every function here returns its argument unchanged. They exist for the types: a spec that names
+ * a state, an event or a machine that does not exist fails the type check before anything runs.
+ */
+import type { ConfigInput } from './model/config.ts';
+
+type OneOrMany = string | string[];
+
+interface StateInput<State extends string> {
+  /** Marks a state the machine ends in. */
+  type?: 'final';
+  description?: string;
+  /** Maps each event this state accepts to the state it leads to. */
+  on?: Record<string, State>;
+}
+
+/** A state machine as accepted by `defineSpec`. Use `defineMachine` to get checked literals. */
+export interface MachineInput {
+  id?: string;
+  description?: string;
+  initial: string;
+  states: Record<string, StateInput<string>>;
+}
+
+/** What `defineMachine` returns: the machine itself, with its state and event names as types. */
+export interface DefinedMachine<States> {
+  id?: string;
+  description?: string;
+  initial: keyof States & string;
+  states: States;
+}
+
+/**
+ * Declares a flat state machine. Targets and the initial state are checked against the state names.
+ * The object is also a valid XState v5 machine config.
+ */
+export function defineMachine<
+  const States extends Record<string, StateInput<keyof States & string>>,
+>(machine: DefinedMachine<States>): DefinedMachine<States> {
+  return machine;
+}
+
+/** A `{ from, event }` pair that exists in machine `M`. Loosely typed machines accept any pair. */
+type TransitionRef<M> = M extends { states: infer States }
+  ? string extends keyof States
+    ? { from: string; event: string }
+    : {
+        [State in keyof States & string]: States[State] extends { on: infer On }
+          ? { from: State; event: keyof On & string }
+          : never;
+      }[keyof States & string]
+  : never;
+
+type ModelVerify<Machines> = {
+  [Name in keyof Machines & string]: {
+    kind: 'model';
+    machine: Name;
+    transitions: TransitionRef<Machines[Name]>[];
+  };
+}[keyof Machines & string];
+
+export interface RecipeStepInput {
+  name?: string;
+  /** A shell command, run from the repository root. */
+  run: string;
+  /** Defaults to 60 seconds. */
+  timeoutMs?: number;
+  expect?: {
+    /** Defaults to 0. */
+    exitCode?: number;
+    stdoutIncludes?: OneOrMany;
+    /** A regular expression, as a string. `^` and `$` match at the start and end of each line. */
+    stdoutMatches?: string;
+  };
+}
+
+export type VerifyInput<Machines = Record<string, MachineInput>> =
+  | 'test'
+  | 'property'
+  | { kind: 'test'; level?: 'unit' | 'integration' | 'e2e' }
+  | { kind: 'property'; invariant?: string }
+  | ModelVerify<Machines>
+  | { kind: 'recipe'; steps: RecipeStepInput[] }
+  | { kind: 'manual'; steps: string[]; expected: string };
+
+export interface LinksInput {
+  prd?: string[];
+  adr?: string[];
+  other?: string[];
+}
+
+type StatementInput =
+  | { given?: OneOrMany; when: OneOrMany; then: OneOrMany }
+  | { where?: string; while?: string; when?: OneOrMany; if?: string; shall: string }
+  | { text: string };
+
+export type CriterionInput<Machines = Record<string, MachineInput>> = StatementInput & {
+  /** Stable and unique across the repository, such as `CART-001`. Never reuse an ID. */
+  id: string;
+  /** One line a person can scan. */
+  title: string;
+  /** Draft criteria are listed but do not fail the gate. Defaults to `active`. */
+  status?: 'draft' | 'active' | 'deprecated';
+  /** How this criterion is proven. */
+  verify: VerifyInput<Machines>;
+  /** Globs of the code this criterion governs. Defaults to the spec scope. */
+  scope?: string[];
+  links?: LinksInput;
+  notes?: string;
+};
+
+/** Any schema that implements Standard JSON Schema: Zod 4, Valibot, ArkType and others. */
+interface StandardJsonSchema {
+  readonly '~standard': {
+    readonly jsonSchema: {
+      readonly output: (options: { target: string }) => Record<string, unknown>;
+    };
+  };
+}
+
+/** A data shape: a Standard JSON Schema library schema, or a plain JSON Schema object. */
+export type ModelInput = StandardJsonSchema | Record<string, unknown>;
+
+export interface SpecInput<Machines extends Record<string, MachineInput>> {
+  /** Kebab-case and unique, such as `checkout`. */
+  id: string;
+  title: string;
+  summary?: string;
+  /** Path to the Markdown that explains why this exists, relative to the spec file. */
+  intent?: string;
+  links?: LinksInput;
+  /** Globs of the code this spec governs. Criteria inherit it. */
+  scope?: string[];
+  models?: Record<string, ModelInput>;
+  machines?: Machines;
+  criteria: CriterionInput<Machines>[];
+}
+
+/** Declares a spec. Export the result as the default export of a `*.specl.ts` file. */
+export function defineSpec<const Machines extends Record<string, MachineInput> = {}>(
+  spec: SpecInput<Machines>,
+): SpecInput<Machines> {
+  return spec;
+}
+
+/** Declares the specl configuration. Export the result as the default export of `specl.config.ts`. */
+export function defineConfig(config: ConfigInput): ConfigInput {
+  return config;
+}

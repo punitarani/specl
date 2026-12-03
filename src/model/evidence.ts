@@ -1,0 +1,128 @@
+import { z } from 'zod';
+
+/**
+ * What the gate concluded about one criterion.
+ *
+ * - `passed`: proven by a passing test, recipe or attestation.
+ * - `failed`: a linked test, recipe step or attestation failed.
+ * - `skipped`: every linked test was skipped.
+ * - `linked`: a test names the criterion, but no result for it was supplied.
+ * - `unlinked`: no test names the criterion.
+ * - `unverified`: a recipe has not been run, or a manual check has not been attested.
+ * - `stale`: evidence exists but the criterion, the code in its scope or its tests changed since.
+ * - `draft`: the criterion is a draft and is not gated.
+ */
+export const CRITERION_STATUSES = [
+  'passed',
+  'failed',
+  'skipped',
+  'linked',
+  'unlinked',
+  'unverified',
+  'stale',
+  'draft',
+] as const;
+
+export type CriterionStatus = (typeof CRITERION_STATUSES)[number];
+
+const problemSchema = z.strictObject({
+  severity: z.enum(['error', 'warning']),
+  code: z.string(),
+  message: z.string(),
+  file: z.string().optional(),
+  line: z.number().int().optional(),
+  criterion: z.string().optional(),
+});
+
+const linkSchema = z.strictObject({
+  file: z.string(),
+  line: z.number().int(),
+  pending: z.boolean().describe('True when the test is marked todo or skipped in the source.'),
+});
+
+const testCaseSchema = z.strictObject({
+  name: z.string(),
+  suite: z.string().optional(),
+  file: z.string().optional(),
+  status: z.enum(['passed', 'failed', 'skipped']),
+  durationMs: z.number().optional(),
+  message: z.string().optional(),
+  report: z.string().optional().describe('The JUnit report this result was read from.'),
+});
+
+const stepResultSchema = z.strictObject({
+  name: z.string().optional(),
+  run: z.string(),
+  ok: z.boolean(),
+  exitCode: z.number().int().nullable(),
+  timedOut: z.boolean(),
+  durationMs: z.number(),
+  failure: z.string().optional().describe('Why the step failed, when it did.'),
+  stdout: z.string().describe('The end of standard output.'),
+  stderr: z.string().describe('The end of standard error.'),
+});
+
+export const recipeResultSchema = z.strictObject({
+  criterion: z.string(),
+  fingerprint: z.string(),
+  ok: z.boolean(),
+  commit: z.string().nullable(),
+  ranAt: z.string(),
+  steps: z.array(stepResultSchema),
+});
+
+export const attestationSchema = z.strictObject({
+  criterion: z.string(),
+  fingerprint: z.string().describe('Fingerprint of the criterion when it was checked.'),
+  status: z.enum(['passed', 'failed']),
+  by: z.string().describe('Who performed the check.'),
+  at: z.string(),
+  commit: z.string().nullable().describe('The commit the check was performed on.'),
+  note: z.string().optional(),
+});
+
+const criterionResultSchema = z.strictObject({
+  criterion: z.string(),
+  spec: z.string(),
+  title: z.string(),
+  kind: z.enum(['test', 'property', 'model', 'recipe', 'manual']),
+  status: z.enum(CRITERION_STATUSES),
+  reason: z.string(),
+  fingerprint: z.string(),
+  links: z.array(linkSchema),
+  tests: z.array(testCaseSchema),
+  recipe: recipeResultSchema.optional(),
+  attestation: attestationSchema.optional(),
+});
+
+const driftFindingSchema = z.strictObject({
+  rule: z.enum(['scope', 'criterion', 'spec-with-code']),
+  severity: z.enum(['warn', 'error']),
+  message: z.string(),
+  criterion: z.string().optional(),
+  files: z.array(z.string()),
+});
+
+/** One record per commit: the verdict for every criterion, plus what the gate found around it. */
+export const evidenceSchema = z.strictObject({
+  evidenceVersion: z.literal(1),
+  tool: z.strictObject({ name: z.literal('specl'), version: z.string() }),
+  commit: z.string().nullable(),
+  dirty: z.boolean().describe('True when the working tree had uncommitted changes.'),
+  createdAt: z.string(),
+  strict: z.boolean(),
+  ok: z.boolean(),
+  summary: z.record(z.string(), z.number().int()),
+  results: z.array(criterionResultSchema),
+  problems: z.array(problemSchema),
+  drift: z.array(driftFindingSchema),
+});
+
+export type Link = z.output<typeof linkSchema>;
+export type TestCase = z.output<typeof testCaseSchema>;
+export type StepResult = z.output<typeof stepResultSchema>;
+export type RecipeResult = z.output<typeof recipeResultSchema>;
+export type Attestation = z.output<typeof attestationSchema>;
+export type CriterionResult = z.output<typeof criterionResultSchema>;
+export type DriftFinding = z.output<typeof driftFindingSchema>;
+export type Evidence = z.output<typeof evidenceSchema>;

@@ -1,0 +1,475 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/specl/schema/spec.source.schema.json",
+  "title": "specl spec source",
+  "description": "A spec as people write it in YAML or JSON. Use it for editor completion.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "specVersion": {
+      "default": 1,
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "type": "string"
+    },
+    "intent": {
+      "description": "Path to the Markdown that explains why this exists.",
+      "type": "string"
+    },
+    "source": {
+      "description": "Set by the compiler: the file this spec came from.",
+      "type": "string"
+    },
+    "links": {
+      "type": "object",
+      "properties": {
+        "prd": {
+          "description": "Product requirement documents: IDs or paths.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "adr": {
+          "description": "Architecture decision records: IDs or paths.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "other": {
+          "description": "Anything else: issue URLs, IDs or paths.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "Links up to the documents that explain why this exists."
+    },
+    "scope": {
+      "default": [],
+      "description": "Globs of the code this spec governs.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "models": {
+      "default": {},
+      "description": "Named data shapes, as JSON Schema.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {}
+      }
+    },
+    "machines": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "string",
+            "description": "The state the machine starts in."
+          },
+          "states": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "description": "Marks a state the machine ends in.",
+                  "type": "string",
+                  "const": "final"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "on": {
+                  "description": "Maps each event this state accepts to the state it leads to.",
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "initial",
+          "states"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "criteria": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\\d+$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One line a person can scan."
+          },
+          "status": {
+            "default": "active",
+            "description": "Draft criteria are listed but do not fail the gate.",
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "deprecated"
+            ]
+          },
+          "given": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "when": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "then": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "where": {
+            "description": "EARS: the feature this applies to.",
+            "type": "string"
+          },
+          "while": {
+            "description": "EARS: the state this applies in.",
+            "type": "string"
+          },
+          "if": {
+            "description": "EARS: the unwanted condition this handles.",
+            "type": "string"
+          },
+          "shall": {
+            "description": "EARS: what the system shall do.",
+            "type": "string"
+          },
+          "text": {
+            "description": "A free-form statement, when no pattern fits.",
+            "type": "string"
+          },
+          "verify": {
+            "description": "How this criterion is proven.",
+            "anyOf": [
+              {
+                "enum": [
+                  "test",
+                  "property"
+                ]
+              },
+              {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "test"
+                      },
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "unit",
+                          "integration",
+                          "e2e"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "property"
+                      },
+                      "invariant": {
+                        "description": "The property that must hold for all inputs.",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "model"
+                      },
+                      "machine": {
+                        "type": "string",
+                        "description": "Name of a machine declared in this spec."
+                      },
+                      "transitions": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string"
+                            },
+                            "event": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "event"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "The transitions a test tagged with this criterion must drive."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "machine",
+                      "transitions"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "recipe"
+                      },
+                      "steps": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "run": {
+                              "type": "string",
+                              "minLength": 1,
+                              "description": "A shell command, run from the repository root."
+                            },
+                            "timeoutMs": {
+                              "default": 60000,
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "expect": {
+                              "default": {},
+                              "type": "object",
+                              "properties": {
+                                "exitCode": {
+                                  "default": 0,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "stdoutIncludes": {
+                                  "description": "Text that must appear in standard output.",
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  ]
+                                },
+                                "stdoutMatches": {
+                                  "description": "A regular expression standard output must match. ^ and $ match at the start and end of each line.",
+                                  "type": "string"
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "run"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "steps"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "manual"
+                      },
+                      "steps": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "description": "What a person does, in order."
+                      },
+                      "expected": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "What the person must observe to pass the check."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "steps",
+                      "expected"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            ]
+          },
+          "scope": {
+            "description": "Globs of the code this criterion governs. Defaults to the spec scope.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "prd": {
+                "description": "Product requirement documents: IDs or paths.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "adr": {
+                "description": "Architecture decision records: IDs or paths.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "other": {
+                "description": "Anything else: issue URLs, IDs or paths.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "description": "Links up to the documents that explain why this exists."
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "verify"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "criteria"
+  ],
+  "additionalProperties": false
+}

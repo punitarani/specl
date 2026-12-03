@@ -1,0 +1,84 @@
+{
+  "name": "specl",
+  "version": "0.1.0",
+  "description": "Typed specs with stable criterion IDs, compiled to a JSON contract, and a deterministic gate that proves every criterion has a passing test, recipe or attested check.",
+  "keywords": [
+    "acceptance-criteria",
+    "agents",
+    "cli",
+    "spec",
+    "spec-driven-development",
+    "specification",
+    "traceability",
+    "verification"
+  ],
+  "homepage": "https://github.com/punitarani/specl#readme",
+  "bugs": "https://github.com/punitarani/specl/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/punitarani/specl.git"
+  },
+  "bin": {
+    "specl": "./dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "schema",
+    "skills",
+    "templates",
+    ".claude-plugin",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./schema/*": "./schema/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "schema": "node scripts/generate-schema.ts",
+    "schema:check": "node scripts/generate-schema.ts --check",
+    "knip": "knip",
+    "publint": "publint",
+    "specl": "node dist/cli.mjs",
+    "gate": "node dist/cli.mjs gate --strict --run",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm schema:check && pnpm test && pnpm build && pnpm knip && pnpm publint && pnpm gate",
+    "prepublishOnly": "pnpm check"
+  },
+  "dependencies": {
+    "jiti": "^2.7.0",
+    "picomatch": "^4.0.7",
+    "tinyglobby": "^0.2.17",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/picomatch": "^4.0.3",
+    "fast-check": "^4.11.0",
+    "knip": "^6.50.0",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.8",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.28.0"
+}

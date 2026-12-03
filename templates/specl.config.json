@@ -1,0 +1,4 @@
+{
+  "specs": ["specs/**/*.specl.{ts,json,yaml,yml}"],
+  "junit": ["reports/junit*.xml"]
+}

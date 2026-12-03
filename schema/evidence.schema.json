@@ -1,0 +1,412 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/specl/schema/evidence.schema.json",
+  "title": "specl evidence",
+  "description": "The verdict `specl gate` writes to .specl/evidence.json.",
+  "type": "object",
+  "properties": {
+    "evidenceVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "const": "specl"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "commit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dirty": {
+      "type": "boolean",
+      "description": "True when the working tree had uncommitted changes."
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "strict": {
+      "type": "boolean"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "summary": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "type": "string"
+          },
+          "spec": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "test",
+              "property",
+              "model",
+              "recipe",
+              "manual"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "skipped",
+              "linked",
+              "unlinked",
+              "unverified",
+              "stale",
+              "draft"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "pending": {
+                  "type": "boolean",
+                  "description": "True when the test is marked todo or skipped in the source."
+                }
+              },
+              "required": [
+                "file",
+                "line",
+                "pending"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "tests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "suite": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "passed",
+                    "failed",
+                    "skipped"
+                  ]
+                },
+                "durationMs": {
+                  "type": "number"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "report": {
+                  "description": "The JUnit report this result was read from.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "recipe": {
+            "type": "object",
+            "properties": {
+              "criterion": {
+                "type": "string"
+              },
+              "fingerprint": {
+                "type": "string"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "commit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ranAt": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "run": {
+                      "type": "string"
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "exitCode": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "timedOut": {
+                      "type": "boolean"
+                    },
+                    "durationMs": {
+                      "type": "number"
+                    },
+                    "failure": {
+                      "description": "Why the step failed, when it did.",
+                      "type": "string"
+                    },
+                    "stdout": {
+                      "type": "string",
+                      "description": "The end of standard output."
+                    },
+                    "stderr": {
+                      "type": "string",
+                      "description": "The end of standard error."
+                    }
+                  },
+                  "required": [
+                    "run",
+                    "ok",
+                    "exitCode",
+                    "timedOut",
+                    "durationMs",
+                    "stdout",
+                    "stderr"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "criterion",
+              "fingerprint",
+              "ok",
+              "commit",
+              "ranAt",
+              "steps"
+            ],
+            "additionalProperties": false
+          },
+          "attestation": {
+            "type": "object",
+            "properties": {
+              "criterion": {
+                "type": "string"
+              },
+              "fingerprint": {
+                "type": "string",
+                "description": "Fingerprint of the criterion when it was checked."
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "passed",
+                  "failed"
+                ]
+              },
+              "by": {
+                "type": "string",
+                "description": "Who performed the check."
+              },
+              "at": {
+                "type": "string"
+              },
+              "commit": {
+                "description": "The commit the check was performed on.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "criterion",
+              "fingerprint",
+              "status",
+              "by",
+              "at",
+              "commit"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "criterion",
+          "spec",
+          "title",
+          "kind",
+          "status",
+          "reason",
+          "fingerprint",
+          "links",
+          "tests"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "criterion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "severity",
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "drift": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "scope",
+              "criterion",
+              "spec-with-code"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "warn",
+              "error"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "criterion": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "rule",
+          "severity",
+          "message",
+          "files"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "evidenceVersion",
+    "tool",
+    "commit",
+    "dirty",
+    "createdAt",
+    "strict",
+    "ok",
+    "summary",
+    "results",
+    "problems",
+    "drift"
+  ],
+  "additionalProperties": false
+}
