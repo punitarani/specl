@@ -31,7 +31,8 @@ checks and report what they say. You do not get to decide the answer.
    | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
    | `failed`                                  | Fix the code. Read the failing test name or recipe step in the reason.                                                                                 |
    | `unlinked`, `skipped`                     | Write or enable the test. Keep the criterion ID in its name.                                                                                           |
-   | `linked`                                  | Test results are missing. Check the JUnit path and that the tests ran.                                                                                 |
+   | `linked`                                  | Test results are missing. Check the JUnit path and that the tests ran. With `cases`, a case has no passing result yet.                                 |
+   | `deferred`                                | Proven in a slower tier, such as nightly. Not gated here. Never move a criterion to a tier to get past the gate: that is an amendment.                 |
    | `stale` on a test                         | The code or a test changed after the JUnit report was written. Run the tests again, then the gate.                                                     |
    | `unverified` or `stale` on a recipe       | `npx specl run <id>`, then read its output.                                                                                                            |
    | `unverified` or `stale` on a manual check | Ask a person. Give them the steps from `specs/generated/<spec>.md` and the command `npx specl attest <id> --pass --by <name>`. Do not attest yourself. |

@@ -26,6 +26,11 @@
   init writes for a repository without Node tooling sets `npx @punitarani/specl`, because `npx specl`
   only works where the package is installed.
 
+- **Tiers.** Config `tiers` lists slower tiers, fastest first, and `verify.tier` puts a criterion
+  in one. Without `--tier`, or below its tier, it is `deferred`, which never fails the gate.
+  `specl gate --tier nightly` judges it. A tier the config does not list is a `tier-unknown` error,
+  and recipes in a deferred tier are not run. See ADR-010.
+
 - **Required cases.** `verify.cases` lists variants, such as drivers or platforms, that each need
   their own passing result. A result covers a case when its name holds the ID and the case as a
   separate word, for any runner. The result lists each case as passed, failed, skipped or missing.

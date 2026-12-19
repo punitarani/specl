@@ -7,7 +7,7 @@ import { latestChanges, modifiedAt } from './evidence/freshness.ts';
 import { parseJUnit } from './evidence/junit.ts';
 import { runRecipe } from './evidence/recipes.ts';
 import { readAttestations, readRecipeResults, saveRecipeResults } from './evidence/store.ts';
-import { failingStatuses, judgeContract, summarize } from './evidence/verdict.ts';
+import { failingStatuses, isDeferred, judgeContract, summarize } from './evidence/verdict.ts';
 import { findFiles, globMatcher, readFiles } from './fs.ts';
 import type { Attestation, Evidence, TestCase } from './model/evidence.ts';
 import { error, hasErrors, warning, type Problem } from './model/problem.ts';
@@ -24,6 +24,8 @@ export interface GateOptions extends DriftOptions {
   runRecipes?: boolean;
   /** Skip the check that the committed generated directory matches the sources. */
   skipGeneratedCheck?: boolean;
+  /** Gate this tier and every faster one. Criteria in slower tiers are deferred. */
+  tier?: string;
 }
 
 async function generatedProblems(project: Project, contract: Contract): Promise<Problem[]> {
@@ -63,9 +65,18 @@ async function readTestResults(project: Project, extra: readonly string[]): Prom
   return { tests, files, reportTimes, problems };
 }
 
-async function runAllRecipes(project: Project, contract: Contract, commit: string | null) {
+async function runAllRecipes(
+  project: Project,
+  contract: Contract,
+  commit: string | null,
+  tier: string | undefined,
+) {
+  const tiers = { tiers: project.config.tiers, gatedTier: tier };
   const recipes = contract.criteria.filter(
-    ({ criterion }) => criterion.verify.kind === 'recipe' && criterion.status === 'active',
+    (entry) =>
+      entry.criterion.verify.kind === 'recipe' &&
+      entry.criterion.status === 'active' &&
+      !isDeferred(entry, tiers),
   );
   const results = [];
   for (const entry of recipes) {
@@ -106,7 +117,7 @@ export async function runGate(project: Project, options: GateOptions = {}): Prom
   const { contract } = compiled;
   const commit = await headCommit(project.root);
   if (options.runRecipes && compiled.ok) {
-    await runAllRecipes(project, contract, commit);
+    await runAllRecipes(project, contract, commit, options.tier);
   }
   const trace = await traceProject(project, contract);
   const junit = await readTestResults(project, options.junit ?? []);
@@ -124,6 +135,8 @@ export async function runGate(project: Project, options: GateOptions = {}): Prom
     commit,
     reportTimes: junit.reportTimes,
     command: project.config.command,
+    tiers: project.config.tiers,
+    gatedTier: options.tier,
     ...(changes ? { changes } : {}),
   });
   const drifted = await checkDrift(project, contract, trace.links, options);

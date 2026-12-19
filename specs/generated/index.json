@@ -937,7 +937,7 @@
         {
           "id": "PROOF-002",
           "title": "A criterion in a slower tier is deferred until that tier runs",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/gate.ts",

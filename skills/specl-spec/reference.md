@@ -123,6 +123,10 @@ holds both the ID and the case as a separate word, which is how pytest (`test_x[
 `it.each`, Go subtests (`TestX/sqlite`) and JUnit 5 name parameters already. A case with no result
 leaves the criterion `linked`.
 
+`test`, `property`, `model` and `recipe` take `tier`: the slower tier, listed in the config
+`tiers`, whose run proves the criterion, such as `nightly`. The pull request gate reports it as
+`deferred`; `specl gate --tier nightly` gates it. A tier the config does not list is an error.
+
 ### Statement forms
 
 | Form            | Fields                                                                       |

@@ -11,11 +11,18 @@ const GATE_OPTIONS = {
   base: { type: 'string' },
   run: { type: 'boolean' },
   'allow-spec-change': { type: 'boolean' },
+  tier: { type: 'string' },
 } as const;
 
-function gateOptions(flags: Invocation['flags']): GateOptions {
+function gateOptions({ flags, project }: Invocation): GateOptions {
   const base = stringFlag(flags, 'base');
+  const tier = stringFlag(flags, 'tier');
+  if (tier !== undefined && !project.config.tiers.includes(tier)) {
+    const known = project.config.tiers.join(', ') || 'none';
+    throw new SpeclError(`Unknown tier "${tier}". Tiers in the config: ${known}.`);
+  }
   return {
+    ...(tier ? { tier } : {}),
     strict: flags.strict === true,
     junit: listFlag(flags, 'junit'),
     runRecipes: flags.run === true,
@@ -37,11 +44,12 @@ async function judge(invocation: Invocation, options: GateOptions): Promise<Evid
 export const gateCommand: Command = {
   name: 'gate',
   summary: 'Run every check and fail unless each criterion is proven. The command CI runs.',
-  usage: '[--strict] [--run] [--junit <glob>]... [--base <ref>] [--allow-spec-change]',
+  usage:
+    '[--strict] [--run] [--tier <name>] [--junit <glob>]... [--base <ref>] [--allow-spec-change]',
   options: GATE_OPTIONS,
   async run(invocation) {
-    const { project, flags, report } = invocation;
-    const evidence = await judge(invocation, gateOptions(flags));
+    const { project, report } = invocation;
+    const evidence = await judge(invocation, gateOptions(invocation));
     const { evidenceFile, reportFile } = await saveEvidence(
       project,
       evidence,
@@ -57,11 +65,11 @@ export const gateCommand: Command = {
 export const statusCommand: Command = {
   name: 'status',
   summary: 'Show the status of every criterion without failing and without writing evidence.',
-  usage: '[--strict] [--junit <glob>]... [--base <ref>]',
+  usage: '[--strict] [--tier <name>] [--junit <glob>]... [--base <ref>]',
   options: GATE_OPTIONS,
   async run(invocation) {
-    const { flags, report } = invocation;
-    const evidence = await judge(invocation, { ...gateOptions(flags), runRecipes: false });
+    const { report } = invocation;
+    const evidence = await judge(invocation, { ...gateOptions(invocation), runRecipes: false });
     report(evidence, formatEvidence(evidence));
     return 0;
   },

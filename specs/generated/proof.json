@@ -52,7 +52,7 @@
     {
       "id": "PROOF-002",
       "title": "A criterion in a slower tier is deferred until that tier runs",
-      "status": "draft",
+      "status": "active",
       "given": [
         "tiers listed in the config and a criterion whose verify names one of them"
       ],
