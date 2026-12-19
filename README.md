@@ -264,6 +264,7 @@ Three rules keep the verdict honest, and the skills repeat them:
 | `allowImports`    | `zod`, `valibot`, `arktype`, `typebox`, `xstate` | Packages a spec file may import.                                                                     |
 | `checkFreshness`  | `true`                                           | Report a result as stale when the code or its tests changed after it.                                |
 | `guardSpecs`      | `false`                                          | Make the Claude Code hook refuse edits to spec sources too.                                          |
+| `command`         | `npx specl`                                      | How this repository runs specl, such as `pnpm exec specl`, `bunx specl` or a task-runner target. Used in AGENTS.md, the skills, the hook, the CI workflow and printed advice. |
 | `drift`           | `amended` `error`, every other rule `warn`       | `base`, and `scope`, `criterion`, `specWithCode`, `amended`, `retitled` as `off`, `warn` or `error`. |
 
 ## What specl does not do

@@ -22,6 +22,10 @@ choices.
 
    A repository without Node tooling can run every command as `npx @punitarani/specl <command>` instead.
 
+   If the repository runs tools another way, such as `pnpm exec`, `bunx` or a task-runner target,
+   set `command` in the config first (`"command": "pnpm exec specl"`). init then writes that
+   command into AGENTS.md, the skills, the hook and the CI workflow.
+
 3. Initialize:
 
    ```sh

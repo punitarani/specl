@@ -132,7 +132,6 @@ export default defineSpec({
     {
       id: 'AGENT-013',
       title: 'The configured command is the one specl prints and installs',
-      status: 'draft',
       given: 'a config whose command is, for example, "pnpm exec specl"',
       when: 'init writes AGENTS.md and the hook, or a command prints advice',
       then: 'every command shown or installed starts with the configured command',

@@ -11,6 +11,7 @@ export const skillsCommand: Command = {
     const installed = await installSkills(
       project.root,
       directories.length > 0 ? directories : DEFAULT_SKILL_DIRS,
+      project.config.command,
     );
     report({ installed }, installed.map((skill) => `installed ${skill}`).join('\n'));
     return 0;

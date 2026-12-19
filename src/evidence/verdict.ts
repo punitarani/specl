@@ -24,6 +24,8 @@ export interface VerdictInputs {
   reportTimes?: ReadonlyMap<string, number>;
   /** The newest file each criterion's proof depends on. Left out when freshness is not checked. */
   changes?: ReadonlyMap<string, Change>;
+  /** How this repository runs specl, for the commands a reason suggests. Defaults to `specl`. */
+  command?: string;
 }
 
 interface Verdict {
@@ -94,7 +96,8 @@ function judgeTests(
 function judgeRecipe(entry: CriterionEntry, inputs: VerdictInputs): Verdict {
   const result = inputs.recipes.get(entry.id);
   if (!result) {
-    return { status: 'unverified', reason: `Recipe not run. Run: specl run ${entry.id}` };
+    const run = `${inputs.command ?? 'specl'} run ${entry.id}`;
+    return { status: 'unverified', reason: `Recipe not run. Run: ${run}` };
   }
   if (result.fingerprint !== entry.fingerprint) {
     return { status: 'stale', reason: 'The criterion changed since its recipe ran.' };
@@ -109,7 +112,7 @@ function judgeRecipe(entry: CriterionEntry, inputs: VerdictInputs): Verdict {
       reason: `Step "${failure.name ?? failure.run}" failed: ${failure.failure}`,
     };
   }
-  const advice = `the recipe ran. Run: specl run ${entry.id}`;
+  const advice = `the recipe ran. Run: ${inputs.command ?? 'specl'} run ${entry.id}`;
   return (
     outdated(entry, inputs, Date.parse(result.ranAt), advice) ?? {
       status: 'passed',
@@ -123,7 +126,7 @@ function judgeManual(entry: CriterionEntry, inputs: VerdictInputs): Verdict {
   if (!attestation) {
     return {
       status: 'unverified',
-      reason: `Not attested. A person runs the steps, then: specl attest ${entry.id} --pass --by <name>`,
+      reason: `Not attested. A person runs the steps, then: ${inputs.command ?? 'specl'} attest ${entry.id} --pass --by <name>`,
     };
   }
   if (attestation.fingerprint !== entry.fingerprint) {

@@ -30,7 +30,9 @@ async function generatedProblems(project: Project, contract: Contract): Promise<
   const outputs = buildOutputs(contract, project.config.outDir);
   const stale = await staleOutputs(project, outputs);
   return stale.map(({ file, state }) =>
-    error('generated-stale', `Generated file is ${state}. Run: specl compile`, { file }),
+    error('generated-stale', `Generated file is ${state}. Run: ${project.config.command} compile`, {
+      file,
+    }),
   );
 }
 
@@ -121,6 +123,7 @@ export async function runGate(project: Project, options: GateOptions = {}): Prom
     outdatedAttestations: await outdatedAttestations(project, contract, attested.attestations),
     commit,
     reportTimes: junit.reportTimes,
+    command: project.config.command,
     ...(changes ? { changes } : {}),
   });
   const drifted = await checkDrift(project, contract, trace.links, options);
