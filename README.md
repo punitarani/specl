@@ -282,10 +282,13 @@ pnpm check     # format, lint, types, schemas, tests, build, knip, publint, and 
 ```
 
 To release: set the version in `package.json` and `.claude-plugin/plugin.json`, add the entry to
-`CHANGELOG.md`, and merge to `main`. The [release workflow](.github/workflows/release.yml) sees a
-version npm does not have, runs `pnpm check`, publishes it with provenance, and creates the `v<version>`
-tag and GitHub release from the changelog entry. A version such as `0.2.0-beta.1` goes to the
-`next` dist-tag. Merges that keep the version publish nothing.
+`CHANGELOG.md`, and merge to `main`. Merging publishes nothing. Then publish a GitHub release with
+the tag `v<version>` (for example `v0.2.0`) targeting `main`; the
+[release workflow](.github/workflows/release.yml) checks that the tag matches `package.json` and is on
+`main`, runs `pnpm check`, and publishes to npm with provenance. A version such as `0.2.0-beta.1`
+goes to the `next` dist-tag, and its GitHub release must be marked as a pre-release. If a release
+run fails, run the workflow by hand from `main` (Actions, Release, Run workflow); it publishes the
+`package.json` version if npm does not have it yet.
 
 The workflow authenticates with npm trusted publishing only (package settings on npmjs.com,
 publisher GitHub Actions, repository `punitarani/specl`, workflow `release.yml`, with `npm publish`
