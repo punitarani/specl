@@ -114,7 +114,7 @@ flowchart LR
 | Attestations   | Criteria only a person can judge. Recorded by name, committed, and stale when the criterion or its code changes.                                                                 |
 | Drift          | Flags code that changed under a criterion while its tests did not, and an active criterion that changed together with its code.                                                  |
 | Gate           | Recomputes everything from source and writes the evidence record. The command CI runs.                                                                                           |
-| Agent adapters | `AGENTS.md` block, four skills, a context lookup, test scaffolds, importers for OpenSpec and Spec Kit, an optional Claude Code hook.                                             |
+| Agent adapters | `AGENTS.md` block, five skills, a context lookup, a review brief, test scaffolds, importers for OpenSpec and Spec Kit, an optional Claude Code hook.                             |
 
 ## Writing criteria
 
@@ -215,6 +215,7 @@ packages a change touches, and a CI template for anything but npm.
 | `specl attest <id> --pass\|--fail --by <name>`                          | Record a manual check. Commit the file it writes.                                        |
 | `specl drift [--base <ref>]`                                            | Show drift findings for the current diff.                                                |
 | `specl context [file]... [--changed]`                                   | List the criteria that govern files.                                                     |
+| `specl brief [--base <ref>] [--max-bytes <n>]`                          | Everything a reviewer needs for a diff: criteria, why, verdicts, tests, documents, drift. |
 | `specl scaffold [id]... [--framework vitest\|jest\|playwright\|pytest]` | Print pending tests for criteria no test names yet.                                      |
 | `specl paths <spec> [machine]`                                          | List paths through a state machine, for model-based tests.                               |
 | `specl import <openspec\|speckit>`                                      | Convert existing specs. Re-running keeps every ID.                                       |
@@ -227,14 +228,15 @@ wrong directory or a wrong glob cannot pass the gate by accident.
 
 ## For agents
 
-`specl init` installs four skills into `.claude/skills` and `.agents/skills`:
+`specl init` installs five skills into `.claude/skills` and `.agents/skills`:
 
-| Skill             | When it is used                                                                   |
-| ----------------- | --------------------------------------------------------------------------------- |
-| `specl-setup`     | Adding specl to a repository, or importing OpenSpec and Spec Kit specs.           |
-| `specl-spec`      | Turning a feature, bug or requirement into criteria before code is written.       |
-| `specl-implement` | Building against a spec: find the criteria, write the tests first, pass the gate. |
-| `specl-verify`    | Proving the work before hand-off, and answering drift findings.                   |
+| Skill             | When it is used                                                                                           |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `specl-setup`     | Adding specl to a repository, or importing OpenSpec and Spec Kit specs.                                   |
+| `specl-spec`      | Turning a feature, bug or requirement into criteria before code is written.                               |
+| `specl-implement` | Building against a spec: find the criteria, write the tests first, pass the gate.                         |
+| `specl-verify`    | Proving the work before hand-off, and answering drift findings.                                           |
+| `specl-review`    | Reviewing a change: a finding that cites an unproven criterion blocks, one that cites none is a proposal. |
 
 The package is also a Claude Code plugin (`.claude-plugin/plugin.json`), so the skills can be
 installed once for every repository.

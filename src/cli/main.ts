@@ -7,6 +7,7 @@ import { VERSION } from '../version.ts';
 import type { Command } from './command.ts';
 import { stringFlag } from './command.ts';
 import { attestCommand } from './commands/attest.ts';
+import { briefCommand } from './commands/brief.ts';
 import { compileCommand } from './commands/compile.ts';
 import { contextCommand } from './commands/context.ts';
 import { driftCommand } from './commands/drift.ts';
@@ -39,6 +40,7 @@ const COMMANDS: readonly Command[] = [
   attestCommand,
   driftCommand,
   contextCommand,
+  briefCommand,
   scaffoldCommand,
   pathsCommand,
   importCommand,
