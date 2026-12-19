@@ -1,4 +1,4 @@
-import { defineMachine, defineSpec } from 'specl';
+import { defineMachine, defineSpec } from '@punitarani/specl';
 
 // A starter spec. Replace it with a real capability of your product, or delete it.
 // Both criteria are drafts, so the gate passes until you make them active.

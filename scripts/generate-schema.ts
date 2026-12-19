@@ -10,7 +10,7 @@ import { evidenceSchema } from '../src/model/evidence.ts';
 import { specSchema, VERIFY_SHORTHANDS, verifySchema } from '../src/model/spec.ts';
 
 const SCHEMA_DIR = path.join(import.meta.dirname, '..', 'schema');
-const BASE_URL = 'https://unpkg.com/specl/schema';
+const BASE_URL = 'https://unpkg.com/@punitarani/specl/schema';
 
 type JsonSchema = Record<string, unknown>;
 

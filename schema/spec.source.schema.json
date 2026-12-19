@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://unpkg.com/specl/schema/spec.source.schema.json",
+  "$id": "https://unpkg.com/@punitarani/specl/schema/spec.source.schema.json",
   "title": "specl spec source",
   "description": "A spec as people write it in YAML or JSON. Use it for editor completion.",
   "type": "object",

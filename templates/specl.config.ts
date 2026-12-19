@@ -1,4 +1,4 @@
-import { defineConfig } from 'specl';
+import { defineConfig } from '@punitarani/specl';
 
 export default defineConfig({
   // Spec sources. TypeScript, YAML and JSON specs all compile to the same contract.

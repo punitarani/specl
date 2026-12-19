@@ -12,7 +12,7 @@ read in a pull request and a verdict the agent cannot edit.
 
 ```ts
 // specs/checkout.specl.ts
-import { defineMachine, defineSpec } from 'specl';
+import { defineMachine, defineSpec } from '@punitarani/specl';
 
 const checkout = defineMachine({
   initial: 'cart',
@@ -72,9 +72,12 @@ Gate failed. Evidence: .specl/evidence.json. Report: .specl/report.md.
 ## Quick start
 
 ```sh
-npm install --save-dev specl
+npm install --save-dev @punitarani/specl
 npx specl init --ci
 ```
+
+The package is published as `@punitarani/specl` (npm does not allow the bare name). The command it
+installs is `specl`, and spec files may import from either `'@punitarani/specl'` or `'specl'`.
 
 `init` writes a config, a starter spec, an `AGENTS.md` block, the agent skills and a GitHub Actions
 workflow. It never overwrites a file that exists. Then:
@@ -165,7 +168,7 @@ The repository it checks can be in any language.
 
 |              | TypeScript or JavaScript                              | Python, Go and others                                                                          |
 | ------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Run specl    | `npx specl`, or a dev dependency                      | `npx specl`. Node is needed for the tool only.                                                 |
+| Run specl    | a dev dependency, then `npx specl`                    | `npx @punitarani/specl`. Node is needed for the tool only.                                     |
 | Write specs  | `*.specl.ts`, with state and event names type-checked | `*.specl.yaml` or `.json`, checked when compiling, with editor completion from the JSON Schema |
 | Data models  | Import the real Zod, Valibot or ArkType schema        | Inline JSON Schema, such as the output of Pydantic's `model_json_schema()`                     |
 | Link tests   | `it('CART-001: ...')`                                 | `def test_CART_001_...():`, `func TestCART_001_...`, or the ID anywhere in the test name       |

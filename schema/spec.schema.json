@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://unpkg.com/specl/schema/spec.schema.json",
+  "$id": "https://unpkg.com/@punitarani/specl/schema/spec.schema.json",
   "title": "specl compiled spec",
   "description": "A spec as the compiler writes it: every default filled in, every list a list.",
   "type": "object",

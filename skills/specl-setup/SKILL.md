@@ -17,10 +17,10 @@ choices.
 2. Install it. Use the repository's package manager:
 
    ```sh
-   npm install --save-dev specl      # or: pnpm add -D specl, yarn add -D specl, bun add -d specl
+   npm install --save-dev @punitarani/specl   # or: pnpm add -D, yarn add -D, bun add -d
    ```
 
-   A repository without Node tooling can run every command as `npx specl <command>` instead.
+   A repository without Node tooling can run every command as `npx @punitarani/specl <command>` instead.
 
 3. Initialize:
 
@@ -74,7 +74,7 @@ choices.
 ## Repositories that are not TypeScript, and monorepos
 
 - specl needs Node 22 or later to run, and nothing else from the Node world. In a Python, Go or
-  other repository, run every command as `npx specl <command>`, write specs as `*.specl.yaml`,
+  other repository, run every command as `npx @punitarani/specl <command>`, write specs as `*.specl.yaml`,
   and give data models as inline JSON Schema. Test names carry the ID with underscores where the
   language needs it: `def test_CART_001_adds_an_item():` in Python,
   `func TestCART_001_AddsAnItem(t *testing.T)` in Go.

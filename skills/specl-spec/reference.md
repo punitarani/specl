@@ -2,13 +2,13 @@
 
 The same contract can be written in TypeScript, YAML or JSON. TypeScript gives type checking of
 state and event names. All three compile to the same JSON, described by
-`node_modules/specl/schema/spec.schema.json`.
+`node_modules/@punitarani/specl/schema/spec.schema.json`.
 
 ## A complete spec
 
 ```ts
 // specs/checkout.specl.ts
-import { defineMachine, defineSpec } from 'specl';
+import { defineMachine, defineSpec } from '@punitarani/specl';
 import { Order } from '../src/checkout/order.schema.ts';
 
 const checkout = defineMachine({
@@ -76,7 +76,7 @@ The same spec in YAML starts like this:
 
 ```yaml
 # specs/checkout.specl.yaml
-# yaml-language-server: $schema=https://unpkg.com/specl/schema/spec.source.schema.json
+# yaml-language-server: $schema=https://unpkg.com/@punitarani/specl/schema/spec.source.schema.json
 id: checkout
 title: Checkout
 scope: [src/checkout/**]
