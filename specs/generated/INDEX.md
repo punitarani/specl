@@ -22,7 +22,7 @@ One-command setup, context lookup, importers and skills for coding agents.
 | AGENT-001 | Context lists the criteria that govern a file | test | active |
 | AGENT-002 | Init leaves a repository that passes the gate | test | active |
 | AGENT-003 | Init never overwrites what a person wrote | test | active |
-| AGENT-004 | The package ships four skills that say when to use them | test | active |
+| AGENT-004 | The package ships five skills that say when to use them | test | active |
 | AGENT-005 | The edit hook refuses generated files and attestations | test | active |
 | AGENT-006 | An OpenSpec import keeps IDs when it runs again | test | active |
 | AGENT-007 | A Spec Kit import keeps the numbers of the source | test | active |
@@ -30,6 +30,9 @@ One-command setup, context lookup, importers and skills for coding agents.
 | AGENT-009 | Every reporting command can answer in JSON | test | active |
 | AGENT-010 | An existing XState machine can be reused | test | active |
 | AGENT-011 | Wrong usage exits with 2 and says what to run | test | active |
+| AGENT-013 | The configured command is the one specl prints and installs | test | draft |
+| AGENT-014 | A brief gives a reviewer everything for one diff | test | draft |
+| AGENT-015 | The readable view shows why, what is left out, and decision status | test | draft |
 | AGENT-012 | A fresh agent can adopt specl from the skills alone | manual check | draft |
 
 ## Spec contract and compiler
@@ -56,6 +59,7 @@ Specs are typed data with stable criterion IDs, compiled to JSON and readable Ma
 | SPEC-013 | Machine paths reach every state and transition | property test | active |
 | SPEC-014 | The published JSON Schemas match the contract | test | active |
 | SPEC-015 | A project without specs is an error | test | active |
+| SPEC-016 | A scope that matches no file is reported | test | draft |
 
 ## Drift check
 
@@ -75,6 +79,9 @@ Flags places where code, criteria and tests moved apart in a change.
 | DRIFT-007 | A missing base skips the check instead of failing | test | active |
 | DRIFT-008 | A project inside a larger repository sees only its own changes | test | active |
 | DRIFT-009 | Without a generated index at the base, a changed spec is flagged as a whole | test | active |
+| DRIFT-010 | Amending an active criterion needs a new reason in the spec | test | draft |
+| DRIFT-011 | A new changeReason in the spec excuses the amendment | test | draft |
+| DRIFT-012 | A new title is reported without making evidence stale | test | draft |
 
 ## Traceability gate
 
@@ -107,4 +114,18 @@ Decides, from sources only, whether every active criterion is proven on this com
 | GATE-021 | A recipe step is stopped at its timeout | test | active |
 | GATE-022 | Recipe expectations are checked against the whole output | test | active |
 | GATE-023 | A test name may go on after the ID | test | active |
+| GATE-024 | An ID in lowercase links when it names a known criterion | test | draft |
 | GATE-017 | The built command line starts | recipe | active |
+
+## Strength of proof
+
+Makes the proof match what a criterion demands: every case, the right tier, the right kind of test.
+
+- Spec `proof`: [readable view](proof.md), [contract](proof.json), source `specs/proof.specl.ts`
+- Governs: `src/gate.ts`, `src/evidence/**`, `src/trace/**`
+
+| ID | Criterion | Verified by | Status |
+| --- | --- | --- | --- |
+| PROOF-001 | Each required case needs its own passing result | test | draft |
+| PROOF-002 | A criterion in a slower tier is deferred until that tier runs | test | draft |
+| PROOF-003 | Proof that looks weaker than the criterion is reported | test | draft |

@@ -27,7 +27,8 @@
             "skills/**",
             "templates/**"
           ],
-          "fingerprint": "1b371799868d"
+          "fingerprint": "8872ce05f141",
+          "changeReason": "Documentation is no longer listed as ungoverned, and statements keep their casing (review finding C5)."
         },
         {
           "id": "AGENT-002",
@@ -61,7 +62,7 @@
         },
         {
           "id": "AGENT-004",
-          "title": "The package ships four skills that say when to use them",
+          "title": "The package ships five skills that say when to use them",
           "status": "active",
           "kind": "test",
           "scope": [
@@ -72,7 +73,8 @@
             "skills/**",
             "templates/**"
           ],
-          "fingerprint": "fb74a3e12d53"
+          "fingerprint": "547be389474b",
+          "changeReason": "Adds the specl-review skill for reviewing agents (review finding D2)."
         },
         {
           "id": "AGENT-005",
@@ -178,6 +180,51 @@
             "templates/**"
           ],
           "fingerprint": "5928579155d4"
+        },
+        {
+          "id": "AGENT-013",
+          "title": "The configured command is the one specl prints and installs",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "963728f3706e"
+        },
+        {
+          "id": "AGENT-014",
+          "title": "A brief gives a reviewer everything for one diff",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "32ed4ff0b725"
+        },
+        {
+          "id": "AGENT-015",
+          "title": "The readable view shows why, what is left out, and decision status",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/adapters/**",
+            "src/cli/**",
+            "src/context.ts",
+            "src/scaffold.ts",
+            "skills/**",
+            "templates/**"
+          ],
+          "fingerprint": "7c40d6558249"
         },
         {
           "id": "AGENT-012",
@@ -417,6 +464,20 @@
             "scripts/generate-schema.ts"
           ],
           "fingerprint": "c5dc490471fc"
+        },
+        {
+          "id": "SPEC-016",
+          "title": "A scope that matches no file is reported",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "f66177e7aad7"
         }
       ]
     },
@@ -436,7 +497,8 @@
           "scope": [
             "src/drift/**"
           ],
-          "fingerprint": "46462d01fb68"
+          "fingerprint": "9a7dbf51263f",
+          "changeReason": "One finding per changed file instead of one per criterion, so one edit gives one warning (review finding C4)."
         },
         {
           "id": "DRIFT-002",
@@ -517,6 +579,36 @@
             "src/drift/**"
           ],
           "fingerprint": "b728ad91003c"
+        },
+        {
+          "id": "DRIFT-010",
+          "title": "Amending an active criterion needs a new reason in the spec",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "e9efadd198ac"
+        },
+        {
+          "id": "DRIFT-011",
+          "title": "A new changeReason in the spec excuses the amendment",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "012263d211de"
+        },
+        {
+          "id": "DRIFT-012",
+          "title": "A new title is reported without making evidence stale",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "e49797784f22"
         }
       ]
     },
@@ -795,6 +887,18 @@
           "fingerprint": "d1561258dcd7"
         },
         {
+          "id": "GATE-024",
+          "title": "An ID in lowercase links when it names a known criterion",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/trace/**",
+            "src/evidence/**"
+          ],
+          "fingerprint": "61591bcae601"
+        },
+        {
           "id": "GATE-017",
           "title": "The built command line starts",
           "status": "active",
@@ -805,6 +909,54 @@
             "src/evidence/**"
           ],
           "fingerprint": "49584be405c8"
+        }
+      ]
+    },
+    {
+      "id": "proof",
+      "title": "Strength of proof",
+      "source": "specs/proof.specl.ts",
+      "scope": [
+        "src/gate.ts",
+        "src/evidence/**",
+        "src/trace/**"
+      ],
+      "criteria": [
+        {
+          "id": "PROOF-001",
+          "title": "Each required case needs its own passing result",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/evidence/**",
+            "src/trace/**"
+          ],
+          "fingerprint": "8c5a94aacf0b"
+        },
+        {
+          "id": "PROOF-002",
+          "title": "A criterion in a slower tier is deferred until that tier runs",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/evidence/**",
+            "src/trace/**"
+          ],
+          "fingerprint": "74e72219c7d4"
+        },
+        {
+          "id": "PROOF-003",
+          "title": "Proof that looks weaker than the criterion is reported",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/evidence/**",
+            "src/trace/**"
+          ],
+          "fingerprint": "2a1bad2fd18f"
         }
       ]
     }

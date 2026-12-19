@@ -38,6 +38,7 @@ Decides, from sources only, whether every active criterion is proven on this com
 | GATE-021 | A recipe step is stopped at its timeout | test | active |
 | GATE-022 | Recipe expectations are checked against the whole output | test | active |
 | GATE-023 | A test name may go on after the ID | test | active |
+| GATE-024 | An ID in lowercase links when it names a known criterion | test | draft |
 | GATE-017 | The built command line starts | recipe | active |
 
 ### GATE-001 · An active criterion without a test fails the gate
@@ -217,6 +218,17 @@ Verified by a test whose name contains `GATE-022`.
 - **And** a name that matches no criterion but uses a known prefix is still reported
 
 Verified by a test whose name contains `GATE-023`.
+
+### GATE-024 · An ID in lowercase links when it names a known criterion (draft)
+
+- **When** a test file or a test result names a criterion ID in lowercase, such as test_cart_001_adds
+- **Then** the test is linked to that criterion and its results count
+- **And** a lowercase token that names no criterion is never reported as unknown
+- **And** the pytest scaffold names tests in lowercase
+
+Verified by a test whose name contains `GATE-024`.
+
+ADR: [ADR-008](../../docs/adr/0008-lowercase-ids.md)
 
 ### GATE-017 · The built command line starts
 

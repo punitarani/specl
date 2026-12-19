@@ -10,6 +10,7 @@ import { z } from 'zod';
  * - `unlinked`: no test names the criterion.
  * - `unverified`: a recipe has not been run, or a manual check has not been attested.
  * - `stale`: evidence exists but the criterion, the code in its scope or its tests changed since.
+ * - `deferred`: the criterion is proven in a slower tier than the one being gated.
  * - `draft`: the criterion is a draft and is not gated.
  */
 export const CRITERION_STATUSES = [
@@ -20,6 +21,7 @@ export const CRITERION_STATUSES = [
   'unlinked',
   'unverified',
   'stale',
+  'deferred',
   'draft',
 ] as const;
 
@@ -93,13 +95,27 @@ const criterionResultSchema = z.strictObject({
   tests: z.array(testCaseSchema),
   recipe: recipeResultSchema.optional(),
   attestation: attestationSchema.optional(),
+  tier: z.string().optional().describe('The tier that proves this criterion, when it has one.'),
+  cases: z
+    .array(
+      z.strictObject({
+        case: z.string(),
+        status: z.enum(['passed', 'failed', 'skipped', 'missing']),
+      }),
+    )
+    .optional()
+    .describe('The verdict for each required case, when the criterion lists cases.'),
 });
 
 const driftFindingSchema = z.strictObject({
-  rule: z.enum(['scope', 'criterion', 'spec-with-code']),
+  rule: z.enum(['scope', 'criterion', 'spec-with-code', 'amended', 'retitled']),
   severity: z.enum(['warn', 'error']),
   message: z.string(),
   criterion: z.string().optional(),
+  criteria: z
+    .array(z.string())
+    .optional()
+    .describe('Every criterion the finding concerns, when there is more than one.'),
   files: z.array(z.string()),
 });
 

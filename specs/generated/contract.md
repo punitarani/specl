@@ -31,6 +31,7 @@ Specs are typed data with stable criterion IDs, compiled to JSON and readable Ma
 | SPEC-013 | Machine paths reach every state and transition | property test | active |
 | SPEC-014 | The published JSON Schemas match the contract | test | active |
 | SPEC-015 | A project without specs is an error | test | active |
+| SPEC-016 | A scope that matches no file is reported | test | draft |
 
 ### SPEC-001 · Every source language compiles to the same contract
 
@@ -143,3 +144,12 @@ ADR: [ADR-001](../../docs/adr/0001-zod-for-the-contract.md)
 **If** no spec file matches the configured globs, compile and the gate shall fail without writing anything, and shall name the globs and the directory that were searched.
 
 Verified by a test whose name contains `SPEC-015`.
+
+### SPEC-016 · A scope that matches no file is reported (draft)
+
+- **When** an active criterion has a scope that matches no file in the repository
+- **Then** a "scope-unmatched" warning names the criterion and its globs
+
+Verified by a test whose name contains `SPEC-016`.
+
+ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md)

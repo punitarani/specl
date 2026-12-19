@@ -21,6 +21,7 @@ export function buildIndex(contract: Contract) {
           kind: entry.criterion.verify.kind,
           scope: entry.scope,
           fingerprint: entry.fingerprint,
+          ...(entry.criterion.changeReason ? { changeReason: entry.criterion.changeReason } : {}),
         })),
     })),
   };

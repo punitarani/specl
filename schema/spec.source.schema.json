@@ -68,6 +68,20 @@
         "type": "string"
       }
     },
+    "outOfScope": {
+      "description": "What this spec deliberately does not cover, so reviewers do not ask for it.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
     "models": {
       "default": {},
       "description": "Named data shapes, as JSON Schema.",
@@ -249,6 +263,20 @@
                           "integration",
                           "e2e"
                         ]
+                      },
+                      "cases": {
+                        "description": "Variants that each need a passing test whose name holds both the criterion ID and the case.",
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][\\w.:-]*$"
+                        }
+                      },
+                      "tier": {
+                        "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
                       }
                     },
                     "required": [
@@ -266,6 +294,20 @@
                       "invariant": {
                         "description": "The property that must hold for all inputs.",
                         "type": "string"
+                      },
+                      "cases": {
+                        "description": "Variants that each need a passing test whose name holds both the criterion ID and the case.",
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][\\w.:-]*$"
+                        }
+                      },
+                      "tier": {
+                        "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
                       }
                     },
                     "required": [
@@ -304,6 +346,20 @@
                           "additionalProperties": false
                         },
                         "description": "The transitions a test tagged with this criterion must drive."
+                      },
+                      "cases": {
+                        "description": "Variants that each need a passing test whose name holds both the criterion ID and the case.",
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][\\w.:-]*$"
+                        }
+                      },
+                      "tier": {
+                        "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
                       }
                     },
                     "required": [
@@ -377,6 +433,11 @@
                           ],
                           "additionalProperties": false
                         }
+                      },
+                      "tier": {
+                        "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
                       }
                     },
                     "required": [
@@ -452,6 +513,15 @@
             },
             "additionalProperties": false,
             "description": "Links up to the documents that explain why this exists."
+          },
+          "rationale": {
+            "description": "Why this must hold: the risk or the decision behind it, for people and reviewers.",
+            "type": "string"
+          },
+          "changeReason": {
+            "description": "Why this active criterion was last reworded, rescoped or made inactive. A change to it must come with a new reason.",
+            "type": "string",
+            "minLength": 1
           },
           "notes": {
             "type": "string"

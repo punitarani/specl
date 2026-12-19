@@ -21,8 +21,11 @@ export default defineSpec({
       when: 'the context command runs',
       then: [
         'it lists each criterion whose scope covers one of the files, with its statement',
-        'it lists the files that no criterion governs',
+        'it lists the code files that no criterion governs, leaving out documentation such as Markdown',
+        'a statement keeps the casing its author wrote, so an identifier is not capitalized',
       ],
+      changeReason:
+        'Documentation is no longer listed as ungoverned, and statements keep their casing (review finding C5).',
       verify: 'test',
     },
     {
@@ -51,9 +54,10 @@ export default defineSpec({
     },
     {
       id: 'AGENT-004',
-      title: 'The package ships four skills that say when to use them',
+      title: 'The package ships five skills that say when to use them',
       shall:
-        'The package shall ship the skills specl-setup, specl-spec, specl-implement and specl-verify, each with a name, a description that states when to use it, and fewer than 200 lines.',
+        'The package shall ship the skills specl-setup, specl-spec, specl-implement, specl-verify and specl-review, each with a name, a description that states when to use it, and fewer than 200 lines.',
+      changeReason: 'Adds the specl-review skill for reviewing agents (review finding D2).',
       verify: 'test',
     },
     {
@@ -124,6 +128,41 @@ export default defineSpec({
       if: 'the command, a flag or the project setup is wrong',
       shall: 'the command line shall exit with code 2 and print how to correct it',
       verify: 'test',
+    },
+    {
+      id: 'AGENT-013',
+      title: 'The configured command is the one specl prints and installs',
+      status: 'draft',
+      given: 'a config whose command is, for example, "pnpm exec specl"',
+      when: 'init writes AGENTS.md and the hook, or a command prints advice',
+      then: 'every command shown or installed starts with the configured command',
+      verify: 'test',
+    },
+    {
+      id: 'AGENT-014',
+      title: 'A brief gives a reviewer everything for one diff',
+      status: 'draft',
+      given: 'a branch with changes since its base',
+      when: 'specl brief runs',
+      then: [
+        'for each criterion that governs a changed file it shows the statement, rationale, verdict, linked tests with file and line, and linked documents with their status',
+        'it lists drift findings and the changed code files no criterion governs',
+        'the Markdown stays within the size limit and says what it left out',
+      ],
+      verify: 'test',
+      links: { adr: ['ADR-012'] },
+    },
+    {
+      id: 'AGENT-015',
+      title: 'The readable view shows why, what is left out, and decision status',
+      status: 'draft',
+      when: 'a spec has a rationale, outOfScope, or links to documents with a status in their front matter',
+      then: [
+        'the generated Markdown shows each of them',
+        'an active criterion that rests only on documents that are not accepted gets a "decision-not-accepted" warning',
+      ],
+      verify: 'test',
+      links: { adr: ['ADR-012'] },
     },
     {
       id: 'AGENT-012',

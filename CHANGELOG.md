@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Contract for the 0.1.0 review fixes.** New optional fields, all valid alongside every 0.1.0
+  spec and config: `changeReason` and `rationale` on a criterion, `outOfScope` on a spec,
+  `cases` and `tier` on `verify`; config keys `command`, `tiers`, `weakProof`, `drift.amended`
+  and `drift.retitled`; the `deferred` status; the `amended` and `retitled` drift rules. The
+  decisions are in ADR-007 to ADR-012. Each field takes effect in the change that implements it.
+
 ## 0.1.0
 
 The first release.

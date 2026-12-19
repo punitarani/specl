@@ -18,6 +18,7 @@ const SYMBOLS: Record<CriterionStatus, string> = {
   linked: '○',
   unverified: '○',
   stale: '○',
+  deferred: '·',
   draft: '·',
 };
 
