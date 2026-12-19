@@ -22,6 +22,8 @@ permissions:
 
 jobs:
   release:
+    # A manual run from another branch must never publish unmerged code.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the tag and the GitHub release
@@ -59,6 +61,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+      - name: Check that npm can authenticate
+        if: steps.version.outputs.on_npm == 'false'
+        # Trusted publishing exists only for a package that is already on npm, so the first
+        # publish needs NPM_TOKEN. Fail here rather than after the full check.
+        run: |
+          if [ -z "$NPM_TOKEN" ] && ! npm view "${{ steps.version.outputs.name }}" name >/dev/null 2>&1; then
+            echo "::error::${{ steps.version.outputs.name }} is not on npm yet, so the first publish needs the NPM_TOKEN repository secret."
+            exit 1
+          fi
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
       - uses: pnpm/action-setup@v4
         if: steps.version.outputs.on_npm == 'false'
 
@@ -85,7 +99,7 @@ jobs:
         # prepublishOnly would run pnpm check a second time, so scripts are skipped here.
         run: npm publish --access public --provenance --tag "${{ steps.version.outputs.tag }}" --ignore-scripts
         env:
-          # Empty once trusted publishing is set up; npm tries OIDC first either way.
+          # npm tries OIDC first. Delete the NPM_TOKEN secret once trusted publishing works.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Create the GitHub release
