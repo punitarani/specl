@@ -76,6 +76,9 @@ Read `reference.md` in this skill's directory for every field and a complete exa
 - Changing what an active criterion demands is a change to the contract. Make it its own commit or
   pull request, ahead of the code, so a person reviews it on its own. Rewording, rescoping or
   deactivating an active criterion needs a new `changeReason` that says why, or the gate fails.
+- Give a criterion a `rationale` when the reason it must hold is not obvious: the risk, the
+  incident or the decision behind it. Reviewers read it. Link the ADR or PRD; an active criterion
+  that rests only on a `proposed` record gets a `decision-not-accepted` warning.
 - To retire a criterion, set `status: 'deprecated'` with a `changeReason`. Delete it, if at all,
   in a later change. Never reuse its ID.
 

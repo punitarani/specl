@@ -42,6 +42,11 @@
   (Python, JavaScript and TypeScript, Go, Rust, Java and Kotlin); any other language gets no claim.
   Config `weakProof`, default `warn`. See ADR-011.
 
+- **Why, what is left out, and decision status.** A criterion's `rationale` and a spec's
+  `outOfScope` appear in the generated view. A linked document whose front matter `status` is not
+  `accepted` (or `approved`, `final`) shows it beside the link, and an active criterion that rests
+  only on such documents gets a `decision-not-accepted` warning. See ADR-012.
+
 - **Contract for the 0.1.0 review fixes.** New optional fields, all valid alongside every 0.1.0
   spec and config: `changeReason` and `rationale` on a criterion, `outOfScope` on a spec,
   `cases` and `tier` on `verify`; config keys `command`, `tiers`, `weakProof`, `drift.amended`

@@ -214,7 +214,7 @@
         {
           "id": "AGENT-015",
           "title": "The readable view shows why, what is left out, and decision status",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/adapters/**",

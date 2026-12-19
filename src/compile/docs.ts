@@ -6,36 +6,63 @@ import type { Project } from '../project.ts';
 
 const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 
-/** The `id` in a Markdown file's YAML front matter, when it has one. */
-function frontMatterId(markdown: string): string | undefined {
+interface FrontMatter {
+  id?: string;
+  status?: string;
+}
+
+const text = (value: unknown): string | undefined =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
+
+/** The `id` and `status` in a Markdown file's YAML front matter, when it has them. */
+function frontMatter(markdown: string): FrontMatter {
   const block = FRONT_MATTER.exec(markdown)?.[1];
   if (block === undefined) {
-    return undefined;
+    return {};
   }
   try {
     const data: unknown = parseYaml(block);
-    const id = typeof data === 'object' && data !== null ? Reflect.get(data, 'id') : undefined;
-    return typeof id === 'string' || typeof id === 'number' ? String(id) : undefined;
+    const field = (name: string) =>
+      typeof data === 'object' && data !== null ? text(Reflect.get(data, name)) : undefined;
+    const [id, status] = [field('id'), field('status')];
+    return { ...(id ? { id } : {}), ...(status ? { status } : {}) };
   } catch {
-    return undefined;
+    return {};
   }
 }
 
+/** Linkable documents: each ID's file, and the status its front matter declares, if any. */
+export interface Docs {
+  files: Map<string, string>;
+  statuses: Map<string, string>;
+}
+
+/** Statuses that mean a decision or requirement was agreed. */
+const AGREED = new Set(['accepted', 'approved', 'final']);
+
+/** Whether a document status means it was agreed, such as `accepted`. */
+export function isAgreed(status: string): boolean {
+  return AGREED.has(status.toLowerCase());
+}
+
 /**
- * Maps each document ID to its file. A PRD or ADR becomes linkable from a spec by carrying
- * `id: PRD-007` in its front matter.
+ * Maps each document ID to its file and status. A PRD or ADR becomes linkable from a spec by
+ * carrying `id: PRD-007` in its front matter, and its `status`, such as `proposed`, is shown.
  */
-export async function loadDocIds(project: Project): Promise<Map<string, string>> {
+export async function loadDocs(project: Project): Promise<Docs> {
   const { root, config } = project;
-  const files = await findFiles(root, config.docs, [...config.ignore, `${config.outDir}/**`]);
-  const ids = new Map<string, string>();
+  const found = await findFiles(root, config.docs, [...config.ignore, `${config.outDir}/**`]);
+  const docs: Docs = { files: new Map(), statuses: new Map() };
   await Promise.all(
-    files.map(async (file) => {
-      const id = frontMatterId(await readFile(path.join(root, file), 'utf8'));
+    found.map(async (file) => {
+      const { id, status } = frontMatter(await readFile(path.join(root, file), 'utf8'));
       if (id !== undefined) {
-        ids.set(id, file);
+        docs.files.set(id, file);
+      }
+      if (id !== undefined && status !== undefined) {
+        docs.statuses.set(id, status);
       }
     }),
   );
-  return ids;
+  return docs;
 }

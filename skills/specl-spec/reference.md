@@ -91,17 +91,18 @@ criteria:
 
 ## Spec fields
 
-| Field      | Required | Meaning                                                                                                                                                    |
-| ---------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`       | yes      | Kebab-case and unique: `checkout`, `user-auth`.                                                                                                            |
-| `title`    | yes      | Name of the capability.                                                                                                                                    |
-| `summary`  | no       | One sentence on what it does.                                                                                                                              |
-| `intent`   | no       | Path to the Markdown that explains why, relative to the spec file.                                                                                         |
-| `links`    | no       | `prd`, `adr` and `other`: lists of URLs, file paths, or document IDs. A document ID is the `id` in the YAML front matter of a Markdown file under `docs/`. |
-| `scope`    | no       | Globs of the code this spec governs. Criteria inherit it.                                                                                                  |
-| `models`   | no       | Named data shapes: Standard JSON Schema library schemas, or plain JSON Schema.                                                                             |
-| `machines` | no       | Named state machines.                                                                                                                                      |
-| `criteria` | yes      | At least one criterion.                                                                                                                                    |
+| Field        | Required | Meaning                                                                                                                                                                                                     |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | yes      | Kebab-case and unique: `checkout`, `user-auth`.                                                                                                                                                             |
+| `title`      | yes      | Name of the capability.                                                                                                                                                                                     |
+| `summary`    | no       | One sentence on what it does.                                                                                                                                                                               |
+| `intent`     | no       | Path to the Markdown that explains why, relative to the spec file.                                                                                                                                          |
+| `links`      | no       | `prd`, `adr` and `other`: lists of URLs, file paths, or document IDs. A document ID is the `id` in the YAML front matter of a Markdown file under `docs/`; its `status` is shown when it is not `accepted`. |
+| `scope`      | no       | Globs of the code this spec governs. Criteria inherit it.                                                                                                                                                   |
+| `outOfScope` | no       | What this spec deliberately does not cover, so a reviewer does not ask for it.                                                                                                                              |
+| `models`     | no       | Named data shapes: Standard JSON Schema library schemas, or plain JSON Schema.                                                                                                                              |
+| `machines`   | no       | Named state machines.                                                                                                                                                                                       |
+| `criteria`   | yes      | At least one criterion.                                                                                                                                                                                     |
 
 ## Criterion fields
 
@@ -115,6 +116,7 @@ criteria:
 | `scope`        | no       | Overrides the spec scope for this criterion.                                                                      |
 | `links`        | no       | Same shape as the spec links.                                                                                     |
 | `changeReason` | no       | Why this active criterion was last reworded, rescoped or made inactive. Must be new in the change that amends it. |
+| `rationale` | no       | Why this must hold: the risk or decision behind it. Shown to reviewers, not fingerprinted. |
 | `notes`        | no       | Clarifications for the reader. Not part of what is checked.                                                       |
 
 `test`, `property` and `model` take `cases`: variants that each need their own passing result,

@@ -228,7 +228,7 @@ Verified by a test whose name contains `GATE-023`.
 
 Verified by a test whose name contains `GATE-024`.
 
-ADR: [ADR-008](../../docs/adr/0008-lowercase-ids.md)
+ADR: [ADR-008](../../docs/adr/0008-lowercase-ids.md) (proposed)
 
 ### GATE-017 · The built command line starts
 

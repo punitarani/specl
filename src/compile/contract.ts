@@ -4,7 +4,7 @@ import { findFiles } from '../fs.ts';
 import { error, hasErrors, warning, type Problem } from '../model/problem.ts';
 import type { Spec } from '../model/spec.ts';
 import type { Project } from '../project.ts';
-import { loadDocIds } from './docs.ts';
+import { loadDocs } from './docs.ts';
 import { fingerprintOf } from './fingerprint.ts';
 import { loadSpec } from './load.ts';
 import type { CompileResult, Contract, CriterionEntry } from './types.ts';
@@ -91,10 +91,12 @@ export async function compileContract(project: Project): Promise<CompileResult> 
   const files = await findFiles(root, config.specs, [...config.ignore, `${config.outDir}/**`]);
   const loaded = await Promise.all(files.map((file) => loadSpec(project, file)));
   const specs = loaded.flatMap(({ spec }) => (spec ? [spec] : []));
+  const docs = await loadDocs(project);
   const contract: Contract = {
     specs,
     criteria: specs.flatMap(entriesOf),
-    docs: await loadDocIds(project),
+    docs: docs.files,
+    docStatus: docs.statuses,
   };
   const problems = [
     ...(files.length === 0 ? [noSpecs(project)] : []),

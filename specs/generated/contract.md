@@ -152,4 +152,4 @@ Verified by a test whose name contains `SPEC-015`.
 
 Verified by a test whose name contains `SPEC-016`.
 
-ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md)
+ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md) (proposed)
