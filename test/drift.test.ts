@@ -11,6 +11,9 @@ import {
 const CART_TEST = `it('CART-001: adding an item shows it in the cart', () => {});\n`;
 const REWORDED = cartSpec([CART_001.replace('one item', 'the item and its price')]);
 
+/** Leaves the 0.1.0 rules on their own, for tests that check one of them. */
+const ONLY_0_1_RULES = { drift: { amended: 'off', retitled: 'off' } };
+
 interface DriftReport {
   ok: boolean;
   drift: DriftFinding[];
@@ -88,7 +91,7 @@ describe('drift', () => {
   });
 
   it('DRIFT-003: a criterion that changes without its tests is flagged', async () => {
-    const project = await committedProject();
+    const project = await committedProject(ONLY_0_1_RULES);
     await project.write({ 'specs/cart.specl.yaml': REWORDED });
     await project.specl('compile');
     const report = await drift(project);
@@ -100,7 +103,7 @@ describe('drift', () => {
   });
 
   it('DRIFT-004: an active criterion that changes together with its code is flagged', async () => {
-    const project = await committedProject();
+    const project = await committedProject(ONLY_0_1_RULES);
     await project.write({
       'specs/cart.specl.yaml': REWORDED,
       'src/cart/add.ts': 'export const add = (count: number) => count + 2;\n',
@@ -117,7 +120,10 @@ describe('drift', () => {
 
   it('DRIFT-004: removing or deactivating a criterion with its code is flagged too', async () => {
     for (const after of [cartSpec([CART_001]), cartSpec([CART_001, asStatus('deprecated')])]) {
-      const project = await committedProject({}, cartSpec([CART_001, asStatus('active')]));
+      const project = await committedProject(
+        ONLY_0_1_RULES,
+        cartSpec([CART_001, asStatus('active')]),
+      );
       await project.write({
         'specs/cart.specl.yaml': after,
         'src/cart/add.ts': 'export const add = (count: number) => count + 2;\n',

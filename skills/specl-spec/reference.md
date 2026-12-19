@@ -105,16 +105,17 @@ criteria:
 
 ## Criterion fields
 
-| Field     | Required | Meaning                                                                                    |
-| --------- | -------- | ------------------------------------------------------------------------------------------ |
-| `id`      | yes      | Uppercase prefix and number: `CHK-001`. Unique in the repository, never reused.            |
-| `title`   | yes      | One line a person can scan.                                                                |
-| `status`  | no       | `active` (default), `draft` (listed, not gated) or `deprecated` (ignored, ID stays taken). |
-| statement | yes      | Exactly one form, see below.                                                               |
-| `verify`  | yes      | How it is proven, see below.                                                               |
-| `scope`   | no       | Overrides the spec scope for this criterion.                                               |
-| `links`   | no       | Same shape as the spec links.                                                              |
-| `notes`   | no       | Clarifications for the reader. Not part of what is checked.                                |
+| Field          | Required | Meaning                                                                                                           |
+| -------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| `id`           | yes      | Uppercase prefix and number: `CHK-001`. Unique in the repository, never reused.                                   |
+| `title`        | yes      | One line a person can scan.                                                                                       |
+| `status`       | no       | `active` (default), `draft` (listed, not gated) or `deprecated` (ignored, ID stays taken).                        |
+| statement      | yes      | Exactly one form, see below.                                                                                      |
+| `verify`       | yes      | How it is proven, see below.                                                                                      |
+| `scope`        | no       | Overrides the spec scope for this criterion.                                                                      |
+| `links`        | no       | Same shape as the spec links.                                                                                     |
+| `changeReason` | no       | Why this active criterion was last reworded, rescoped or made inactive. Must be new in the change that amends it. |
+| `notes`        | no       | Clarifications for the reader. Not part of what is checked.                                                       |
 
 ### Statement forms
 

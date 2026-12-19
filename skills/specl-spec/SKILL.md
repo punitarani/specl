@@ -74,8 +74,10 @@ Read `reference.md` in this skill's directory for every field and a complete exa
   `allowImports`. Do not put functions or logic in it.
 - Do not edit anything in `specs/generated/`. It is rebuilt from the sources.
 - Changing what an active criterion demands is a change to the contract. Make it its own commit or
-  pull request, ahead of the code, so a person reviews it on its own.
-- To retire a criterion, set `status: 'deprecated'`. Do not delete it and do not reuse its ID.
+  pull request, ahead of the code, so a person reviews it on its own. Rewording, rescoping or
+  deactivating an active criterion needs a new `changeReason` that says why, or the gate fails.
+- To retire a criterion, set `status: 'deprecated'` with a `changeReason`. Delete it, if at all,
+  in a later change. Never reuse its ID.
 
 ## Next
 

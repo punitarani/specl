@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Amending an active criterion needs a reason in the spec.** The new `amended` drift rule fails
+  the gate when a criterion active at the base is removed, made inactive, reworded or rescoped
+  without a new `changeReason`, whether or not code changed. `--allow-spec-change` does not waive
+  it. A new title is reported as `retitled` and keeps evidence fresh. A scope that matches no file
+  is a `scope-unmatched` warning. See ADR-007.
 - **Contract for the 0.1.0 review fixes.** New optional fields, all valid alongside every 0.1.0
   spec and config: `changeReason` and `rationale` on a criterion, `outOfScope` on a spec,
   `cases` and `tier` on `verify`; config keys `command`, `tiers`, `weakProof`, `drift.amended`
