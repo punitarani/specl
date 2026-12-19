@@ -4,9 +4,9 @@ name: Release
 # To release: bump the version in package.json and .claude-plugin/plugin.json, add the
 # CHANGELOG.md entry, and merge. Pushes that keep the version do nothing.
 #
-# Auth: npm trusted publishing (OIDC), set up on npmjs.com for this file, release.yml.
-# Until that exists, an NPM_TOKEN repository secret is used instead (needed for the very
-# first publish, because npm only offers trusted publishing for packages that exist).
+# Auth: npm trusted publishing (OIDC) only, set up on npmjs.com for this file, release.yml,
+# with "npm publish" allowed. No token is stored. npm offers trusted publishing only for a
+# package that exists, so the very first version was published by hand.
 
 on:
   push:
@@ -61,17 +61,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - name: Check that npm can authenticate
+      - name: Check that the package exists on npm
         if: steps.version.outputs.on_npm == 'false'
-        # Trusted publishing exists only for a package that is already on npm, so the first
-        # publish needs NPM_TOKEN. Fail here rather than after the full check.
+        # Trusted publishing can only be set up for a package that is already on npm.
+        # Fail here rather than after the full check.
         run: |
-          if [ -z "$NPM_TOKEN" ] && ! npm view "${{ steps.version.outputs.name }}" name >/dev/null 2>&1; then
-            echo "::error::${{ steps.version.outputs.name }} is not on npm yet, so the first publish needs the NPM_TOKEN repository secret."
+          if ! npm view "${{ steps.version.outputs.name }}" name >/dev/null 2>&1; then
+            echo "::error::${{ steps.version.outputs.name }} is not on npm yet. Publish the first version by hand, then set up trusted publishing for release.yml."
             exit 1
           fi
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - uses: pnpm/action-setup@v4
         if: steps.version.outputs.on_npm == 'false'
@@ -97,10 +95,8 @@ jobs:
       - name: Publish to npm
         if: steps.version.outputs.on_npm == 'false'
         # prepublishOnly would run pnpm check a second time, so scripts are skipped here.
-        run: npm publish --access public --provenance --tag "${{ steps.version.outputs.tag }}" --ignore-scripts
-        env:
-          # npm tries OIDC first. Delete the NPM_TOKEN secret once trusted publishing works.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # Authenticates through OIDC (trusted publishing); provenance is added automatically.
+        run: npm publish --access public --tag "${{ steps.version.outputs.tag }}" --ignore-scripts
 
       - name: Create the GitHub release
         if: steps.version.outputs.released == 'false'
