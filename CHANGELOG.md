@@ -13,6 +13,13 @@
   lowercase, so ordinary identifiers are never reported. The pytest scaffold emits lowercase names.
   See ADR-008.
 
+- **One drift finding per changed file.** A `scope` finding now names one file and every criterion
+  that governs it (`criteria` in JSON when there are several), so one edit gives one warning.
+- **`specl context` fixes.** A statement keeps the casing its author wrote, so `decide()` is no
+  longer printed as `Decide()`. Documentation, specs and generated files are no longer listed as
+  "not governed by any criterion". Generated views of a `shall` that starts in lowercase change
+  once: run `specl compile` after upgrading.
+
 - **Contract for the 0.1.0 review fixes.** New optional fields, all valid alongside every 0.1.0
   spec and config: `changeReason` and `rationale` on a criterion, `outOfScope` on a spec,
   `cases` and `tier` on `verify`; config keys `command`, `tiers`, `weakProof`, `drift.amended`

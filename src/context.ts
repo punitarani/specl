@@ -15,8 +15,22 @@ export interface CodeContext {
   uncovered: string[];
 }
 
-/** Answers the question an agent asks before editing: which criteria govern these files? */
-export function contextFor(files: readonly string[], contract: Contract): CodeContext {
+/** Files that are not code, so no criterion is expected to govern them. */
+const NOT_CODE = [
+  '**/*.{md,mdx,markdown,rst,adoc,txt}',
+  '**/{LICENSE,LICENCE,NOTICE,AUTHORS,CODEOWNERS}{,.*}',
+];
+
+/**
+ * Answers the question an agent asks before editing: which criteria govern these files? `notCode`
+ * lists globs of files, such as documentation and specs, that are never reported as uncovered.
+ */
+export function contextFor(
+  files: readonly string[],
+  contract: Contract,
+  notCode: readonly string[] = [],
+): CodeContext {
+  const isNotCode = globMatcher([...NOT_CODE, ...notCode]);
   const live = contract.criteria.filter((entry) => entry.criterion.status !== 'deprecated');
   const matchers = live.map((entry) => ({ entry, matches: globMatcher(entry.scope) }));
   const perFile = files.map((file) => ({
@@ -27,6 +41,8 @@ export function contextFor(files: readonly string[], contract: Contract): CodeCo
   return {
     files: perFile,
     criteria: live.filter((entry) => covering.has(entry.id)),
-    uncovered: perFile.filter((context) => context.criteria.length === 0).map(({ file }) => file),
+    uncovered: perFile
+      .filter((context) => context.criteria.length === 0 && !isNotCode(context.file))
+      .map(({ file }) => file),
   };
 }
