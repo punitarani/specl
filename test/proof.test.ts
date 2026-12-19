@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import type { Evidence } from '../src/model/evidence.ts';
+import { cartSpec, createProject, junitReport } from './helpers/project.ts';
+
+const WITH_CASES = `
+  - id: CART-001
+    title: The cart is saved in every database
+    when: the shopper adds an item
+    then: the cart is saved
+    verify: { kind: test, cases: [sqlite, postgres] }`;
+
+async function casesProject(results: Record<string, 'passed' | 'failed' | 'skipped'>) {
+  const project = await createProject({
+    'specl.config.json': JSON.stringify({ junit: ['reports/*.xml'] }),
+    'specs/cart.specl.yaml': cartSpec([WITH_CASES]),
+    'src/cart/save.py': 'def save(cart): ...\n',
+    'tests/test_cart.py':
+      '@pytest.mark.parametrize("db", ["sqlite", "postgres"])\ndef test_CART_001_saves(db): ...\n',
+    'reports/junit.xml': junitReport(results),
+  });
+  await project.specl('compile');
+  const evidence = await project.json<Evidence>('gate', '--strict');
+  return { evidence, result: evidence.results[0] };
+}
+
+describe('required cases', () => {
+  it('PROOF-001: one passing case does not prove a criterion that lists several', async () => {
+    const { evidence, result } = await casesProject({ 'test_CART_001_saves[sqlite]': 'passed' });
+
+    expect(evidence.exitCode).toBe(1);
+    expect(result?.status).toBe('linked');
+    expect(result?.reason).toBe('1 case with no result: postgres');
+    expect(result?.cases).toEqual([
+      { case: 'sqlite', status: 'passed' },
+      { case: 'postgres', status: 'missing' },
+    ]);
+  });
+
+  it('PROOF-001: every case passing proves it, whatever the runner calls the case', async () => {
+    const { evidence, result } = await casesProject({
+      'test_CART_001_saves[sqlite]': 'passed',
+      'TestCART_001_Saves/Postgres': 'passed',
+    });
+
+    expect(result?.status).toBe('passed');
+    expect(result?.reason).toBe('2 cases passed.');
+    expect(evidence.exitCode).toBe(0);
+  });
+
+  it('PROOF-001: a failed case fails the criterion, and a case name must be a whole word', async () => {
+    const failing = await casesProject({
+      'test_CART_001_saves[sqlite]': 'passed',
+      'test_CART_001_saves[postgres]': 'failed',
+    });
+    expect(failing.result?.status).toBe('failed');
+    expect(failing.result?.reason).toContain('test_CART_001_saves[postgres]');
+
+    const partial = await casesProject({
+      'test_CART_001_saves[sqlite]': 'passed',
+      'test_CART_001_saves[postgresql16]': 'passed',
+    });
+    expect(partial.result?.cases?.[1]).toEqual({ case: 'postgres', status: 'missing' });
+  });
+});

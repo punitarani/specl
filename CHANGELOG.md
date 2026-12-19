@@ -26,6 +26,11 @@
   init writes for a repository without Node tooling sets `npx @punitarani/specl`, because `npx specl`
   only works where the package is installed.
 
+- **Required cases.** `verify.cases` lists variants, such as drivers or platforms, that each need
+  their own passing result. A result covers a case when its name holds the ID and the case as a
+  separate word, for any runner. The result lists each case as passed, failed, skipped or missing.
+  See ADR-009.
+
 - **Contract for the 0.1.0 review fixes.** New optional fields, all valid alongside every 0.1.0
   spec and config: `changeReason` and `rationale` on a criterion, `outOfScope` on a spec,
   `cases` and `tier` on `verify`; config keys `command`, `tiers`, `weakProof`, `drift.amended`

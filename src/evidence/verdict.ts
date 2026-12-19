@@ -31,6 +31,43 @@ export interface VerdictInputs {
 interface Verdict {
   status: CriterionStatus;
   reason: string;
+  cases?: CaseResult[];
+}
+
+type CaseResult = NonNullable<CriterionResult['cases']>[number];
+
+/** A case name as a separate word, in any case: `sqlite` in `test_x[sqlite]` or `TestX/sqlite`. */
+function namesCase(test: TestCase, name: string): boolean {
+  const escaped = name.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, 'i').test(
+    `${test.suite ?? ''} ${test.name}`,
+  );
+}
+
+function judgeCase(name: string, tests: readonly TestCase[]): CaseResult {
+  const statuses = new Set(tests.filter((test) => namesCase(test, name)).map((t) => t.status));
+  const status = (['failed', 'passed', 'skipped'] as const).find((s) => statuses.has(s));
+  return { case: name, status: status ?? 'missing' };
+}
+
+const CASE_VERDICT = { failed: 'failed', missing: 'linked', skipped: 'skipped' } as const;
+
+/** Every listed case needs a passing result of its own. Undefined when no case is listed. */
+function judgeCases(entry: CriterionEntry, tests: readonly TestCase[]): Verdict | undefined {
+  const { verify } = entry.criterion;
+  const names = 'cases' in verify ? verify.cases : undefined;
+  if (!names) {
+    return undefined;
+  }
+  const cases = names.map((name) => judgeCase(name, tests));
+  for (const outcome of ['failed', 'missing', 'skipped'] as const) {
+    const open = cases.filter((result) => result.status === outcome).map((result) => result.case);
+    if (open.length > 0) {
+      const reason = `${plural(open.length, 'case')} ${outcome === 'missing' ? 'with no result' : outcome}: ${open.join(', ')}`;
+      return { status: CASE_VERDICT[outcome], reason, cases };
+    }
+  }
+  return { status: 'passed', reason: `${plural(cases.length, 'case')} passed.`, cases };
 }
 
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
@@ -55,6 +92,24 @@ function oldestReport(tests: readonly TestCase[], inputs: VerdictInputs): number
   return times.every((time) => time !== undefined) ? Math.min(...times) : undefined;
 }
 
+function unlinked(entry: CriterionEntry, tests: readonly TestCase[]): Verdict {
+  const reason =
+    tests.length > 0
+      ? `A test result names ${entry.id}, but no file matched by the "tests" globs does. Check the globs in the config.`
+      : `No test names ${entry.id}. Put the ID in a test name.`;
+  return { status: 'unlinked', reason };
+}
+
+/** The verdict when no linked test passed or failed: skipped, pending, or no result at all. */
+function unproven(links: readonly Link[], tests: readonly TestCase[]): Verdict {
+  if (tests.length > 0) {
+    return { status: 'skipped', reason: 'Every test that names it was skipped.' };
+  }
+  return links.every((link) => link.pending)
+    ? { status: 'skipped', reason: 'Every test that names it is marked todo or skip.' }
+    : { status: 'linked', reason: 'A test names it. No test result was supplied.' };
+}
+
 function judgeTests(
   entry: CriterionEntry,
   inputs: VerdictInputs,
@@ -62,11 +117,7 @@ function judgeTests(
 ): Verdict {
   const links = inputs.links.get(entry.id) ?? [];
   if (links.length === 0) {
-    const reason =
-      tests.length > 0
-        ? `A test result names ${entry.id}, but no file matched by the "tests" globs does. Check the globs in the config.`
-        : `No test names ${entry.id}. Put the ID in a test name.`;
-    return { status: 'unlinked', reason };
+    return unlinked(entry, tests);
   }
   const failed = tests.filter((test) => test.status === 'failed');
   if (failed.length > 0) {
@@ -75,22 +126,19 @@ function judgeTests(
       reason: `${plural(failed.length, 'test')} failed: ${failed[0]?.name}`,
     };
   }
+  const byCase = judgeCases(entry, tests);
+  if (byCase && byCase.status !== 'passed') {
+    return byCase;
+  }
   const passed = tests.filter((test) => test.status === 'passed');
-  if (passed.length > 0) {
-    const advice = 'the test report was written. Run the tests again.';
-    return (
-      outdated(entry, inputs, oldestReport(passed, inputs), advice) ?? {
-        status: 'passed',
-        reason: `${plural(passed.length, 'test')} passed.`,
-      }
-    );
+  if (passed.length === 0) {
+    return unproven(links, tests);
   }
-  if (tests.length > 0) {
-    return { status: 'skipped', reason: 'Every test that names it was skipped.' };
-  }
-  return links.every((link) => link.pending)
-    ? { status: 'skipped', reason: 'Every test that names it is marked todo or skip.' }
-    : { status: 'linked', reason: 'A test names it. No test result was supplied.' };
+  const advice = 'the test report was written. Run the tests again.';
+  return (
+    outdated(entry, inputs, oldestReport(passed, inputs), advice) ??
+    byCase ?? { status: 'passed', reason: `${plural(passed.length, 'test')} passed.` }
+  );
 }
 
 function judgeRecipe(entry: CriterionEntry, inputs: VerdictInputs): Verdict {

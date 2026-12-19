@@ -136,6 +136,9 @@ and proven in one of five ways:
 | `{ kind: 'recipe', steps }`               | Every shell step exits and prints as expected.                                                                                                                                                                         |
 | `{ kind: 'manual', steps, expected }`     | A person ran the steps and recorded the result with `specl attest`.                                                                                                                                                    |
 
+A criterion meant for several variants lists them: `verify: { kind: 'test', cases: ['sqlite',
+'postgres'] }`. Each case then needs its own passing result whose name holds the ID and the case.
+
 A criterion is `active` by default. `draft` criteria are listed but not gated, so a spec can be
 reviewed and merged before the code. `deprecated` criteria are ignored and keep their ID taken.
 

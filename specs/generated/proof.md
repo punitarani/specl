@@ -16,17 +16,18 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 
 | ID | Criterion | Verified by | Status |
 | --- | --- | --- | --- |
-| PROOF-001 | Each required case needs its own passing result | test | draft |
+| PROOF-001 | Each required case needs its own passing result | test | active |
 | PROOF-002 | A criterion in a slower tier is deferred until that tier runs | test | draft |
 | PROOF-003 | Proof that looks weaker than the criterion is reported | test | draft |
 
-### PROOF-001 · Each required case needs its own passing result (draft)
+### PROOF-001 · Each required case needs its own passing result
 
 - **Given** a criterion whose verify lists cases
 - **When** the gate judges it
 - **Then** a case counts as covered by a result whose name holds both the ID and the case as a separate word
 - **And** the criterion passes only when every case has a passing result and none failed
 - **And** the result lists the status of each case, and a case with no result is "missing"
+- **And** a criterion with a missing case is "linked", so the strict gate fails
 
 Verified by a test whose name contains `PROOF-001`.
 
