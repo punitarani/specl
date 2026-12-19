@@ -14,7 +14,7 @@ import {
 } from './helpers/project.ts';
 
 const CONFIG = JSON.stringify({ junit: ['reports/junit.xml'] });
-const CART_TEST = `it('CART-001: adding an item shows it in the cart', () => {});\n`;
+const CART_TEST = `it('CART-001: adding an item shows it in the cart', () => expect(add(1)).toBe(2));\n`;
 
 const RECIPE = `
   - id: CART-010
@@ -545,7 +545,7 @@ export default defineSpec({
 });
 `,
       'packages/web/src/cart.ts': 'export const count = 1;\n',
-      'packages/web/test/cart.test.ts': `it('WEB-001: shows the count', () => {});\n`,
+      'packages/web/test/cart.test.ts': `it('WEB-001: shows the count', () => {\n  expect(count).toBe(1);\n});\n`,
       'packages/web/reports/junit.xml': junitReport({ 'WEB-001: shows the count': 'passed' }),
       'packages/web/node_modules/lib/test/lib.test.js': `it('WEB-404: vendored', () => {});\n`,
       'services/api/specs/orders.specl.yaml': [
@@ -559,7 +559,8 @@ export default defineSpec({
         '    verify: property',
       ].join('\n'),
       'services/api/app/orders.py': 'def total(order): return order.total\n',
-      'services/api/tests/test_orders.py': 'def test_API_001_total_never_negative():\n    pass\n',
+      'services/api/tests/test_orders.py':
+        '@given(orders())\ndef test_API_001_total_never_negative(order):\n    assert total(order) >= 0\n',
       'services/api/reports/junit.xml': junitReport({
         test_API_001_total_never_negative: 'passed',
       }),

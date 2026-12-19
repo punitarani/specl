@@ -81,7 +81,7 @@
     {
       "id": "PROOF-003",
       "title": "Proof that looks weaker than the criterion is reported",
-      "status": "draft",
+      "status": "active",
       "given": [
         "a linked test file in a language specl has markers for"
       ],

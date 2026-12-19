@@ -5,6 +5,7 @@ import { checkDrift, type DriftOptions } from './drift/check.ts';
 import { changedSince, headCommit, isDirty } from './drift/git.ts';
 import { latestChanges, modifiedAt } from './evidence/freshness.ts';
 import { parseJUnit } from './evidence/junit.ts';
+import { weakProofProblems } from './evidence/signals.ts';
 import { runRecipe } from './evidence/recipes.ts';
 import { readAttestations, readRecipeResults, saveRecipeResults } from './evidence/store.ts';
 import { failingStatuses, isDeferred, judgeContract, summarize } from './evidence/verdict.ts';
@@ -146,6 +147,7 @@ export async function runGate(project: Project, options: GateOptions = {}): Prom
     ...compiled.problems,
     ...stale,
     ...trace.problems,
+    ...(await weakProofProblems(project, contract, trace.links)),
     ...junit.problems,
     ...attested.problems,
     ...drifted.problems,

@@ -45,6 +45,10 @@ checks and report what they say. You do not get to decide the answer.
    tests. Before you report, open the tests for each criterion you touched and check that every
    `then` line, and each case a `shall` names, has an assertion.
 
+   A `weak-proof` warning means a linked test looks weaker than its criterion: no assertion that
+   can fail, no property-based test for a `property` criterion, or no event for a `model`
+   criterion. Strengthen the test; do not silence the warning.
+
 4. Read the drift findings. Each is a real question, so answer it instead of silencing it.
    - `drift-scope`: code a criterion governs changed, but its tests did not. Either the tests
      should cover the change, or the change is a refactor the tests already cover. Say which.

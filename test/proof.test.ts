@@ -81,8 +81,8 @@ async function tieredProject(files: Record<string, string> = {}) {
       NIGHTLY,
     ]),
     'src/cart/pay.ts': 'export const pay = () => true;\n',
-    'test/cart.test.ts': `it('CART-001: saves', () => {});\n`,
-    'e2e/pay.test.ts': `it('CART-002: charges the real provider', () => {});\n`,
+    'test/cart.test.ts': `it('CART-001: saves', () => {\n  expect(saved).toBe(true);\n});\n`,
+    'e2e/pay.test.ts': `it('CART-002: charges the real provider', () => {\n  expect(charged).toBe(true);\n});\n`,
     'reports/junit.xml': junitReport({ 'CART-001: saves': 'passed' }),
     ...files,
   });
