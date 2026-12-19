@@ -889,7 +889,7 @@
         {
           "id": "GATE-024",
           "title": "An ID in lowercase links when it names a known criterion",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/gate.ts",

@@ -7,6 +7,12 @@
   without a new `changeReason`, whether or not code changed. `--allow-spec-change` does not waive
   it. A new title is reported as `retitled` and keeps evidence fresh. A scope that matches no file
   is a `scope-unmatched` warning. See ADR-007.
+
+- **Lowercase IDs link.** `def test_cart_001_adds():` links to `CART-001` in test files and in
+  JUnit names, so Python repositories need no pep8-naming exception. Only known IDs match in
+  lowercase, so ordinary identifiers are never reported. The pytest scaffold emits lowercase names.
+  See ADR-008.
+
 - **Contract for the 0.1.0 review fixes.** New optional fields, all valid alongside every 0.1.0
   spec and config: `changeReason` and `rationale` on a criterion, `outOfScope` on a spec,
   `cases` and `tier` on `verify`; config keys `command`, `tiers`, `weakProof`, `drift.amended`

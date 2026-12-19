@@ -7,7 +7,7 @@ import type {
   RecipeResult,
   TestCase,
 } from '../model/evidence.ts';
-import { findIdTokens, resolveId } from '../model/ids.ts';
+import { findKnownIds } from '../model/ids.ts';
 import type { Change } from './freshness.ts';
 
 export interface VerdictInputs {
@@ -161,9 +161,7 @@ function testsByCriterion(
 ): Map<string, TestCase[]> {
   const grouped = new Map<string, TestCase[]>();
   for (const test of tests) {
-    const tokens = findIdTokens(`${test.suite ?? ''} ${test.name}`);
-    const ids = new Set(tokens.flatMap((token) => resolveId(token, known) ?? []));
-    for (const id of ids) {
+    for (const id of findKnownIds(`${test.suite ?? ''} ${test.name}`, known)) {
       grouped.set(id, [...(grouped.get(id) ?? []), test]);
     }
   }

@@ -160,8 +160,10 @@ A test claims a criterion by carrying its ID in its name:
 it('CHK-001: a successful payment completes the order', () => { ... });
 ```
 
-Languages whose test names cannot hold a hyphen use an underscore: `def test_CHK_001_payment():`
-in Python, `func TestCHK_001_Payment(t *testing.T)` in Go. The name may go on after the ID, also
+Languages whose test names cannot hold a hyphen use an underscore: `def test_chk_001_payment():`
+in Python, `func TestCHK_001_Payment(t *testing.T)` in Go. A known ID links in any case, so
+Python names can stay lowercase for pep8-naming; a lowercase token that names no criterion is
+ignored rather than reported. The name may go on after the ID, also
 with a number: `test_CHK_001_3_items`. `it.todo`, `it.skip` and similar markers do not count as
 proof.
 

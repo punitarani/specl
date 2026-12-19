@@ -76,7 +76,8 @@ choices.
 - specl needs Node 22 or later to run, and nothing else from the Node world. In a Python, Go or
   other repository, run every command as `npx @punitarani/specl <command>`, write specs as `*.specl.yaml`,
   and give data models as inline JSON Schema. Test names carry the ID with underscores where the
-  language needs it: `def test_CART_001_adds_an_item():` in Python,
+  language needs it: `def test_cart_001_adds_an_item():` in Python (a known ID links in any
+  case, so pep8-naming needs no exception),
   `func TestCART_001_AddsAnItem(t *testing.T)` in Go.
 - In a monorepo, prefer one project at the root. Point `specs` and `junit` at every package, such
   as `packages/*/specs/**/*.specl.ts` and `services/*/reports/junit.xml`. Write each `scope` as a
