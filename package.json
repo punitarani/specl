@@ -20,7 +20,7 @@
     "url": "git+https://github.com/punitarani/specl.git"
   },
   "bin": {
-    "specl": "./dist/cli.mjs"
+    "specl": "dist/cli.mjs"
   },
   "files": [
     "dist",
