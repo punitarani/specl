@@ -925,14 +925,14 @@
         {
           "id": "PROOF-001",
           "title": "Each required case needs its own passing result",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/gate.ts",
             "src/evidence/**",
             "src/trace/**"
           ],
-          "fingerprint": "8c5a94aacf0b"
+          "fingerprint": "6b06ea53e21c"
         },
         {
           "id": "PROOF-002",

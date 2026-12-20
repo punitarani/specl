@@ -117,6 +117,12 @@ criteria:
 | `changeReason` | no       | Why this active criterion was last reworded, rescoped or made inactive. Must be new in the change that amends it. |
 | `notes`        | no       | Clarifications for the reader. Not part of what is checked.                                                       |
 
+`test`, `property` and `model` take `cases`: variants that each need their own passing result,
+such as `verify: { kind: test, cases: [sqlite, postgres] }`. A result covers a case when its name
+holds both the ID and the case as a separate word, which is how pytest (`test_x[sqlite]`),
+`it.each`, Go subtests (`TestX/sqlite`) and JUnit 5 name parameters already. A case with no result
+leaves the criterion `linked`.
+
 ### Statement forms
 
 | Form            | Fields                                                                       |

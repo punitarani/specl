@@ -80,7 +80,17 @@ function recipeSteps(criterion: Extract<Criterion['verify'], { kind: 'recipe' }>
     .join('\n');
 }
 
+/** The cases a criterion needs, as a sentence, or nothing when it lists none. */
+function casesLine(verify: Criterion['verify']): string {
+  const cases = 'cases' in verify ? verify.cases : undefined;
+  return cases ? `\n\nEach case needs its own passing result: ${cases.map(code).join(', ')}.` : '';
+}
+
 function verification(criterion: Criterion, spec: Spec): string {
+  return `${verifyText(criterion, spec)}${casesLine(criterion.verify)}`;
+}
+
+function verifyText(criterion: Criterion, spec: Spec): string {
   const { verify, id } = criterion;
   switch (verify.kind) {
     case 'test':

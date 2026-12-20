@@ -12,13 +12,13 @@ export default defineSpec({
     {
       id: 'PROOF-001',
       title: 'Each required case needs its own passing result',
-      status: 'draft',
       given: 'a criterion whose verify lists cases',
       when: 'the gate judges it',
       then: [
         'a case counts as covered by a result whose name holds both the ID and the case as a separate word',
         'the criterion passes only when every case has a passing result and none failed',
         'the result lists the status of each case, and a case with no result is "missing"',
+        'a criterion with a missing case is "linked", so the strict gate fails',
       ],
       verify: 'test',
       links: { adr: ['ADR-009'] },
