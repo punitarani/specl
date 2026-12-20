@@ -117,6 +117,16 @@ describe('linking tests to criteria', () => {
     expect(exitCode).toBe(0);
   });
 
+  it('GATE-024: a lowercase name that holds two IDs links to both', async () => {
+    const project = await cartProject([CART_001, CART_002], {
+      'tests/test_cart.py': 'def test_cart_001_and_cart_002_hold():\n    assert add(1) == 2\n',
+      'reports/junit.xml': junitReport({ test_cart_001_and_cart_002_hold: 'passed' }),
+    });
+    const { statuses } = await gate(project, '--strict');
+
+    expect(statuses).toEqual({ 'CART-001': 'passed', 'CART-002': 'passed' });
+  });
+
   it('GATE-024: lowercase tokens that name no criterion are never reported', async () => {
     const project = await cartProject([CART_001], {
       'tests/test_cart.py': [

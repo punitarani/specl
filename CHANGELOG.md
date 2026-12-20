@@ -1,64 +1,65 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - **Amending an active criterion needs a reason in the spec.** The new `amended` drift rule fails
   the gate when a criterion active at the base is removed, made inactive, reworded or rescoped
   without a new `changeReason`, whether or not code changed. `--allow-spec-change` does not waive
   it. A new title is reported as `retitled` and keeps evidence fresh. A scope that matches no file
   is a `scope-unmatched` warning. See ADR-007.
-
 - **Lowercase IDs link.** `def test_cart_001_adds():` links to `CART-001` in test files and in
   JUnit names, so Python repositories need no pep8-naming exception. Only known IDs match in
   lowercase, so ordinary identifiers are never reported. The pytest scaffold emits lowercase names.
   See ADR-008.
-
 - **One drift finding per changed file.** A `scope` finding now names one file and every criterion
   that governs it (`criteria` in JSON when there are several), so one edit gives one warning.
 - **`specl context` fixes.** A statement keeps the casing its author wrote, so `decide()` is no
   longer printed as `Decide()`. Documentation, specs and generated files are no longer listed as
   "not governed by any criterion". Generated views of a `shall` that starts in lowercase change
   once: run `specl compile` after upgrading.
-
 - **`command` setting.** Repositories that run specl through `pnpm exec`, `bunx` or a task runner
   set `command`, and init writes it into AGENTS.md, the installed skills, the Claude Code hook and
   the CI workflow. Printed advice such as "Run: ... compile" uses it too. Default: `npx specl`; the JSON config
   init writes for a repository without Node tooling sets `npx @punitarani/specl`, because `npx specl`
   only works where the package is installed.
-
 - **Tiers.** Config `tiers` lists slower tiers, fastest first, and `verify.tier` puts a criterion
   in one. Without `--tier`, or below its tier, it is `deferred`, which never fails the gate.
   `specl gate --tier nightly` judges it. A tier the config does not list is a `tier-unknown` error,
   and recipes in a deferred tier are not run. See ADR-010.
-
 - **Required cases.** `verify.cases` lists variants, such as drivers or platforms, that each need
   their own passing result. A result covers a case when its name holds the ID and the case as a
   separate word, for any runner. The result lists each case as passed, failed, skipped or missing.
   See ADR-009.
-
 - **Weak-proof warnings.** A linked test with no assertion that can fail (`assert True` counts as
   none), a `property` criterion with no property-based test, and a `model` criterion whose tests
   name none of its events get a `weak-proof` problem. Markers come from a table per language
   (Python, JavaScript and TypeScript, Go, Rust, Java and Kotlin); any other language gets no claim.
   Config `weakProof`, default `warn`. See ADR-011.
-
 - **`specl brief` and the `specl-review` skill.** `specl brief --base <ref>` prints, for each
   criterion that governs a changed file, its statement, rationale, verdict, linked tests with file
-  and line, and linked documents with their status, then drift findings and changed code no
-  criterion governs. Markdown is capped by `--max-bytes` and names what it left out; `--json` has
+  and line, and linked documents with their status, then the gate's problems, drift findings and
+  changed code no criterion governs. Markdown is capped by `--max-bytes` and names what it left out; `--json` has
   everything. The fifth skill, `specl-review`, holds one convention: a finding that cites an
   unproven criterion blocks, a finding that cites none is a proposal. See ADR-012.
-
 - **Why, what is left out, and decision status.** A criterion's `rationale` and a spec's
   `outOfScope` appear in the generated view. A linked document whose front matter `status` is not
   `accepted` (or `approved`, `final`) shows it beside the link, and an active criterion that rests
   only on such documents gets a `decision-not-accepted` warning. See ADR-012.
-
 - **Contract for the 0.1.0 review fixes.** New optional fields, all valid alongside every 0.1.0
   spec and config: `changeReason` and `rationale` on a criterion, `outOfScope` on a spec,
   `cases` and `tier` on `verify`; config keys `command`, `tiers`, `weakProof`, `drift.amended`
   and `drift.retitled`; the `deferred` status; the `amended` and `retitled` drift rules. The
   decisions are in ADR-007 to ADR-012. Each field takes effect in the change that implements it.
+- **Published as `@punitarani/specl`.** The command is still `specl`, and spec files may import
+  from either name. New versions are published from a GitHub release through npm trusted
+  publishing; merging to main publishes nothing.
+- **Review fixes.** `specl trace` no longer reports a tiered criterion as unlinked; a case named
+  like part of the criterion ID is no longer covered by it; a criterion with cases and only
+  skipped tests is `skipped`; a lowercase name with two IDs links both; weak-proof markers know
+  Kotlin, Playwright `test.describe`, Rust proptest, Gomega and IDs in comments, docstrings or
+  annotations; `specl brief` stays under `--max-bytes`, shows spec-level documents and gate
+  problems, and no longer lists test files or `requirements.txt` wrongly; `specl import` keeps
+  `rationale`, `changeReason` and `outOfScope`.
 
 ## 0.1.0
 

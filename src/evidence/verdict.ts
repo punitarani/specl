@@ -40,16 +40,20 @@ interface Verdict {
 
 type CaseResult = NonNullable<CriterionResult['cases']>[number];
 
-/** A case name as a separate word, in any case: `sqlite` in `test_x[sqlite]` or `TestX/sqlite`. */
-function namesCase(test: TestCase, name: string): boolean {
-  const escaped = name.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, 'i').test(
-    `${test.suite ?? ''} ${test.name}`,
-  );
+const escapeRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * A case name as a separate word, in any case: `sqlite` in `test_x[sqlite]` or `TestX/sqlite`. The
+ * criterion ID is taken out first, so a case such as `web` is not covered by the ID `WEB-001`.
+ */
+function namesCase(test: TestCase, name: string, id: string): boolean {
+  const ownId = new RegExp(id.split('-').map(escapeRegExp).join('[-_]'), 'gi');
+  const text = `${test.suite ?? ''} ${test.name}`.replace(ownId, ' ');
+  return new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(name)}(?![A-Za-z0-9])`, 'i').test(text);
 }
 
-function judgeCase(name: string, tests: readonly TestCase[]): CaseResult {
-  const statuses = new Set(tests.filter((test) => namesCase(test, name)).map((t) => t.status));
+function judgeCase(name: string, id: string, tests: readonly TestCase[]): CaseResult {
+  const statuses = new Set(tests.filter((test) => namesCase(test, name, id)).map((t) => t.status));
   const status = (['failed', 'passed', 'skipped'] as const).find((s) => statuses.has(s));
   return { case: name, status: status ?? 'missing' };
 }
@@ -63,8 +67,9 @@ function judgeCases(entry: CriterionEntry, tests: readonly TestCase[]): Verdict 
   if (!names) {
     return undefined;
   }
-  const cases = names.map((name) => judgeCase(name, tests));
-  for (const outcome of ['failed', 'missing', 'skipped'] as const) {
+  const cases = names.map((name) => judgeCase(name, entry.id, tests));
+  // A skipped case fails the gate even without --strict, so it outranks a missing one.
+  for (const outcome of ['failed', 'skipped', 'missing'] as const) {
     const open = cases.filter((result) => result.status === outcome).map((result) => result.case);
     if (open.length > 0) {
       const reason = `${plural(open.length, 'case')} ${outcome === 'missing' ? 'with no result' : outcome}: ${open.join(', ')}`;
@@ -131,12 +136,13 @@ function judgeTests(
     };
   }
   const byCase = judgeCases(entry, tests);
-  if (byCase && byCase.status !== 'passed') {
-    return byCase;
-  }
   const passed = tests.filter((test) => test.status === 'passed');
   if (passed.length === 0) {
-    return unproven(links, tests);
+    // Listing cases never makes skipped or todo tests count for more than they do without cases.
+    return { ...unproven(links, tests), ...(byCase ? { cases: byCase.cases } : {}) };
+  }
+  if (byCase && byCase.status !== 'passed') {
+    return byCase;
   }
   const advice = 'the test report was written. Run the tests again.';
   return (

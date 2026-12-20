@@ -20,8 +20,8 @@ criteria say, and say plainly where they do not.
 
    It lists every criterion that governs a changed file, with its statement, why it exists, its
    verdict, the tests that name it (file and line), the documents behind it and their status,
-   then the drift findings and the changed code no criterion governs. Run the tests first if you
-   can, so verdicts come from fresh results.
+   then the gate's problems, the drift findings and the changed code no criterion governs. Run
+   the tests first if you can, so verdicts come from fresh results.
 
 2. For each criterion in the brief:
    - Read its statement and `Why`. That is what must hold, not what the code happens to do.

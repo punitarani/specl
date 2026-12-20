@@ -21,6 +21,9 @@ export const traceCommand: Command = {
       attestations: new Map(),
       outdatedAttestations: new Set(),
       commit: null,
+      // Gate every tier, so a criterion proven nightly is checked for a link like any other.
+      tiers: project.config.tiers,
+      gatedTier: project.config.tiers.at(-1),
     }).filter((result) => AUTOMATED.has(result.kind) && result.status !== 'draft');
     const missing = results.filter((result) => result.status !== 'linked');
     const lines = results.map((result) => {

@@ -1,12 +1,14 @@
-import type { CriterionEntry } from './compile/types.ts';
+import type { Contract, CriterionEntry } from './compile/types.ts';
 import { contextFor } from './context.ts';
 import { changedSince, resolveBase } from './drift/git.ts';
-import { formatDrift } from './evidence/report.ts';
+import { formatDrift, formatProblem } from './evidence/report.ts';
 import { globMatcher } from './fs.ts';
 import { SpeclError } from './errors.ts';
 import { runGate, type GateOptions } from './gate.ts';
 import { compileContract } from './compile/contract.ts';
 import type { CriterionResult, DriftFinding } from './model/evidence.ts';
+import type { Problem } from './model/problem.ts';
+import type { Links } from './model/spec.ts';
 import { statementLines } from './model/statement.ts';
 import type { Project } from './project.ts';
 
@@ -37,14 +39,20 @@ export interface Brief {
   changed: string[];
   criteria: BriefCriterion[];
   drift: DriftFinding[];
+  /** The gate's problems, such as a spec that does not compile or a test that names no criterion. */
+  problems: Problem[];
   ungoverned: string[];
 }
 
-/** Changed files that are not code, so no criterion is expected to govern them. */
+/**
+ * Changed files no criterion is expected to govern: documents, specs, generated output, and tests,
+ * which prove criteria by naming them rather than by sitting in a scope.
+ */
 function notCode(project: Project): (file: string) => boolean {
   const { config } = project;
   return globMatcher([
-    '**/*.{md,mdx,markdown,rst,adoc,txt}',
+    '**/*.{md,mdx,markdown,rst,adoc}',
+    ...config.tests,
     ...config.docs,
     ...config.specs,
     `${config.outDir}/**`,
@@ -52,13 +60,18 @@ function notCode(project: Project): (file: string) => boolean {
   ]);
 }
 
-function linkedDocs(
-  entry: CriterionEntry,
-  docs: ReadonlyMap<string, string>,
-  statuses: ReadonlyMap<string, string>,
-): LinkedDoc[] {
-  const { links } = entry.criterion;
-  const ids = [...(links?.prd ?? []), ...(links?.adr ?? []), ...(links?.other ?? [])];
+const linkIds = (links: Links | undefined): string[] => [
+  ...(links?.prd ?? []),
+  ...(links?.adr ?? []),
+  ...(links?.other ?? []),
+];
+
+/** The documents a criterion rests on: its own links, or its spec's when it has none. */
+function linkedDocs(entry: CriterionEntry, contract: Contract): LinkedDoc[] {
+  const own = linkIds(entry.criterion.links);
+  const spec = contract.specs.find((candidate) => candidate.id === entry.specId);
+  const ids = own.length > 0 ? own : linkIds(spec?.links);
+  const { docs, docStatus: statuses } = contract;
   return ids.map((id) => {
     const file = docs.get(id);
     const status = statuses.get(id);
@@ -98,14 +111,21 @@ export async function buildBrief(project: Project, options: GateOptions = {}): P
       ...(rationale ? { rationale } : {}),
       verdict: result ? { status: result.status, reason: result.reason } : undefined,
       tests: (result?.links ?? []).map(({ file, line }) => ({ file, line })),
-      docs: linkedDocs(entry, contract.docs, contract.docStatus),
+      docs: linkedDocs(entry, contract),
       changedFiles: context.files
         .filter((file) => file.criteria.includes(entry.id))
         .map(({ file }) => file),
     };
   });
   const ungoverned = context.uncovered.filter((file) => !isNotCode(file));
-  return { base, changed, criteria, drift: evidence.drift, ungoverned };
+  return {
+    base,
+    changed,
+    criteria,
+    drift: evidence.drift,
+    problems: evidence.problems,
+    ungoverned,
+  };
 }
 
 function criterionMarkdown(criterion: BriefCriterion): string {
@@ -130,32 +150,56 @@ function criterionMarkdown(criterion: BriefCriterion): string {
 const bytes = (text: string): number => Buffer.byteLength(text);
 
 /**
+ * Cuts `text` at a line end so it is at most `maxBytes` long, saying so. Only needed when the
+ * drift findings or the ungoverned files alone exceed the limit.
+ */
+function cut(text: string, maxBytes: number): string {
+  if (bytes(text) <= maxBytes) {
+    return text;
+  }
+  const note = `\n\nCut to stay under ${maxBytes} bytes. Run with --json for all.\n`;
+  const buffer = Buffer.from(text);
+  const end = buffer.lastIndexOf(0x0a, maxBytes - bytes(note));
+  return `${buffer.subarray(0, Math.max(end, 0)).toString()}${note}`;
+}
+
+/**
  * The brief as Markdown, at most `maxBytes` long. Criteria that do not fit are left out by name,
  * so a reviewer knows what to ask for with `--json`.
  */
 export function renderBrief(brief: Brief, maxBytes: number): string {
   const head = `# Review brief\n\n${brief.changed.length} files changed since ${brief.base.slice(0, 12)}. ${brief.criteria.length} criteria govern them.`;
   const tail = [
+    ...(brief.problems.length > 0
+      ? [
+          `## Problems\n\n${brief.problems.map((problem) => `- ${formatProblem(problem)}`).join('\n')}`,
+        ]
+      : []),
     ...(brief.drift.length > 0
       ? [`## Drift\n\n${brief.drift.map((finding) => `- ${formatDrift(finding)}`).join('\n')}`]
       : []),
     `## Changed code no criterion governs\n\n${brief.ungoverned.map((file) => `- ${file}`).join('\n') || 'None.'}`,
   ];
-  const fixed = bytes([head, '## Criteria', ...tail].join('\n\n')) + 200;
-  const shown: string[] = [];
-  let used = fixed;
-  for (const criterion of brief.criteria) {
-    const text = criterionMarkdown(criterion);
-    if (used + bytes(text) > maxBytes) {
-      break;
-    }
-    shown.push(text);
-    used += bytes(text) + 2;
+  const texts = brief.criteria.map(criterionMarkdown);
+  const assemble = (count: number): string => {
+    const left = brief.criteria.slice(count).map((criterion) => criterion.id);
+    const omitted =
+      left.length > 0
+        ? [`Left out to stay under ${maxBytes} bytes: ${left.join(', ')}. Run with --json for all.`]
+        : [];
+    const shown = texts.length === 0 ? ['None.'] : texts.slice(0, count);
+    return `${[head, '## Criteria', ...shown, ...omitted, ...tail].join('\n\n')}\n`;
+  };
+  const all = assemble(texts.length);
+  if (bytes(all) <= maxBytes) {
+    return all;
   }
-  const left = brief.criteria.slice(shown.length).map((criterion) => criterion.id);
-  const omitted =
-    left.length > 0
-      ? [`Left out to stay under ${maxBytes} bytes: ${left.join(', ')}. Run with --json for all.`]
-      : [];
-  return `${[head, '## Criteria', ...(shown.length > 0 ? shown : ['None.']), ...omitted, ...tail].join('\n\n')}\n`;
+  // Showing more criteria only shortens the list of those left out, so this sum never undercounts.
+  let used = bytes(assemble(0));
+  let count = 0;
+  while (count < texts.length && used + bytes(texts[count] ?? '') + 2 <= maxBytes) {
+    used += bytes(texts[count] ?? '') + 2;
+    count += 1;
+  }
+  return cut(assemble(count), maxBytes);
 }

@@ -274,10 +274,12 @@ describe('importing specs from other tools', () => {
     ]);
     expect((await project.specl('compile')).code).toBe(0);
 
-    const activated = (await project.read('specs/auth.specl.yaml')).replace(
-      'id: AUTH-002\n    title: "Sign in: Wrong password"\n    status: draft',
-      'id: AUTH-002\n    title: "Sign in: Wrong password"\n    status: active',
-    );
+    const activated = (await project.read('specs/auth.specl.yaml'))
+      .replace(
+        'id: AUTH-002\n    title: "Sign in: Wrong password"\n    status: draft',
+        'id: AUTH-002\n    title: "Sign in: Wrong password"\n    status: active\n    rationale: Attackers guess passwords.\n    changeReason: Made active after review.',
+      )
+      .replace('\ncriteria:', '\noutOfScope: [Single sign-on]\ncriteria:');
     expect(activated).toContain('status: active');
     const changed = OPENSPEC.replace(
       '#### Scenario: Valid credentials',
@@ -299,7 +301,12 @@ describe('importing specs from other tools', () => {
       ['AUTH-001', 'Sign in: Valid credentials', 'deprecated'],
       ['AUTH-003', 'Sign out', 'deprecated'],
     ]);
-    expect(again.criteria[1]).toMatchObject({ then: ['they see an error and stay signed out'] });
+    expect(again.criteria[1]).toMatchObject({
+      then: ['they see an error and stay signed out'],
+      rationale: 'Attackers guess passwords.',
+      changeReason: 'Made active after review.',
+    });
+    expect(again).toMatchObject({ outOfScope: ['Single sign-on'] });
     expect((await project.specl('compile')).code).toBe(0);
   });
 
