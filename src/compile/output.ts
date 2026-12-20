@@ -14,7 +14,7 @@ export interface StaleOutput {
 
 /** Everything `specl compile` writes, as root-relative path to file text. */
 export function buildOutputs(contract: Contract, outDir: string): Map<string, string> {
-  const context = { outDir, docs: contract.docs };
+  const context = { outDir, docs: contract.docs, docStatus: contract.docStatus };
   const outputs = new Map<string, string>();
   for (const spec of contract.specs) {
     outputs.set(`${outDir}/${spec.id}.json`, toJsonText(spec));

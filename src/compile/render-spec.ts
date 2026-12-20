@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { transitionsOf } from '../model/machine.ts';
 import type { Criterion, Links, Spec, VerifyKind } from '../model/spec.ts';
+import { isAgreed } from './docs.ts';
 import { machineDiagram } from './mermaid.ts';
 import { code, fenced, table } from './markdown.ts';
 
@@ -9,6 +10,8 @@ export interface RenderContext {
   outDir: string;
   /** Linkable document IDs and the root-relative file each one lives in. */
   docs: ReadonlyMap<string, string>;
+  /** Document statuses from front matter. Any that is not agreed is shown beside the link. */
+  docStatus?: ReadonlyMap<string, string>;
 }
 
 const KIND_LABELS: Record<VerifyKind, string> = {
@@ -29,8 +32,10 @@ function fileLink(file: string, context: RenderContext): string {
 
 function linkText(link: string, context: RenderContext): string {
   const file = context.docs.get(link);
+  const status = context.docStatus?.get(link);
+  const shown = status && !isAgreed(status) ? ` (${status})` : '';
   if (file) {
-    return `[${link}](${path.posix.relative(context.outDir, file)})`;
+    return `[${link}](${path.posix.relative(context.outDir, file)})${shown}`;
   }
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(link) ? `<${link}>` : code(link);
 }
@@ -123,6 +128,7 @@ function criterionSection(criterion: Criterion, spec: Spec, context: RenderConte
     `### ${criterion.id} · ${criterion.title}${badge}`,
     statement(criterion),
     verification(criterion, spec),
+    ...(criterion.rationale ? [`**Why:** ${criterion.rationale}`] : []),
     ...(links.length > 0 ? [links.join(' · ')] : []),
     ...(criterion.notes ? [`> ${criterion.notes}`] : []),
   ].join('\n\n');
@@ -195,6 +201,7 @@ function overview(spec: Spec, context: RenderContext): string {
     ...(spec.intent ? [['Intent', fileLink(spec.intent, context)]] : []),
     ...linkRows(spec.links, context),
     ...(spec.scope.length > 0 ? [['Scope', spec.scope.map(code).join(', ')]] : []),
+    ...(spec.outOfScope ? [['Out of scope', spec.outOfScope.join('; ')]] : []),
   ];
   return table(['', ''], rows);
 }

@@ -19,6 +19,8 @@ export interface Contract {
   criteria: CriterionEntry[];
   /** Linkable document IDs and the root-relative file each one lives in. */
   docs: Map<string, string>;
+  /** The front matter `status` of each linkable document that declares one. */
+  docStatus: Map<string, string>;
 }
 
 export interface CompileResult {

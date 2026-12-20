@@ -9,7 +9,7 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | Spec | `proof` |
 | Source | [specs/proof.specl.ts](../proof.specl.ts) |
 | Intent | [specs/proof.md](../proof.md) |
-| ADR | [ADR-009](../../docs/adr/0009-required-cases.md), [ADR-010](../../docs/adr/0010-tiers.md), [ADR-011](../../docs/adr/0011-weak-proof-signals.md) |
+| ADR | [ADR-009](../../docs/adr/0009-required-cases.md) (proposed), [ADR-010](../../docs/adr/0010-tiers.md) (proposed), [ADR-011](../../docs/adr/0011-weak-proof-signals.md) (proposed) |
 | Scope | `src/gate.ts`, `src/evidence/**`, `src/trace/**` |
 
 ## Criteria
@@ -31,7 +31,7 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 
 Verified by a test whose name contains `PROOF-001`.
 
-ADR: [ADR-009](../../docs/adr/0009-required-cases.md)
+ADR: [ADR-009](../../docs/adr/0009-required-cases.md) (proposed)
 
 ### PROOF-002 · A criterion in a slower tier is deferred until that tier runs
 
@@ -43,7 +43,7 @@ ADR: [ADR-009](../../docs/adr/0009-required-cases.md)
 
 Verified by a test whose name contains `PROOF-002`.
 
-ADR: [ADR-010](../../docs/adr/0010-tiers.md)
+ADR: [ADR-010](../../docs/adr/0010-tiers.md) (proposed)
 
 ### PROOF-003 · Proof that looks weaker than the criterion is reported
 
@@ -54,4 +54,4 @@ ADR: [ADR-010](../../docs/adr/0010-tiers.md)
 
 Verified by a test whose name contains `PROOF-003`.
 
-ADR: [ADR-011](../../docs/adr/0011-weak-proof-signals.md)
+ADR: [ADR-011](../../docs/adr/0011-weak-proof-signals.md) (proposed)

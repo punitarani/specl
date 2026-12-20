@@ -109,7 +109,7 @@ Verified by a test whose name contains `DRIFT-009`.
 
 Verified by a test whose name contains `DRIFT-010`.
 
-ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md)
+ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md) (proposed)
 
 ### DRIFT-011 · A new changeReason in the spec excuses the amendment
 
@@ -120,7 +120,7 @@ ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md)
 
 Verified by a test whose name contains `DRIFT-011`.
 
-ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md)
+ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md) (proposed)
 
 ### DRIFT-012 · A new title is reported without making evidence stale
 
@@ -130,4 +130,4 @@ ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md)
 
 Verified by a test whose name contains `DRIFT-012`.
 
-ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md)
+ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md) (proposed)

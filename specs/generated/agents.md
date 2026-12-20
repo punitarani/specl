@@ -28,7 +28,7 @@ One-command setup, context lookup, importers and skills for coding agents.
 | AGENT-011 | Wrong usage exits with 2 and says what to run | test | active |
 | AGENT-013 | The configured command is the one specl prints and installs | test | active |
 | AGENT-014 | A brief gives a reviewer everything for one diff | test | draft |
-| AGENT-015 | The readable view shows why, what is left out, and decision status | test | draft |
+| AGENT-015 | The readable view shows why, what is left out, and decision status | test | active |
 | AGENT-012 | A fresh agent can adopt specl from the skills alone | manual check | draft |
 
 ### AGENT-001 · Context lists the criteria that govern a file
@@ -146,9 +146,9 @@ Verified by a test whose name contains `AGENT-013`.
 
 Verified by a test whose name contains `AGENT-014`.
 
-ADR: [ADR-012](../../docs/adr/0012-reviewer-brief.md)
+ADR: [ADR-012](../../docs/adr/0012-reviewer-brief.md) (proposed)
 
-### AGENT-015 · The readable view shows why, what is left out, and decision status (draft)
+### AGENT-015 · The readable view shows why, what is left out, and decision status
 
 - **When** a spec has a rationale, outOfScope, or links to documents with a status in their front matter
 - **Then** the generated Markdown shows each of them
@@ -156,7 +156,7 @@ ADR: [ADR-012](../../docs/adr/0012-reviewer-brief.md)
 
 Verified by a test whose name contains `AGENT-015`.
 
-ADR: [ADR-012](../../docs/adr/0012-reviewer-brief.md)
+ADR: [ADR-012](../../docs/adr/0012-reviewer-brief.md) (proposed)
 
 ### AGENT-012 · A fresh agent can adopt specl from the skills alone (draft)
 

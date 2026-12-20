@@ -2,6 +2,7 @@ import path from 'node:path';
 import { machineProblems, transitionsOf } from '../model/machine.ts';
 import { error, warning, type Problem } from '../model/problem.ts';
 import type { Criterion, Links, Spec } from '../model/spec.ts';
+import { isAgreed } from './docs.ts';
 import type { Contract } from './types.ts';
 
 type FileExists = (rootRelativePath: string) => boolean;
@@ -129,11 +130,44 @@ function specProblems(spec: Spec, context: LinkContext): Problem[] {
   ];
 }
 
+const allLinks = (links: Links | undefined): string[] => [
+  ...(links?.prd ?? []),
+  ...(links?.adr ?? []),
+  ...(links?.other ?? []),
+];
+
+/**
+ * Active criteria that rest only on documents not yet agreed, such as a `proposed` ADR. A
+ * criterion without links of its own rests on its spec's links. Documents without a status do not
+ * count either way.
+ */
+function decisionProblems(contract: Contract): Problem[] {
+  return contract.specs.flatMap((spec) =>
+    spec.criteria.flatMap((criterion) => {
+      const own = allLinks(criterion.links);
+      const statuses = (own.length > 0 ? own : allLinks(spec.links)).flatMap(
+        (link) => contract.docStatus.get(link) ?? [],
+      );
+      if (criterion.status !== 'active' || statuses.length === 0 || statuses.some(isAgreed)) {
+        return [];
+      }
+      return [
+        warning(
+          'decision-not-accepted',
+          `${criterion.id} rests only on documents that are not accepted (${statuses.join(', ')}).`,
+          { file: spec.source, criterion: criterion.id },
+        ),
+      ];
+    }),
+  );
+}
+
 /** Checks that span more than one field or more than one spec, which the schema cannot express. */
 export function validateContract(contract: Contract, fileExists: FileExists): Problem[] {
   const context = { docs: contract.docs, fileExists };
   return [
     ...duplicateProblems(contract),
     ...contract.specs.flatMap((spec) => specProblems(spec, context)),
+    ...decisionProblems(contract),
   ];
 }

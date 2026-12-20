@@ -154,7 +154,6 @@ export default defineSpec({
     {
       id: 'AGENT-015',
       title: 'The readable view shows why, what is left out, and decision status',
-      status: 'draft',
       when: 'a spec has a rationale, outOfScope, or links to documents with a status in their front matter',
       then: [
         'the generated Markdown shows each of them',
