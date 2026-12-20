@@ -80,6 +80,25 @@ describe('drift', () => {
     expect(report.exitCode).toBe(0);
   });
 
+  it('DRIFT-001: one edit under several criteria gives one finding that names them all', async () => {
+    const shared = Array.from({ length: 3 }, (_, index) =>
+      CART_001.replaceAll('CART-001', `CART-00${index + 1}`),
+    );
+    const project = await committedProject({}, cartSpec(shared));
+    await project.write({
+      'src/cart/add.ts': 'export const add = (count: number) => count + 2;\n',
+    });
+    const report = await drift(project);
+
+    expect(report.drift).toEqual([
+      expect.objectContaining({
+        rule: 'scope',
+        criteria: ['CART-001', 'CART-002', 'CART-003'],
+        files: ['src/cart/add.ts'],
+      }),
+    ]);
+  });
+
   it('DRIFT-002: changing the code together with its tests is not drift', async () => {
     const project = await committedProject();
     await project.write({

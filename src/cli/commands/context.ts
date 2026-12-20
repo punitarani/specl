@@ -35,7 +35,13 @@ export const contextCommand: Command = {
     const contract = await requireContract(project);
     const useDiff = flags.changed === true || args.length === 0;
     const files = useDiff ? await changedFiles(project, stringFlag(flags, 'base')) : args;
-    const context = contextFor(files, contract);
+    const { config } = project;
+    const context = contextFor(files, contract, [
+      ...config.docs,
+      ...config.specs,
+      `${config.outDir}/**`,
+      `${config.attestationsDir}/**`,
+    ]);
     const uncovered = context.uncovered.length
       ? [
           `Not governed by any criterion:\n${context.uncovered.map((file) => `    ${file}`).join('\n')}`,

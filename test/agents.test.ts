@@ -64,7 +64,7 @@ describe('context for agents', () => {
     const project = await createProject({
       'specs/cart.specl.yaml': cartSpec([CART_001, elsewhere]),
     });
-    const text = await project.specl('context', 'src/cart/add.ts', 'README.md');
+    const text = await project.specl('context', 'src/cart/add.ts', 'README.md', 'scripts/ship.sh');
     const json = await project.json<{
       files: { file: string; criteria: string[] }[];
       uncovered: string[];
@@ -73,8 +73,23 @@ describe('context for agents', () => {
     expect(text.stdout).toContain('CART-001  Adding an item shows it in the cart (test)');
     expect(text.stdout).toContain('When the shopper adds an item');
     expect(text.stdout).not.toContain('CART-002');
-    expect(text.stdout).toContain('Not governed by any criterion:\n    README.md');
+    expect(text.stdout).toContain('Not governed by any criterion:\n    scripts/ship.sh');
+    expect(text.stdout).not.toContain('README.md');
     expect(json.files).toEqual([{ file: 'src/totals/sum.ts', criteria: ['CART-002'] }]);
+  });
+
+  it('AGENT-001: a statement keeps the casing its author wrote', async () => {
+    const project = await createProject({
+      'specs/cart.specl.yaml': cartSpec([
+        CART_001.replace(
+          'when: the shopper adds an item\n    then: the cart shows one item',
+          'shall: decide() shall return the lowest price',
+        ),
+      ]),
+    });
+    const text = await project.specl('context', 'src/cart/add.ts');
+
+    expect(text.stdout).toContain('    decide() shall return the lowest price.');
   });
 
   it('AGENT-001: context --changed uses the files changed since the base', async () => {

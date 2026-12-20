@@ -35,35 +35,51 @@ function baseFingerprints(index: ContractIndex | undefined): Map<string, string>
     : undefined;
 }
 
-function criterionDrift(
-  entry: CriterionEntry,
+/** How a criterion stands in this diff, before any finding is made. */
+type Movement = 'quiet' | 'reworded' | 'still';
+
+function movementOf(entry: CriterionEntry, inputs: DriftInputs): Movement {
+  const changed = new Set(inputs.changed);
+  const testsChanged = (inputs.links.get(entry.id) ?? []).some((link) => changed.has(link.file));
+  const before = baseFingerprints(inputs.baseIndex)?.get(entry.id);
+  const isNew = inputs.baseIndex !== undefined && before === undefined;
+  if (testsChanged || isNew) {
+    return 'quiet';
+  }
+  return before !== undefined && before !== entry.fingerprint ? 'reworded' : 'still';
+}
+
+function rewordedFinding(entry: CriterionEntry, inputs: DriftInputs): DriftFinding[] {
+  return finding('criterion', inputs.rules.criterion, {
+    criterion: entry.id,
+    message: `${entry.id} changed, but none of the tests that name it did.`,
+    files: [entry.source],
+  });
+}
+
+/**
+ * One finding per changed code file, naming every criterion that governs it and stood still. One
+ * edit gives one finding, however many criteria share the scope.
+ */
+function scopeFindings(
+  still: readonly CriterionEntry[],
   inputs: DriftInputs,
   code: string[],
 ): DriftFinding[] {
-  const { id, fingerprint } = entry;
-  const changed = new Set(inputs.changed);
-  const testsChanged = (inputs.links.get(id) ?? []).some((link) => changed.has(link.file));
-  const before = baseFingerprints(inputs.baseIndex)?.get(id);
-  const isNew = inputs.baseIndex !== undefined && before === undefined;
-  const reworded = before !== undefined && before !== fingerprint;
-  if (testsChanged || isNew) {
-    return [];
-  }
-  if (reworded) {
-    return finding('criterion', inputs.rules.criterion, {
-      criterion: id,
-      message: `${id} changed, but none of the tests that name it did.`,
-      files: [entry.source],
+  const matchers = still.map((entry) => ({ id: entry.id, matches: globMatcher(entry.scope) }));
+  return code.flatMap((file) => {
+    const ids = matchers.filter(({ matches }) => matches(file)).map(({ id }) => id);
+    if (ids.length === 0) {
+      return [];
+    }
+    const named = ids.length === 1 ? { criterion: ids[0] } : { criteria: ids };
+    const shown =
+      ids.length > 5 ? `${ids.slice(0, 5).join(', ')} and ${ids.length - 5} more` : ids.join(', ');
+    return finding('scope', inputs.rules.scope, {
+      ...named,
+      message: `Code governed by ${shown} changed, but ${ids.length === 1 ? 'the criterion and its tests did not' : 'none of those criteria or their tests did'}.`,
+      files: [file],
     });
-  }
-  const touched = code.filter(globMatcher(entry.scope));
-  if (touched.length === 0) {
-    return [];
-  }
-  return finding('scope', inputs.rules.scope, {
-    criterion: id,
-    message: `Code governed by ${id} changed, but the criterion and its tests did not.`,
-    files: touched,
   });
 }
 
@@ -220,7 +236,8 @@ function specWithCodeDrift(inputs: DriftInputs, code: string[]): DriftFinding[] 
  * Finds places where code and its criteria moved apart. Three deterministic rules, each of which
  * can be turned off, reported as a warning, or made a failure:
  *
- * - `scope`: code governed by a criterion changed, the criterion and its tests did not.
+ * - `scope`: code governed by a criterion changed, the criterion and its tests did not. One
+ *   finding per changed file.
  * - `criterion`: a criterion changed, none of its tests did.
  * - `spec-with-code`: an active criterion was reworded, removed or made inactive in the same diff
  *   as code it governs.
@@ -231,11 +248,14 @@ function specWithCodeDrift(inputs: DriftInputs, code: string[]): DriftFinding[] 
 export function findDrift(inputs: DriftInputs): DriftFinding[] {
   const sources = new Set(inputs.contract.specs.map((spec) => spec.source));
   const code = inputs.changed.filter((file) => !inputs.isTestFile(file) && !sources.has(file));
-  const perCriterion = inputs.contract.criteria
-    .filter(
-      ({ criterion }) => criterion.status === 'active' && AUTOMATED.has(criterion.verify.kind),
-    )
-    .flatMap((entry) => criterionDrift(entry, inputs, code));
+  const watched = inputs.contract.criteria.filter(
+    ({ criterion }) => criterion.status === 'active' && AUTOMATED.has(criterion.verify.kind),
+  );
+  const moved = Map.groupBy(watched, (entry) => movementOf(entry, inputs));
+  const perCriterion = [
+    ...(moved.get('reworded') ?? []).flatMap((entry) => rewordedFinding(entry, inputs)),
+    ...scopeFindings(moved.get('still') ?? [], inputs, code),
+  ];
   const amended = inputs.baseIndex ? amendedDrift(inputs.baseIndex, inputs) : [];
   return [...amended, ...perCriterion, ...specWithCodeDrift(inputs, code)];
 }
