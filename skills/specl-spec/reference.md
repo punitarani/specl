@@ -116,7 +116,7 @@ criteria:
 | `scope`        | no       | Overrides the spec scope for this criterion.                                                                      |
 | `links`        | no       | Same shape as the spec links.                                                                                     |
 | `changeReason` | no       | Why this active criterion was last reworded, rescoped or made inactive. Must be new in the change that amends it. |
-| `rationale` | no       | Why this must hold: the risk or decision behind it. Shown to reviewers, not fingerprinted. |
+| `rationale`    | no       | Why this must hold: the risk or decision behind it. Shown to reviewers, not fingerprinted.                        |
 | `notes`        | no       | Clarifications for the reader. Not part of what is checked.                                                       |
 
 `test`, `property` and `model` take `cases`: variants that each need their own passing result,
