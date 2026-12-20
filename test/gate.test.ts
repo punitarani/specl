@@ -260,7 +260,10 @@ describe('test results', () => {
   });
 
   it('GATE-006: strict mode needs a passing result, the default accepts a link', async () => {
-    const project = await cartProject([CART_001], { 'test/cart.test.ts': CART_TEST });
+    const project = await cartProject([CART_001], {
+      'test/cart.test.ts': CART_TEST,
+      'src/cart/add.ts': 'export const add = 1;\n',
+    });
 
     const lenient = await gate(project);
     expect(lenient.statuses).toEqual({ 'CART-001': 'linked' });
@@ -512,6 +515,7 @@ export default defineSpec({
   criteria: [{ id: 'WEB-001', title: 'Shows the count', text: 'It shows the count.', verify: 'test' }],
 });
 `,
+      'packages/web/src/cart.ts': 'export const count = 1;\n',
       'packages/web/test/cart.test.ts': `it('WEB-001: shows the count', () => {});\n`,
       'packages/web/reports/junit.xml': junitReport({ 'WEB-001: shows the count': 'passed' }),
       'packages/web/node_modules/lib/test/lib.test.js': `it('WEB-404: vendored', () => {});\n`,
@@ -525,6 +529,7 @@ export default defineSpec({
         '    shall: The API shall reject an order whose total is below zero.',
         '    verify: property',
       ].join('\n'),
+      'services/api/app/orders.py': 'def total(order): return order.total\n',
       'services/api/tests/test_orders.py': 'def test_API_001_total_never_negative():\n    pass\n',
       'services/api/reports/junit.xml': junitReport({
         test_API_001_total_never_negative: 'passed',

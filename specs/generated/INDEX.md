@@ -59,7 +59,7 @@ Specs are typed data with stable criterion IDs, compiled to JSON and readable Ma
 | SPEC-013 | Machine paths reach every state and transition | property test | active |
 | SPEC-014 | The published JSON Schemas match the contract | test | active |
 | SPEC-015 | A project without specs is an error | test | active |
-| SPEC-016 | A scope that matches no file is reported | test | draft |
+| SPEC-016 | A scope that matches no file is reported | test | active |
 
 ## Drift check
 
@@ -79,9 +79,9 @@ Flags places where code, criteria and tests moved apart in a change.
 | DRIFT-007 | A missing base skips the check instead of failing | test | active |
 | DRIFT-008 | A project inside a larger repository sees only its own changes | test | active |
 | DRIFT-009 | Without a generated index at the base, a changed spec is flagged as a whole | test | active |
-| DRIFT-010 | Amending an active criterion needs a new reason in the spec | test | draft |
-| DRIFT-011 | A new changeReason in the spec excuses the amendment | test | draft |
-| DRIFT-012 | A new title is reported without making evidence stale | test | draft |
+| DRIFT-010 | Amending an active criterion needs a new reason in the spec | test | active |
+| DRIFT-011 | A new changeReason in the spec excuses the amendment | test | active |
+| DRIFT-012 | A new title is reported without making evidence stale | test | active |
 
 ## Traceability gate
 

@@ -178,7 +178,7 @@
     {
       "id": "DRIFT-010",
       "title": "Amending an active criterion needs a new reason in the spec",
-      "status": "draft",
+      "status": "active",
       "given": [
         "a criterion that is active at the base commit"
       ],
@@ -205,7 +205,7 @@
     {
       "id": "DRIFT-011",
       "title": "A new changeReason in the spec excuses the amendment",
-      "status": "draft",
+      "status": "active",
       "given": [
         "an active criterion of the base that was reworded, rescoped or made inactive"
       ],
@@ -231,7 +231,7 @@
     {
       "id": "DRIFT-012",
       "title": "A new title is reported without making evidence stale",
-      "status": "draft",
+      "status": "active",
       "when": [
         "only the title of an active criterion changes"
       ],

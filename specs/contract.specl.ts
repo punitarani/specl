@@ -144,7 +144,6 @@ export default defineSpec({
     {
       id: 'SPEC-016',
       title: 'A scope that matches no file is reported',
-      status: 'draft',
       when: 'an active criterion has a scope that matches no file in the repository',
       then: 'a "scope-unmatched" warning names the criterion and its globs',
       verify: 'test',

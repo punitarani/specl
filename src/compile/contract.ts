@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { findFiles } from '../fs.ts';
-import { error, hasErrors, type Problem } from '../model/problem.ts';
+import { error, hasErrors, warning, type Problem } from '../model/problem.ts';
 import type { Spec } from '../model/spec.ts';
 import type { Project } from '../project.ts';
 import { loadDocIds } from './docs.ts';
@@ -30,6 +30,36 @@ function noSpecs({ root, config }: Project): Problem {
 }
 
 /**
+ * Active criteria whose scope matches no file. Such a scope governs nothing, so drift never sees
+ * the code it was meant to watch.
+ */
+async function unmatchedScopes(project: Project, contract: Contract): Promise<Problem[]> {
+  const { root, config } = project;
+  const ignore = [...config.ignore, ...config.specs, `${config.outDir}/**`];
+  const matches = new Map<string, Promise<boolean>>();
+  const problems: Problem[] = [];
+  for (const entry of contract.criteria) {
+    const key = JSON.stringify(entry.scope);
+    if (entry.criterion.status !== 'active' || entry.scope.length === 0) {
+      continue;
+    }
+    const found =
+      matches.get(key) ?? findFiles(root, entry.scope, ignore).then((files) => files.length > 0);
+    matches.set(key, found);
+    if (!(await found)) {
+      const globs = entry.scope.join(', ');
+      problems.push(
+        warning('scope-unmatched', `The scope of ${entry.id} (${globs}) matches no file.`, {
+          file: entry.source,
+          criterion: entry.id,
+        }),
+      );
+    }
+  }
+  return problems;
+}
+
+/**
  * Builds the contract from the spec sources. This always starts from source and never reads the
  * generated directory, so a stale or edited copy on a branch cannot change what the gate sees.
  */
@@ -47,6 +77,7 @@ export async function compileContract(project: Project): Promise<CompileResult> 
     ...(files.length === 0 ? [noSpecs(project)] : []),
     ...loaded.flatMap((result) => result.problems),
     ...validateContract(contract, (file) => existsSync(path.join(root, file))),
+    ...(await unmatchedScopes(project, contract)),
   ];
   return { contract, problems, ok: !hasErrors(problems) };
 }

@@ -200,7 +200,7 @@ packages a change touches, and a CI template for anything but npm.
 | `specl init [--ci] [--guard]`                                           | Set up specl in a repository. Safe to run again.                                         |
 | `specl compile [--check]`                                               | Validate the specs and write `specs/generated/`. `--check` fails when it is out of date. |
 | `specl gate [--strict] [--run] [--junit <glob>] [--base <ref>]`         | Run every check and write the evidence. Exit 1 unless every criterion holds.             |
-| `specl gate --allow-spec-change`                                        | The same, for a change to an active criterion that a person has approved.                |
+| `specl gate --allow-spec-change`                                        | The same, without the `spec-with-code` rule. It does not waive `amended`.                |
 | `specl status`                                                          | The same verdicts, without failing and without writing evidence.                         |
 | `specl trace`                                                           | Show which test names which criterion.                                                   |
 | `specl run [id]...`                                                     | Run recipes and record the results.                                                      |
@@ -236,29 +236,35 @@ Three rules keep the verdict honest, and the skills repeat them:
 - The gate rebuilds the contract from the spec sources on every run. Editing `specs/generated/` or
   `.specl/evidence.json` changes nothing.
 - Only a person attests a manual check.
-- A criterion is never weakened to make a check pass. A change to an active criterion lands on its
-  own, where a person reviews it. The drift check flags an active criterion that is reworded,
-  removed or made inactive in the same diff as code it governs. Adding a criterion, or making a
-  draft active, together with its code is the normal way to work and is not flagged.
+- A criterion is never weakened to make a check pass. The `amended` drift rule compares every
+  criterion that was active at the base with the working tree, whether or not code changed. It
+  fails the gate when one was removed, made `draft` or `deprecated`, reworded or rescoped, unless
+  the criterion carries a `changeReason` that is new in this diff. So every exception is written in
+  the spec and shows in the review. To remove a criterion, deprecate it with a reason, then delete
+  it in a later change. A new title is reported as `retitled`, and evidence stays valid.
+- A change to an active criterion lands on its own, where a person reviews it. The `spec-with-code`
+  rule flags an active criterion that changes in the same diff as code it governs. Adding a
+  criterion, or making a draft active, together with its code is the normal way to work and is not
+  flagged. A scope that matches no file is reported when compiling.
 
 ## Configuration
 
 `specl.config.ts` (or `.json`). Every field is optional:
 
-| Field             | Default                                          | Meaning                                                                       |
-| ----------------- | ------------------------------------------------ | ----------------------------------------------------------------------------- |
-| `specs`           | `specs/**/*.specl.{ts,mts,js,mjs,json,yaml,yml}` | Spec sources.                                                                 |
-| `tests`           | common test file patterns                        | Files scanned for criterion IDs.                                              |
-| `ignore`          | dependencies, virtual environments, build output | Files specl never reads.                                                      |
-| `junit`           | `[]`                                             | JUnit XML reports the gate reads results from.                                |
-| `docs`            | `docs/**/*.md`                                   | Markdown whose front matter `id` a spec can link to.                          |
-| `outDir`          | `specs/generated`                                | Compiled output. Commit it, and exclude it from your formatter.               |
-| `evidenceDir`     | `.specl`                                         | Evidence for the current commit. Do not commit it.                            |
-| `attestationsDir` | `specs/attestations`                             | Manual attestations. Commit them.                                             |
-| `allowImports`    | `zod`, `valibot`, `arktype`, `typebox`, `xstate` | Packages a spec file may import.                                              |
-| `checkFreshness`  | `true`                                           | Report a result as stale when the code or its tests changed after it.         |
-| `guardSpecs`      | `false`                                          | Make the Claude Code hook refuse edits to spec sources too.                   |
-| `drift`           | every rule `warn`                                | `base`, and `scope`, `criterion`, `specWithCode` as `off`, `warn` or `error`. |
+| Field             | Default                                          | Meaning                                                                                              |
+| ----------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `specs`           | `specs/**/*.specl.{ts,mts,js,mjs,json,yaml,yml}` | Spec sources.                                                                                        |
+| `tests`           | common test file patterns                        | Files scanned for criterion IDs.                                                                     |
+| `ignore`          | dependencies, virtual environments, build output | Files specl never reads.                                                                             |
+| `junit`           | `[]`                                             | JUnit XML reports the gate reads results from.                                                       |
+| `docs`            | `docs/**/*.md`                                   | Markdown whose front matter `id` a spec can link to.                                                 |
+| `outDir`          | `specs/generated`                                | Compiled output. Commit it, and exclude it from your formatter.                                      |
+| `evidenceDir`     | `.specl`                                         | Evidence for the current commit. Do not commit it.                                                   |
+| `attestationsDir` | `specs/attestations`                             | Manual attestations. Commit them.                                                                    |
+| `allowImports`    | `zod`, `valibot`, `arktype`, `typebox`, `xstate` | Packages a spec file may import.                                                                     |
+| `checkFreshness`  | `true`                                           | Report a result as stale when the code or its tests changed after it.                                |
+| `guardSpecs`      | `false`                                          | Make the Claude Code hook refuse edits to spec sources too.                                          |
+| `drift`           | `amended` `error`, every other rule `warn`       | `base`, and `scope`, `criterion`, `specWithCode`, `amended`, `retitled` as `off`, `warn` or `error`. |
 
 ## What specl does not do
 

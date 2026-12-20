@@ -130,6 +130,86 @@ function changedSpecDrift(inputs: DriftInputs, code: string[]): DriftFinding[] {
   });
 }
 
+type BaseCriterion = ContractIndex['specs'][number]['criteria'][number];
+
+const sameScope = (left: readonly string[], right: readonly string[]): boolean =>
+  left.length === right.length && left.toSorted().join('\n') === right.toSorted().join('\n');
+
+/** What changed about a criterion that was active at the base, in words. Empty when nothing did. */
+function amendments(before: BaseCriterion, now: CriterionEntry): string[] {
+  return [
+    ...(now.criterion.status === 'active' ? [] : [`made ${now.criterion.status}`]),
+    ...(now.fingerprint === before.fingerprint ? [] : ['reworded']),
+    ...(sameScope(before.scope, now.scope)
+      ? []
+      : [
+          `rescoped from ${before.scope.join(', ') || 'nothing'} to ${now.scope.join(', ') || 'nothing'}`,
+        ]),
+  ];
+}
+
+/** A reason excuses an amendment only when it is new in this diff. */
+const hasNewReason = (before: BaseCriterion, now: CriterionEntry): boolean =>
+  now.criterion.changeReason !== undefined && now.criterion.changeReason !== before.changeReason;
+
+function amendedCriterion(
+  before: BaseCriterion,
+  now: CriterionEntry | undefined,
+  inputs: DriftInputs,
+): DriftFinding[] {
+  const severity = inputs.rules.amended;
+  if (!now) {
+    return finding('amended', severity, {
+      criterion: before.id,
+      message: `${before.id} was active and is gone. Deprecate it with a changeReason first, and remove it in a later change.`,
+      files: [],
+    });
+  }
+  const changes = amendments(before, now);
+  if (changes.length === 0 || hasNewReason(before, now)) {
+    return [];
+  }
+  return finding('amended', severity, {
+    criterion: before.id,
+    message: `${before.id} was ${changes.join(', ')} without a new changeReason. Say why in the criterion's changeReason.`,
+    files: [now.source],
+  });
+}
+
+function retitledCriterion(
+  before: BaseCriterion,
+  now: CriterionEntry | undefined,
+  inputs: DriftInputs,
+): DriftFinding[] {
+  if (!now || now.criterion.title === before.title) {
+    return [];
+  }
+  return finding('retitled', inputs.rules.retitled, {
+    criterion: before.id,
+    message: `${before.id} was retitled from "${before.title}" to "${now.criterion.title}".`,
+    files: [now.source],
+  });
+}
+
+/**
+ * Active criteria of the base that were removed, made inactive, reworded or rescoped without a new
+ * reason in the spec, and active criteria whose title changed. Code need not change for either.
+ */
+function amendedDrift(index: ContractIndex, inputs: DriftInputs): DriftFinding[] {
+  const current = new Map(inputs.contract.criteria.map((entry) => [entry.id, entry]));
+  return index.specs.flatMap((spec) =>
+    spec.criteria
+      .filter((before) => before.status === 'active')
+      .flatMap((before) => {
+        const now = current.get(before.id);
+        return [
+          ...amendedCriterion(before, now, inputs),
+          ...retitledCriterion(before, now, inputs),
+        ];
+      }),
+  );
+}
+
 function specWithCodeDrift(inputs: DriftInputs, code: string[]): DriftFinding[] {
   return inputs.baseIndex
     ? weakenedDrift(inputs.baseIndex, inputs, code)
@@ -144,6 +224,9 @@ function specWithCodeDrift(inputs: DriftInputs, code: string[]): DriftFinding[] 
  * - `criterion`: a criterion changed, none of its tests did.
  * - `spec-with-code`: an active criterion was reworded, removed or made inactive in the same diff
  *   as code it governs.
+ * - `amended`: an active criterion was removed, made inactive, reworded or rescoped without a new
+ *   `changeReason`, whether or not code changed.
+ * - `retitled`: the title of an active criterion changed.
  */
 export function findDrift(inputs: DriftInputs): DriftFinding[] {
   const sources = new Set(inputs.contract.specs.map((spec) => spec.source));
@@ -153,5 +236,6 @@ export function findDrift(inputs: DriftInputs): DriftFinding[] {
       ({ criterion }) => criterion.status === 'active' && AUTOMATED.has(criterion.verify.kind),
     )
     .flatMap((entry) => criterionDrift(entry, inputs, code));
-  return [...perCriterion, ...specWithCodeDrift(inputs, code)];
+  const amended = inputs.baseIndex ? amendedDrift(inputs.baseIndex, inputs) : [];
+  return [...amended, ...perCriterion, ...specWithCodeDrift(inputs, code)];
 }

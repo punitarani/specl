@@ -468,7 +468,7 @@
         {
           "id": "SPEC-016",
           "title": "A scope that matches no file is reported",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/model/**",
@@ -583,7 +583,7 @@
         {
           "id": "DRIFT-010",
           "title": "Amending an active criterion needs a new reason in the spec",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/drift/**"
@@ -593,7 +593,7 @@
         {
           "id": "DRIFT-011",
           "title": "A new changeReason in the spec excuses the amendment",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/drift/**"
@@ -603,7 +603,7 @@
         {
           "id": "DRIFT-012",
           "title": "A new title is reported without making evidence stale",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/drift/**"

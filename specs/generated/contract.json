@@ -339,7 +339,7 @@
     {
       "id": "SPEC-016",
       "title": "A scope that matches no file is reported",
-      "status": "draft",
+      "status": "active",
       "when": [
         "an active criterion has a scope that matches no file in the repository"
       ],

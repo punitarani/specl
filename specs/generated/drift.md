@@ -24,9 +24,9 @@ Flags places where code, criteria and tests moved apart in a change.
 | DRIFT-007 | A missing base skips the check instead of failing | test | active |
 | DRIFT-008 | A project inside a larger repository sees only its own changes | test | active |
 | DRIFT-009 | Without a generated index at the base, a changed spec is flagged as a whole | test | active |
-| DRIFT-010 | Amending an active criterion needs a new reason in the spec | test | draft |
-| DRIFT-011 | A new changeReason in the spec excuses the amendment | test | draft |
-| DRIFT-012 | A new title is reported without making evidence stale | test | draft |
+| DRIFT-010 | Amending an active criterion needs a new reason in the spec | test | active |
+| DRIFT-011 | A new changeReason in the spec excuses the amendment | test | active |
+| DRIFT-012 | A new title is reported without making evidence stale | test | active |
 
 ### DRIFT-001 · Code that changes without its tests is flagged
 
@@ -99,7 +99,7 @@ Verified by a test whose name contains `DRIFT-008`.
 
 Verified by a test whose name contains `DRIFT-009`.
 
-### DRIFT-010 · Amending an active criterion needs a new reason in the spec (draft)
+### DRIFT-010 · Amending an active criterion needs a new reason in the spec
 
 - **Given** a criterion that is active at the base commit
 - **When** it is removed, made draft or deprecated, reworded, or given a different scope, whether or not any code changed
@@ -111,7 +111,7 @@ Verified by a test whose name contains `DRIFT-010`.
 
 ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md)
 
-### DRIFT-011 · A new changeReason in the spec excuses the amendment (draft)
+### DRIFT-011 · A new changeReason in the spec excuses the amendment
 
 - **Given** an active criterion of the base that was reworded, rescoped or made inactive
 - **When** its changeReason is set and differs from the one at the base
@@ -122,7 +122,7 @@ Verified by a test whose name contains `DRIFT-011`.
 
 ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md)
 
-### DRIFT-012 · A new title is reported without making evidence stale (draft)
+### DRIFT-012 · A new title is reported without making evidence stale
 
 - **When** only the title of an active criterion changes
 - **Then** a "retitled" finding shows the old and the new title, as a warning by default

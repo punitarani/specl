@@ -93,7 +93,6 @@ export default defineSpec({
     {
       id: 'DRIFT-010',
       title: 'Amending an active criterion needs a new reason in the spec',
-      status: 'draft',
       given: 'a criterion that is active at the base commit',
       when: 'it is removed, made draft or deprecated, reworded, or given a different scope, whether or not any code changed',
       then: [
@@ -107,7 +106,6 @@ export default defineSpec({
     {
       id: 'DRIFT-011',
       title: 'A new changeReason in the spec excuses the amendment',
-      status: 'draft',
       given: 'an active criterion of the base that was reworded, rescoped or made inactive',
       when: 'its changeReason is set and differs from the one at the base',
       then: [
@@ -120,7 +118,6 @@ export default defineSpec({
     {
       id: 'DRIFT-012',
       title: 'A new title is reported without making evidence stale',
-      status: 'draft',
       when: 'only the title of an active criterion changes',
       then: [
         'a "retitled" finding shows the old and the new title, as a warning by default',
