@@ -273,7 +273,7 @@ Three rules keep the verdict honest, and the skills repeat them:
 | `checkFreshness`  | `true`                                           | Report a result as stale when the code or its tests changed after it.                                                                                                         |
 | `guardSpecs`      | `false`                                          | Make the Claude Code hook refuse edits to spec sources too.                                                                                                                   |
 | `command`         | `npx specl`                                      | How this repository runs specl, such as `pnpm exec specl`, `bunx specl` or a task-runner target. Used in AGENTS.md, the skills, the hook, the CI workflow and printed advice. |
-| `tiers`           | `[]`                                             | Slower test tiers, fastest first, such as `["nightly", "release"]`. A criterion with `verify.tier` is `deferred` until `gate --tier` reaches it. |
+| `tiers`           | `[]`                                             | Slower test tiers, fastest first, such as `["nightly", "release"]`. A criterion with `verify.tier` is `deferred` until `gate --tier` reaches it.                              |
 | `drift`           | `amended` `error`, every other rule `warn`       | `base`, and `scope`, `criterion`, `specWithCode`, `amended`, `retitled` as `off`, `warn` or `error`.                                                                          |
 
 ## What specl does not do
