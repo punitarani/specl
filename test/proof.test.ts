@@ -61,6 +61,43 @@ describe('required cases', () => {
     });
     expect(partial.result?.cases?.[1]).toEqual({ case: 'postgres', status: 'missing' });
   });
+
+  it('PROOF-001: listing cases never turns skipped tests into a passing gate', async () => {
+    const skipped = await casesProject({ 'test_CART_001_saves[sqlite]': 'skipped' });
+    expect(skipped.result?.status).toBe('skipped');
+    expect(skipped.result?.cases).toEqual([
+      { case: 'sqlite', status: 'skipped' },
+      { case: 'postgres', status: 'missing' },
+    ]);
+
+    const project = await createProject({
+      'specs/cart.specl.yaml': cartSpec([WITH_CASES]),
+      'src/cart/save.ts': 'export const save = 1;\n',
+      'test/cart.test.ts': "it.skip('CART-001: saves on sqlite', () => {});\n",
+    });
+    await project.specl('compile');
+    const evidence = await project.json<Evidence>('gate');
+    expect(evidence.results[0]?.status).toBe('skipped');
+    expect(evidence.exitCode).toBe(1);
+  });
+
+  it('PROOF-001: a case named like a part of the ID is not covered by the ID alone', async () => {
+    const project = await createProject({
+      'specl.config.json': JSON.stringify({ junit: ['reports/*.xml'] }),
+      'specs/cart.specl.yaml': cartSpec([WITH_CASES.replace('[sqlite, postgres]', '[cart, web]')]),
+      'src/cart/save.ts': 'export const save = 1;\n',
+      'test/cart.test.ts': "it.each(['cart', 'web'])('CART-001: saves on %s', () => {});\n",
+      'reports/junit.xml': junitReport({ 'CART-001: saves on web': 'passed' }),
+    });
+    await project.specl('compile');
+    const evidence = await project.json<Evidence>('gate', '--strict');
+
+    expect(evidence.results[0]?.cases).toEqual([
+      { case: 'cart', status: 'missing' },
+      { case: 'web', status: 'passed' },
+    ]);
+    expect(evidence.exitCode).toBe(1);
+  });
 });
 
 const NIGHTLY = `
@@ -111,6 +148,14 @@ describe('tiers', () => {
 
     const release = await project.json<Evidence>('gate', '--strict', '--tier', 'release');
     expect(statusOf(release, 'CART-002')).toBe('linked');
+  });
+
+  it('PROOF-002: trace checks a criterion in a slower tier for a link like any other', async () => {
+    const project = await tieredProject();
+    const trace = await project.specl('trace');
+
+    expect(trace.stdout).toContain('✓ CART-002  e2e/pay.test.ts:1');
+    expect(trace.code).toBe(0);
   });
 
   it('PROOF-002: a tier the config does not list is an error', async () => {

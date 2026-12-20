@@ -22,7 +22,7 @@ interface Markers {
 const JAVASCRIPT: Markers = {
   testStart: /^\s*(?:it|test|describe)(?:\.\w+)*\s*\(/,
   attached: /^$/,
-  group: /^\s*describe(?:\.\w+)*\s*\(/,
+  group: /^\s*(?:test\.)?describe(?:\.\w+)*\s*\(/,
   property: /\bfc\.(?:assert|property|asyncProperty)\b|\b(?:it|test)\.prop\b/,
   assertion:
     /\bexpect(?:Type)?\s*\(|\bassert\w*[.(]|\.should\b|\bt\.(?:is|deepEqual|true|false|throws)\(/,
@@ -47,15 +47,16 @@ const LANGUAGES: Record<string, Markers> = {
     attached: /^$/,
     group: /^$/,
     property: /\brapid\.Check\b|\bquick\.Check\b|\bgopter\b|\bf\.Fuzz\(/,
-    assertion: /\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\b|\bassert\.\w+\(|\brequire\.\w+\(/,
+    assertion:
+      /\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\b|\bassert\.\w+\(|\brequire\.\w+\(|\b(?:Expect|Eventually|Consistently)\(/,
     trivial: /^$/,
   },
   '.rs': {
     testStart: /^\s*(?:pub\s+)?fn\s+\w+|^\s*proptest!/,
     attached: /^\s*#\[/,
     group: /^\s*mod\s/,
-    property: /proptest!|#\[quickcheck\]|\bquickcheck\(/,
-    assertion: /\bassert(?:_eq|_ne)?!|\bpanic!/,
+    property: /proptest!|#\[(?:proptest|quickcheck)\]|\bquickcheck\(|\bprop_assert\w*!/,
+    assertion: /\b(?:prop_)?assert(?:_eq|_ne)?!|\bpanic!/,
     trivial: /assert!\(\s*true\s*\)/,
   },
   '.java': {
@@ -70,15 +71,40 @@ const LANGUAGES: Record<string, Markers> = {
 for (const extension of ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']) {
   LANGUAGES[extension] = JAVASCRIPT;
 }
-LANGUAGES['.kt'] = LANGUAGES['.java'] as Markers;
+LANGUAGES['.kt'] = {
+  ...(LANGUAGES['.java'] as Markers),
+  testStart: /^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|private|internal)\s+)?fun\s/,
+};
+
+/**
+ * The 0-based index of the declaration of the test that names an ID on the 0-based line `naming`.
+ * An ID in an annotation, a decorator or a comment just above a test, such as @DisplayName, names
+ * the test declared below it. An ID inside a test, such as in its docstring or on the second line
+ * of its call, names the test declared above it. Otherwise the naming line itself starts it.
+ */
+function declarationOf(lines: readonly string[], naming: number, markers: Markers): number {
+  if (markers.testStart.test(lines[naming] ?? '')) {
+    return naming;
+  }
+  let below = naming + 1;
+  while (below < lines.length && markers.attached.test(lines[below] ?? '')) {
+    below += 1;
+  }
+  if (markers.testStart.test(lines[below] ?? '')) {
+    return below;
+  }
+  const above = lines.slice(0, naming).findLastIndex((text) => markers.testStart.test(text));
+  return above === -1 ? naming : above;
+}
 
 /** The lines of the test that names an ID on `line`: its attached lines above, up to the next test. */
 function testBlock(lines: readonly string[], line: number, markers: Markers): string[] {
-  let start = line - 1;
+  const declaration = declarationOf(lines, line - 1, markers);
+  let start = Math.min(declaration, line - 1);
   while (start > 0 && markers.attached.test(lines[start - 1] ?? '')) {
     start -= 1;
   }
-  let end = line;
+  let end = declaration + 1;
   while (end < lines.length && !markers.testStart.test(lines[end] ?? '')) {
     end += 1;
   }

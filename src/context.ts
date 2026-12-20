@@ -17,7 +17,7 @@ export interface CodeContext {
 
 /** Files that are not code, so no criterion is expected to govern them. */
 const NOT_CODE = [
-  '**/*.{md,mdx,markdown,rst,adoc,txt}',
+  '**/*.{md,mdx,markdown,rst,adoc}',
   '**/{LICENSE,LICENCE,NOTICE,AUTHORS,CODEOWNERS}{,.*}',
 ];
 

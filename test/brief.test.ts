@@ -70,6 +70,7 @@ async function briefProject() {
     'src/cart/add.ts': 'export const add = (n: number) => n + 2;\n',
     'scripts/ship.sh': 'echo ship\n',
     'README.md': '# shop\n',
+    'test/helpers.ts': 'export const cart = () => [];\n',
     'reports/junit.xml': junitReport({ 'CART-001: adds an item': 'passed' }),
   });
   return project;
@@ -92,11 +93,13 @@ describe('the review brief', () => {
     expect(brief.criteria[1]?.verdict?.status).toBe('linked');
     expect(brief.drift.map((finding) => finding.rule)).toContain('scope');
     expect(brief.ungoverned).toEqual(['scripts/ship.sh']);
+    expect(brief.problems.map((problem) => problem.code)).toContain('decision-not-accepted');
 
     const text = await project.specl('brief');
     expect(text.stdout).toContain('- Why: Shoppers abandon a cart that hides what they added.');
     expect(text.stdout).toContain('- Documents: ADR-009 (proposed) docs/adr/0009-cart.md');
     expect(text.stdout).toContain('- Tests: test/cart.test.ts:1');
+    expect(text.stdout).toContain('[decision-not-accepted]');
   });
 
   it('AGENT-014: the Markdown stays under its size limit and names what it left out', async () => {
@@ -105,5 +108,37 @@ describe('the review brief', () => {
 
     expect(Buffer.byteLength(text.stdout)).toBeLessThanOrEqual(1000);
     expect(text.stdout).toContain('Left out to stay under 1000 bytes: CART-002');
+    expect(text.stdout).toContain('- scripts/ship.sh');
+  });
+
+  it('AGENT-014: a criterion with no links of its own shows the documents of its spec', async () => {
+    const project = await briefProject();
+    const brief = await project.json<Brief>('brief');
+    const totals = brief.criteria.find((criterion) => criterion.id === 'CART-002');
+    expect(totals?.docs).toEqual([]);
+
+    await project.write({
+      'specs/cart.specl.yaml': cartSpec([WHY, CART_002]).replace(
+        'scope: [src/cart/**]',
+        'scope: [src/cart/**]\nlinks: { adr: [ADR-009] }',
+      ),
+    });
+    await project.specl('compile');
+    const linked = await project.json<Brief>('brief');
+    expect(linked.criteria.find((criterion) => criterion.id === 'CART-002')?.docs).toEqual([
+      { id: 'ADR-009', status: 'proposed', file: 'docs/adr/0009-cart.md' },
+    ]);
+  });
+
+  it('AGENT-014: the limit holds however many criteria and files are left out', async () => {
+    const project = await briefProject();
+    const files = Object.fromEntries(
+      Array.from({ length: 80 }, (_, index) => [`scripts/tool-${index}.sh`, 'echo\n']),
+    );
+    await project.write(files);
+    const text = await project.specl('brief', '--max-bytes', '1000');
+
+    expect(Buffer.byteLength(text.stdout)).toBeLessThanOrEqual(1000);
+    expect(text.stdout).toContain('Run with --json for all.');
   });
 });

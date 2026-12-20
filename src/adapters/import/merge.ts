@@ -24,6 +24,9 @@ function compact(record: Dictionary): Dictionary {
   return Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined));
 }
 
+/** Fields a person may set on an imported criterion, which a later import keeps as they are. */
+const PERSON_FIELDS = ['scope', 'links', 'rationale', 'changeReason'] as const;
+
 /** One imported criterion, carrying over what a person set on its earlier version. */
 function mergeCriterion(
   criterion: ImportedCriterion,
@@ -37,15 +40,15 @@ function mergeCriterion(
     status: before?.status ?? fallback.status,
     ...statement,
     verify: before?.verify ?? 'test',
-    scope: before?.scope,
-    links: before?.links,
+    ...Object.fromEntries(PERSON_FIELDS.map((field) => [field, before?.[field]])),
     notes: notes ?? before?.notes,
   });
 }
 
 /**
  * Combines a fresh import with the spec file written by an earlier import. Statements follow the
- * source. Everything a person may have set afterwards is kept: status, verify, scope and links.
+ * source. Everything a person may have set afterwards is kept: status, verify, scope, links,
+ * rationale, changeReason and the spec's outOfScope.
  * IDs never change: a criterion is matched by its ID, or by its title when the source has no IDs,
  * and one that vanished from the source is kept as `deprecated` so its ID is never reused.
  */
@@ -81,6 +84,7 @@ export function mergeImport(
     intent: kept.intent,
     links: kept.links,
     scope: kept.scope,
+    outOfScope: kept.outOfScope,
     models: kept.models,
     machines: kept.machines,
     criteria: [...criteria, ...retired],

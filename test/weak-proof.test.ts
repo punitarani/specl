@@ -38,6 +38,23 @@ const STRONG = [
   'def test_CART_003_checkout():\n    assert machine.send("CHECKOUT") == "payment"\n',
 ].join('\n');
 
+/** A JUnit 5 class whose first test names CART-001 in an annotation. */
+const javaTest = (body: string) =>
+  [
+    'class CartTest {',
+    '  @Test',
+    '  @DisplayName("CART-001: adds an item")',
+    '  void addsAnItem() {',
+    `    ${body}`,
+    '  }',
+    '',
+    '  @Test',
+    '  void other() {',
+    '    assertEquals(1, 1);',
+    '  }',
+    '}',
+  ].join('\n');
+
 describe('weak proof', () => {
   it('PROOF-003: tests that prove what their criteria say give no warning', async () => {
     const { found } = await weakProof({ 'tests/test_cart.py': STRONG });
@@ -68,6 +85,63 @@ describe('weak proof', () => {
       { weakProof: 'error' },
     );
     expect(evidence.exitCode).toBe(1);
+  });
+
+  it('PROOF-003: an ID in an annotation names the test declared below it', async () => {
+    const config = { tests: ['src/test/**/*.java'] };
+    const strong = await weakProof(
+      { 'src/test/java/CartTest.java': javaTest('assertEquals(2, add(1));') },
+      config,
+    );
+    expect(strong.found).toEqual([]);
+
+    const weak = await weakProof({ 'src/test/java/CartTest.java': javaTest('add(1);') }, config);
+    expect(weak.found).toMatchObject([{ criterion: 'CART-001', line: 3 }]);
+  });
+
+  it('PROOF-003: an ID in a comment above a test or in its docstring names that test', async () => {
+    const { found } = await weakProof({
+      'tests/test_cart.py': [
+        '# CART-001',
+        'def test_adds():',
+        '    assert add(1) == 2',
+        '',
+        '@given(st.integers())',
+        'def test_never_negative(n):',
+        '    """CART-002: totals never go negative"""',
+        '    assert total(n) >= 0',
+        '',
+        'def test_checkout():',
+        '    """CART-003"""',
+        '    assert machine.send("CHECKOUT") == "payment"',
+      ].join('\n'),
+    });
+    expect(found).toEqual([]);
+  });
+
+  it('PROOF-003: proptest, Gomega and a Playwright describe give no false warning', async () => {
+    const { found } = await weakProof(
+      {
+        'tests/cart.rs': [
+          'proptest! {',
+          '    #[test]',
+          '    fn cart_002_never_negative(x in 0..100i64) {',
+          '        prop_assert!(total(x) >= 0);',
+          '    }',
+          '}',
+        ].join('\n'),
+        'cart/cart_test.go': 'It("CART-001 adds", func() {\n  Expect(Add(1)).To(Equal(2))\n})\n',
+        'e2e/checkout.spec.ts': [
+          "test.describe('CART-003: checkout', () => {",
+          "  test('pays', async () => {",
+          '    await expect(machine.send("CHECKOUT")).resolves.toBe("payment");',
+          '  });',
+          '});',
+        ].join('\n'),
+      },
+      { tests: ['tests/**/*.rs', '**/*_test.go', 'e2e/**/*.spec.ts'] },
+    );
+    expect(found).toEqual([]);
   });
 
   it('PROOF-003: a file in a language with no markers is never reported', async () => {
