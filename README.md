@@ -12,7 +12,7 @@ read in a pull request and a verdict the agent cannot edit.
 
 ```ts
 // specs/checkout.specl.ts
-import { defineMachine, defineSpec } from 'specl';
+import { defineMachine, defineSpec } from '@punitarani/specl';
 
 const checkout = defineMachine({
   initial: 'cart',
@@ -72,9 +72,12 @@ Gate failed. Evidence: .specl/evidence.json. Report: .specl/report.md.
 ## Quick start
 
 ```sh
-npm install --save-dev specl
+npm install --save-dev @punitarani/specl
 npx specl init --ci
 ```
+
+The package is published as `@punitarani/specl` (npm does not allow the bare name). The command it
+installs is `specl`, and spec files may import from either `'@punitarani/specl'` or `'specl'`.
 
 `init` writes a config, a starter spec, an `AGENTS.md` block, the agent skills and a GitHub Actions
 workflow. It never overwrites a file that exists. Then:
@@ -165,7 +168,7 @@ The repository it checks can be in any language.
 
 |              | TypeScript or JavaScript                              | Python, Go and others                                                                          |
 | ------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Run specl    | `npx specl`, or a dev dependency                      | `npx specl`. Node is needed for the tool only.                                                 |
+| Run specl    | a dev dependency, then `npx specl`                    | `npx @punitarani/specl`. Node is needed for the tool only.                                     |
 | Write specs  | `*.specl.ts`, with state and event names type-checked | `*.specl.yaml` or `.json`, checked when compiling, with editor completion from the JSON Schema |
 | Data models  | Import the real Zod, Valibot or ArkType schema        | Inline JSON Schema, such as the output of Pydantic's `model_json_schema()`                     |
 | Link tests   | `it('CART-001: ...')`                                 | `def test_CART_001_...():`, `func TestCART_001_...`, or the ID anywhere in the test name       |
@@ -279,14 +282,17 @@ pnpm check     # format, lint, types, schemas, tests, build, knip, publint, and 
 ```
 
 To release: set the version in `package.json` and `.claude-plugin/plugin.json`, add the entry to
-`CHANGELOG.md`, and merge to `main`. The [release workflow](.github/workflows/release.yml) sees a
-version npm does not have, runs `pnpm check`, publishes with provenance, and creates the `v<version>`
-tag and GitHub release from the changelog entry. A version such as `0.2.0-beta.1` goes to the
-`next` dist-tag. Merges that keep the version publish nothing.
+`CHANGELOG.md`, and merge to `main`. Merging publishes nothing. Then publish a GitHub release with
+the tag `v<version>` (for example `v0.2.0`) targeting `main`; the
+[release workflow](.github/workflows/release.yml) checks that the tag matches `package.json` and is on
+`main`, runs `pnpm check`, and publishes to npm with provenance. A version such as `0.2.0-beta.1`
+goes to the `next` dist-tag, and its GitHub release must be marked as a pre-release. If a release
+run fails, run the workflow by hand from `main` (Actions, Release, Run workflow); it publishes the
+`package.json` version if npm does not have it yet.
 
-The workflow authenticates with npm trusted publishing (package settings on npmjs.com, publisher
-GitHub Actions, repository `punitarani/specl`, workflow `release.yml`, with `npm publish` allowed).
-An `NPM_TOKEN` repository secret is used only until that is set up.
+The workflow authenticates with npm trusted publishing only (package settings on npmjs.com,
+publisher GitHub Actions, repository `punitarani/specl`, workflow `release.yml`, with `npm publish`
+allowed). No npm token is stored in the repository.
 
 specl is specified with specl. Its criteria are in [specs/generated/INDEX.md](specs/generated/INDEX.md),
 and `pnpm check` ends by running the strict gate on them. See [AGENTS.md](AGENTS.md) before

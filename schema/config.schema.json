@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://unpkg.com/specl/schema/config.schema.json",
+  "$id": "https://unpkg.com/@punitarani/specl/schema/config.schema.json",
   "title": "specl config",
   "description": "The contents of specl.config.json.",
   "type": "object",

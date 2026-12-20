@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://unpkg.com/specl/schema/spec.source.schema.json
+# yaml-language-server: $schema=https://unpkg.com/@punitarani/specl/schema/spec.source.schema.json
 # A starter spec. Replace it with a real capability of your product, or delete it.
 # Both criteria are drafts, so the gate passes until you make them active.
 id: example

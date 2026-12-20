@@ -1,16 +1,24 @@
 name: Release
 
-# Publishes to npm when main carries a version that npm does not have yet.
-# To release: bump the version in package.json and .claude-plugin/plugin.json, add the
-# CHANGELOG.md entry, and merge. Pushes that keep the version do nothing.
+# Publishes to npm when a GitHub release is published. Merging to main publishes nothing.
 #
-# Auth: npm trusted publishing (OIDC), set up on npmjs.com for this file, release.yml.
-# Until that exists, an NPM_TOKEN repository secret is used instead (needed for the very
-# first publish, because npm only offers trusted publishing for packages that exist).
+# To release:
+#   1. Set the version in package.json and .claude-plugin/plugin.json, add the CHANGELOG.md
+#      entry, and merge to main.
+#   2. Publish a GitHub release whose tag is v<version> (for example v0.2.0), targeting main.
+#      Mark it as a pre-release when the version has a pre-release part, such as 0.2.0-beta.1;
+#      that version goes to the npm "next" dist-tag instead of "latest".
+#
+# Manual fallback: run this workflow by hand ("Run workflow"), from main or from a v<version>
+# tag. It publishes the version in package.json if npm does not have it yet.
+#
+# Auth: npm trusted publishing (OIDC) only, set up on npmjs.com for this file, release.yml,
+# with "npm publish" allowed. No token is stored. npm offers trusted publishing only for a
+# package that exists, so the very first version was published by hand.
 
 on:
-  push:
-    branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
 
 concurrency:
@@ -21,20 +29,20 @@ permissions:
   contents: read
 
 jobs:
-  release:
-    # A manual run from another branch must never publish unmerged code.
-    if: github.ref == 'refs/heads/main'
+  publish:
+    # Only a release tag or main can publish; a manual run from any other branch is skipped.
+    if: github.event_name == 'release' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
-      contents: write # create the tag and the GitHub release
+      contents: read
       id-token: write # npm trusted publishing and provenance
     steps:
       - uses: actions/checkout@v4
         with:
-          # The gate's drift check compares against history.
+          # The gate's drift check compares against history, and the main check below needs it.
           fetch-depth: 0
 
-      - name: Read the version
+      - name: Check the version and the tag
         id: version
         run: |
           name=$(node -p "require('./package.json').name")
@@ -44,34 +52,53 @@ jobs:
             echo "::error::package.json is $version but .claude-plugin/plugin.json is $plugin"
             exit 1
           fi
-          published=$(npm view "$name@$version" version 2>/dev/null || true)
-          if [ "$published" = "$version" ]; then on_npm=true; else on_npm=false; fi
-          if gh release view "v$version" >/dev/null 2>&1; then released=true; else released=false; fi
+
+          # A release tag, or a manual run from a tag, must name the version in package.json.
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version (expected v$version)"
+            exit 1
+          fi
+
+          # Only code that is on main is published.
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME ($GITHUB_SHA) is not on main. Merge first, then release from main."
+            exit 1
+          fi
+
           # A version with a pre-release part, such as 0.2.0-beta.1, goes to the next tag.
           case "$version" in *-*) tag=next; prerelease=true ;; *) tag=latest; prerelease=false ;; esac
+          if [ "$EVENT" = release ] && [ "$RELEASE_PRERELEASE" != "$prerelease" ]; then
+            echo "::error::Version $version has pre-release=$prerelease but the GitHub release has pre-release=$RELEASE_PRERELEASE"
+            exit 1
+          fi
+
+          published=$(npm view "$name@$version" version 2>/dev/null || true)
+          if [ "$published" = "$version" ]; then
+            on_npm=true
+            echo "::notice::$name@$version is already on npm; nothing to publish."
+          else
+            on_npm=false
+          fi
           {
             echo "name=$name"
             echo "version=$version"
             echo "on_npm=$on_npm"
-            echo "released=$released"
             echo "tag=$tag"
-            echo "prerelease=$prerelease"
           } >> "$GITHUB_OUTPUT"
-          echo "$name@$version: on npm=$on_npm, GitHub release=$released"
+          echo "$name@$version: on npm=$on_npm, dist-tag=$tag"
         env:
-          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
 
-      - name: Check that npm can authenticate
+      - name: Check that the package exists on npm
         if: steps.version.outputs.on_npm == 'false'
-        # Trusted publishing exists only for a package that is already on npm, so the first
-        # publish needs NPM_TOKEN. Fail here rather than after the full check.
+        # Trusted publishing can only be set up for a package that is already on npm.
+        # Fail here rather than after the full check.
         run: |
-          if [ -z "$NPM_TOKEN" ] && ! npm view "${{ steps.version.outputs.name }}" name >/dev/null 2>&1; then
-            echo "::error::${{ steps.version.outputs.name }} is not on npm yet, so the first publish needs the NPM_TOKEN repository secret."
+          if ! npm view "${{ steps.version.outputs.name }}" name >/dev/null 2>&1; then
+            echo "::error::${{ steps.version.outputs.name }} is not on npm yet. Publish the first version by hand, then set up trusted publishing for release.yml."
             exit 1
           fi
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - uses: pnpm/action-setup@v4
         if: steps.version.outputs.on_npm == 'false'
@@ -97,26 +124,5 @@ jobs:
       - name: Publish to npm
         if: steps.version.outputs.on_npm == 'false'
         # prepublishOnly would run pnpm check a second time, so scripts are skipped here.
-        run: npm publish --access public --provenance --tag "${{ steps.version.outputs.tag }}" --ignore-scripts
-        env:
-          # npm tries OIDC first. Delete the NPM_TOKEN secret once trusted publishing works.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: Create the GitHub release
-        if: steps.version.outputs.released == 'false'
-        run: |
-          version='${{ steps.version.outputs.version }}'
-          # The CHANGELOG.md section for this version, without its heading.
-          awk -v v="$version" '
-            $0 == "## " v { found = 1; next }
-            found && /^## / { exit }
-            found { print }
-          ' CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then
-            echo "Published to npm: https://www.npmjs.com/package/${{ steps.version.outputs.name }}/v/$version" > notes.md
-          fi
-          flags=()
-          if [ '${{ steps.version.outputs.prerelease }}' = true ]; then flags+=(--prerelease); fi
-          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --notes-file notes.md "${flags[@]}"
-        env:
-          GH_TOKEN: ${{ github.token }}
+        # Authenticates through OIDC (trusted publishing); provenance is added automatically.
+        run: npm publish --access public --tag "${{ steps.version.outputs.tag }}" --ignore-scripts

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://unpkg.com/specl/schema/evidence.schema.json",
+  "$id": "https://unpkg.com/@punitarani/specl/schema/evidence.schema.json",
   "title": "specl evidence",
   "description": "The verdict `specl gate` writes to .specl/evidence.json.",
   "type": "object",
