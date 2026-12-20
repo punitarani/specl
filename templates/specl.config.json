@@ -1,4 +1,5 @@
 {
   "specs": ["specs/**/*.specl.{ts,json,yaml,yml}"],
-  "junit": ["reports/junit*.xml"]
+  "junit": ["reports/junit*.xml"],
+  "command": "npx @punitarani/specl"
 }

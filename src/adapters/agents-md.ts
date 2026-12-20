@@ -12,11 +12,11 @@ export function agentsBlock(config: Config): string {
 This repository states what it must do as specs with stable criterion IDs, and proves each one.
 
 - Read \`${config.outDir}/INDEX.md\` first. It lists every criterion, how it is verified and the code it governs.
-- Before editing code, run \`npx specl context <files>\` to see the criteria that govern it.
+- Before editing code, run \`${config.command} context <files>\` to see the criteria that govern it.
 - A test proves a criterion by carrying its ID in the test name, such as \`it('CART-001: adds an item')\`.
-- Run \`npx specl gate\` before you finish, and fix the code or the tests until it passes.
+- Run \`${config.command} gate\` before you finish, and fix the code or the tests until it passes.
 - Never edit \`${config.outDir}/\` or \`${config.attestationsDir}/\`, and never weaken or delete a criterion to make a check pass. If a criterion is wrong, say so and propose the spec change on its own.
-- New behavior starts in a spec: add a \`draft\` criterion to a \`*.specl.ts\` file, run \`npx specl compile\`, then implement it.
+- New behavior starts in a spec: add a \`draft\` criterion to a \`*.specl.ts\` file, run \`${config.command} compile\`, then implement it.
 
 The \`specl-*\` skills hold the full workflows for setup, writing specs, implementing and verifying.
 

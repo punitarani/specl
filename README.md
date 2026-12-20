@@ -251,20 +251,21 @@ Three rules keep the verdict honest, and the skills repeat them:
 
 `specl.config.ts` (or `.json`). Every field is optional:
 
-| Field             | Default                                          | Meaning                                                                                              |
-| ----------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `specs`           | `specs/**/*.specl.{ts,mts,js,mjs,json,yaml,yml}` | Spec sources.                                                                                        |
-| `tests`           | common test file patterns                        | Files scanned for criterion IDs.                                                                     |
-| `ignore`          | dependencies, virtual environments, build output | Files specl never reads.                                                                             |
-| `junit`           | `[]`                                             | JUnit XML reports the gate reads results from.                                                       |
-| `docs`            | `docs/**/*.md`                                   | Markdown whose front matter `id` a spec can link to.                                                 |
-| `outDir`          | `specs/generated`                                | Compiled output. Commit it, and exclude it from your formatter.                                      |
-| `evidenceDir`     | `.specl`                                         | Evidence for the current commit. Do not commit it.                                                   |
-| `attestationsDir` | `specs/attestations`                             | Manual attestations. Commit them.                                                                    |
-| `allowImports`    | `zod`, `valibot`, `arktype`, `typebox`, `xstate` | Packages a spec file may import.                                                                     |
-| `checkFreshness`  | `true`                                           | Report a result as stale when the code or its tests changed after it.                                |
-| `guardSpecs`      | `false`                                          | Make the Claude Code hook refuse edits to spec sources too.                                          |
-| `drift`           | `amended` `error`, every other rule `warn`       | `base`, and `scope`, `criterion`, `specWithCode`, `amended`, `retitled` as `off`, `warn` or `error`. |
+| Field             | Default                                          | Meaning                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `specs`           | `specs/**/*.specl.{ts,mts,js,mjs,json,yaml,yml}` | Spec sources.                                                                                                                                                                 |
+| `tests`           | common test file patterns                        | Files scanned for criterion IDs.                                                                                                                                              |
+| `ignore`          | dependencies, virtual environments, build output | Files specl never reads.                                                                                                                                                      |
+| `junit`           | `[]`                                             | JUnit XML reports the gate reads results from.                                                                                                                                |
+| `docs`            | `docs/**/*.md`                                   | Markdown whose front matter `id` a spec can link to.                                                                                                                          |
+| `outDir`          | `specs/generated`                                | Compiled output. Commit it, and exclude it from your formatter.                                                                                                               |
+| `evidenceDir`     | `.specl`                                         | Evidence for the current commit. Do not commit it.                                                                                                                            |
+| `attestationsDir` | `specs/attestations`                             | Manual attestations. Commit them.                                                                                                                                             |
+| `allowImports`    | `zod`, `valibot`, `arktype`, `typebox`, `xstate` | Packages a spec file may import.                                                                                                                                              |
+| `checkFreshness`  | `true`                                           | Report a result as stale when the code or its tests changed after it.                                                                                                         |
+| `guardSpecs`      | `false`                                          | Make the Claude Code hook refuse edits to spec sources too.                                                                                                                   |
+| `command`         | `npx specl`                                      | How this repository runs specl, such as `pnpm exec specl`, `bunx specl` or a task-runner target. Used in AGENTS.md, the skills, the hook, the CI workflow and printed advice. |
+| `drift`           | `amended` `error`, every other rule `warn`       | `base`, and `scope`, `criterion`, `specWithCode`, `amended`, `retitled` as `off`, `warn` or `error`.                                                                          |
 
 ## What specl does not do
 

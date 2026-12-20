@@ -27,7 +27,7 @@ export const compileCommand: Command = {
     const lines = files.map(({ file, state }) => `${check ? state : verb[state]} ${file}`);
     const verdict = check
       ? failed
-        ? 'Generated files are out of date. Run: specl compile'
+        ? `Generated files are out of date. Run: ${project.config.command} compile`
         : `Generated files are up to date (${counts}).`
       : `Compiled ${counts} into ${project.config.outDir}. ${plural(files.length, 'file', 'files')} changed.`;
     report({ ok: !failed, problems, files }, [...listed, ...lines, verdict].join('\n'));

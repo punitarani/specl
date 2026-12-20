@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { agentsBlock, upsertBlock } from '../../adapters/agents-md.ts';
+import { withCommand } from '../../adapters/command.ts';
 import { installClaudeHook } from '../../adapters/claude-hook.ts';
 import { DEFAULT_SKILL_DIRS, installSkills } from '../../adapters/skills.ts';
 import { compileContract } from '../../compile/contract.ts';
@@ -13,12 +14,20 @@ import type { Command } from '../command.ts';
 const template = (name: string): Promise<string> =>
   readFile(path.join(packageRoot(), 'templates', name), 'utf8');
 
-/** Writes a file from a template unless it already exists. Returns what happened, for the log. */
-async function createFile(root: string, file: string, templateName: string): Promise<string[]> {
+/**
+ * Writes a file from a template unless it already exists, with `command` in place of `npx specl`.
+ * Returns what happened, for the log.
+ */
+async function createFile(
+  root: string,
+  file: string,
+  templateName: string,
+  command = 'npx specl',
+): Promise<string[]> {
   if ((await readTextIfExists(path.join(root, file))) !== undefined) {
     return [];
   }
-  await writeText(path.join(root, file), await template(templateName));
+  await writeText(path.join(root, file), withCommand(await template(templateName), command));
   return [`created ${file}`];
 }
 
@@ -75,22 +84,23 @@ async function ignoreEvidence(project: Project): Promise<string[]> {
 async function compileOnce(root: string, configFile: string | undefined): Promise<string[]> {
   const project = await loadProject(root, configFile);
   const { contract, ok, problems } = await compileContract(project);
+  const run = project.config.command;
   if (problems.some((problem) => problem.code === 'no-specs')) {
-    return ['no specs yet: add one under specs/, then run specl compile'];
+    return [`no specs yet: add one under specs/, then run ${run} compile`];
   }
   if (!ok) {
-    return ['The specs have errors. Run: specl compile'];
+    return [`The specs have errors. Run: ${run} compile`];
   }
   await writeOutputs(project, buildOutputs(contract, project.config.outDir));
   const count = contract.specs.length;
   return [`compiled ${count} ${count === 1 ? 'spec' : 'specs'} into ${project.config.outDir}`];
 }
 
-const NEXT_STEPS = `
+const nextSteps = (run: string): string => `
 Next:
-  1. Describe a capability in specs/*.specl.ts (or .yaml), then run: specl compile
+  1. Describe a capability in specs/*.specl.ts (or .yaml), then run: ${run} compile
   2. Name each test after the criterion it proves, such as it('EX-001: ...')
-  3. Run: specl gate`;
+  3. Run: ${run} gate`;
 
 export const initCommand: Command = {
   name: 'init',
@@ -102,25 +112,28 @@ export const initCommand: Command = {
     'skip-skills': { type: 'boolean' },
     'skip-example': { type: 'boolean' },
   },
-  async run({ project, flags, report }) {
-    const { root } = project;
+  async run({ project: before, flags, report }) {
+    const starter = await writeStarterFiles(before, flags['skip-example'] === true);
+    const project = await loadProject(before.root, before.configFile);
+    const { root, config } = project;
     const log = [
-      ...(await writeStarterFiles(project, flags['skip-example'] === true)),
+      ...starter,
       ...(await writeAgentInstructions(project)),
       ...(await ignoreEvidence(project)),
     ];
     if (flags['skip-skills'] !== true) {
-      const installed = await installSkills(root, DEFAULT_SKILL_DIRS);
+      const installed = await installSkills(root, DEFAULT_SKILL_DIRS, config.command);
       log.push(...installed.map((skill) => `installed ${skill}`));
     }
     if (flags.ci === true) {
-      log.push(...(await createFile(root, '.github/workflows/specl.yml', 'github-workflow.yml')));
+      const workflow = '.github/workflows/specl.yml';
+      log.push(...(await createFile(root, workflow, 'github-workflow.yml', config.command)));
     }
-    if (flags.guard === true && (await installClaudeHook(root))) {
+    if (flags.guard === true && (await installClaudeHook(root, config.command))) {
       log.push('updated .claude/settings.json');
     }
     log.push(...(await compileOnce(root, project.configFile)));
-    report({ changes: log }, `${log.join('\n')}\n${NEXT_STEPS}`);
+    report({ changes: log }, `${log.join('\n')}\n${nextSteps(config.command)}`);
     return 0;
   },
 };

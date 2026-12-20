@@ -184,7 +184,7 @@
         {
           "id": "AGENT-013",
           "title": "The configured command is the one specl prints and installs",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/adapters/**",

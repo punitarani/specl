@@ -20,6 +20,12 @@
   "not governed by any criterion". Generated views of a `shall` that starts in lowercase change
   once: run `specl compile` after upgrading.
 
+- **`command` setting.** Repositories that run specl through `pnpm exec`, `bunx` or a task runner
+  set `command`, and init writes it into AGENTS.md, the installed skills, the Claude Code hook and
+  the CI workflow. Printed advice such as "Run: ... compile" uses it too. Default: `npx specl`; the JSON config
+  init writes for a repository without Node tooling sets `npx @punitarani/specl`, because `npx specl`
+  only works where the package is installed.
+
 - **Contract for the 0.1.0 review fixes.** New optional fields, all valid alongside every 0.1.0
   spec and config: `changeReason` and `rationale` on a criterion, `outOfScope` on a spec,
   `cases` and `tier` on `verify`; config keys `command`, `tiers`, `weakProof`, `drift.amended`

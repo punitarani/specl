@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import { fromXState } from '../src/adapters/xstate.ts';
+import type { Evidence } from '../src/model/evidence.ts';
 import { CART_001, CART_002, cartSpec, createProject, speclWithInput } from './helpers/project.ts';
 
 const REPOSITORY = path.join(import.meta.dirname, '..');
@@ -130,6 +131,54 @@ describe('specl init', () => {
     expect(await project.read('CLAUDE.md')).toBe('@AGENTS.md\n');
     expect((await project.specl('gate')).code).toBe(0);
     expect((await project.specl('compile', '--check')).code).toBe(0);
+  });
+
+  it('AGENT-013: init writes the configured command everywhere it installs one', async () => {
+    const project = await createProject({
+      'specl.config.json': JSON.stringify({ command: 'pnpm exec specl' }),
+    });
+    await project.specl('init', '--ci', '--guard');
+    const written = await Promise.all(
+      [
+        'AGENTS.md',
+        '.claude/settings.json',
+        '.github/workflows/specl.yml',
+        '.claude/skills/specl-verify/SKILL.md',
+        '.agents/skills/specl-implement/SKILL.md',
+      ].map((file) => project.read(file)),
+    );
+
+    for (const text of written) {
+      expect(text).toContain('pnpm exec specl');
+      expect(text).not.toMatch(/npx specl[\s`"]/);
+    }
+    expect(await project.read('.claude/settings.json')).toContain('"pnpm exec specl hook"');
+    expect((await project.specl('init', '--guard')).code).toBe(0);
+    expect((await project.read('.claude/settings.json')).match(/specl hook/g)).toHaveLength(1);
+  });
+
+  it('AGENT-013: advice printed by the gate uses the configured command', async () => {
+    const project = await createProject({
+      'specl.config.json': JSON.stringify({ command: 'bunx specl' }),
+      'specs/cart.specl.yaml': cartSpec([
+        `
+  - id: CART-001
+    title: Checked by a person
+    text: A person checks it.
+    verify: { kind: manual, steps: [look], expected: it works }`,
+      ]),
+    });
+    await project.specl('compile');
+    const evidence = await project.json<Evidence>('gate');
+
+    expect(evidence.results[0]?.reason).toContain('bunx specl attest CART-001');
+  });
+
+  it('AGENT-013: a repository without Node tooling runs the scoped package', async () => {
+    const project = await createProject({});
+    await project.specl('init');
+
+    expect(await project.read('AGENTS.md')).toContain('`npx @punitarani/specl gate`');
   });
 
   it('AGENT-002: a repository without Node tooling gets YAML and JSON instead', async () => {

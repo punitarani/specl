@@ -30,7 +30,7 @@ One-command setup, context lookup, importers and skills for coding agents.
 | AGENT-009 | Every reporting command can answer in JSON | test | active |
 | AGENT-010 | An existing XState machine can be reused | test | active |
 | AGENT-011 | Wrong usage exits with 2 and says what to run | test | active |
-| AGENT-013 | The configured command is the one specl prints and installs | test | draft |
+| AGENT-013 | The configured command is the one specl prints and installs | test | active |
 | AGENT-014 | A brief gives a reviewer everything for one diff | test | draft |
 | AGENT-015 | The readable view shows why, what is left out, and decision status | test | draft |
 | AGENT-012 | A fresh agent can adopt specl from the skills alone | manual check | draft |
