@@ -18,7 +18,7 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | --- | --- | --- | --- |
 | PROOF-001 | Each required case needs its own passing result | test | active |
 | PROOF-002 | A criterion in a slower tier is deferred until that tier runs | test | active |
-| PROOF-003 | Proof that looks weaker than the criterion is reported | test | draft |
+| PROOF-003 | Proof that looks weaker than the criterion is reported | test | active |
 
 ### PROOF-001 · Each required case needs its own passing result
 
@@ -45,7 +45,7 @@ Verified by a test whose name contains `PROOF-002`.
 
 ADR: [ADR-010](../../docs/adr/0010-tiers.md)
 
-### PROOF-003 · Proof that looks weaker than the criterion is reported (draft)
+### PROOF-003 · Proof that looks weaker than the criterion is reported
 
 - **Given** a linked test file in a language specl has markers for
 - **When** a property criterion is linked to no property test, a model criterion to a test that names none of its events, or a criterion to a test with no assertion

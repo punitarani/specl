@@ -39,7 +39,6 @@ export default defineSpec({
     {
       id: 'PROOF-003',
       title: 'Proof that looks weaker than the criterion is reported',
-      status: 'draft',
       given: 'a linked test file in a language specl has markers for',
       when: 'a property criterion is linked to no property test, a model criterion to a test that names none of its events, or a criterion to a test with no assertion',
       then: [

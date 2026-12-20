@@ -128,4 +128,4 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | --- | --- | --- | --- |
 | PROOF-001 | Each required case needs its own passing result | test | active |
 | PROOF-002 | A criterion in a slower tier is deferred until that tier runs | test | active |
-| PROOF-003 | Proof that looks weaker than the criterion is reported | test | draft |
+| PROOF-003 | Proof that looks weaker than the criterion is reported | test | active |

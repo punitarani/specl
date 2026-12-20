@@ -36,6 +36,12 @@
   separate word, for any runner. The result lists each case as passed, failed, skipped or missing.
   See ADR-009.
 
+- **Weak-proof warnings.** A linked test with no assertion that can fail (`assert True` counts as
+  none), a `property` criterion with no property-based test, and a `model` criterion whose tests
+  name none of its events get a `weak-proof` problem. Markers come from a table per language
+  (Python, JavaScript and TypeScript, Go, Rust, Java and Kotlin); any other language gets no claim.
+  Config `weakProof`, default `warn`. See ADR-011.
+
 - **Contract for the 0.1.0 review fixes.** New optional fields, all valid alongside every 0.1.0
   spec and config: `changeReason` and `rationale` on a criterion, `outOfScope` on a spec,
   `cases` and `tier` on `verify`; config keys `command`, `tiers`, `weakProof`, `drift.amended`
