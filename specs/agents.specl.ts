@@ -140,7 +140,6 @@ export default defineSpec({
     {
       id: 'AGENT-014',
       title: 'A brief gives a reviewer everything for one diff',
-      status: 'draft',
       given: 'a branch with changes since its base',
       when: 'specl brief runs',
       then: [

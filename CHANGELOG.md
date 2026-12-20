@@ -42,6 +42,13 @@
   (Python, JavaScript and TypeScript, Go, Rust, Java and Kotlin); any other language gets no claim.
   Config `weakProof`, default `warn`. See ADR-011.
 
+- **`specl brief` and the `specl-review` skill.** `specl brief --base <ref>` prints, for each
+  criterion that governs a changed file, its statement, rationale, verdict, linked tests with file
+  and line, and linked documents with their status, then drift findings and changed code no
+  criterion governs. Markdown is capped by `--max-bytes` and names what it left out; `--json` has
+  everything. The fifth skill, `specl-review`, holds one convention: a finding that cites an
+  unproven criterion blocks, a finding that cites none is a proposal. See ADR-012.
+
 - **Why, what is left out, and decision status.** A criterion's `rationale` and a spec's
   `outOfScope` appear in the generated view. A linked document whose front matter `status` is not
   `accepted` (or `approved`, `final`) shows it beside the link, and an active criterion that rests

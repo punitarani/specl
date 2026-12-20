@@ -114,7 +114,7 @@ flowchart LR
 | Attestations   | Criteria only a person can judge. Recorded by name, committed, and stale when the criterion or its code changes.                                                                 |
 | Drift          | Flags code that changed under a criterion while its tests did not, and an active criterion that changed together with its code.                                                  |
 | Gate           | Recomputes everything from source and writes the evidence record. The command CI runs.                                                                                           |
-| Agent adapters | `AGENTS.md` block, four skills, a context lookup, test scaffolds, importers for OpenSpec and Spec Kit, an optional Claude Code hook.                                             |
+| Agent adapters | `AGENTS.md` block, five skills, a context lookup, a review brief, test scaffolds, importers for OpenSpec and Spec Kit, an optional Claude Code hook.                             |
 
 ## Writing criteria
 
@@ -202,23 +202,24 @@ packages a change touches, and a CI template for anything but npm.
 
 ## Commands
 
-| Command                                                                 | What it does                                                                             |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `specl init [--ci] [--guard]`                                           | Set up specl in a repository. Safe to run again.                                         |
-| `specl compile [--check]`                                               | Validate the specs and write `specs/generated/`. `--check` fails when it is out of date. |
-| `specl gate [--strict] [--run] [--junit <glob>] [--base <ref>]`         | Run every check and write the evidence. Exit 1 unless every criterion holds.             |
-| `specl gate --allow-spec-change`                                        | The same, without the `spec-with-code` rule. It does not waive `amended`.                |
-| `specl gate --strict --tier <name>`                                     | Also gate criteria proven in that tier and every faster one, such as a nightly run.      |
-| `specl status`                                                          | The same verdicts, without failing and without writing evidence.                         |
-| `specl trace`                                                           | Show which test names which criterion.                                                   |
-| `specl run [id]...`                                                     | Run recipes and record the results.                                                      |
-| `specl attest <id> --pass\|--fail --by <name>`                          | Record a manual check. Commit the file it writes.                                        |
-| `specl drift [--base <ref>]`                                            | Show drift findings for the current diff.                                                |
-| `specl context [file]... [--changed]`                                   | List the criteria that govern files.                                                     |
-| `specl scaffold [id]... [--framework vitest\|jest\|playwright\|pytest]` | Print pending tests for criteria no test names yet.                                      |
-| `specl paths <spec> [machine]`                                          | List paths through a state machine, for model-based tests.                               |
-| `specl import <openspec\|speckit>`                                      | Convert existing specs. Re-running keeps every ID.                                       |
-| `specl skills [--dir <dir>]`                                            | Install or update the agent skills.                                                      |
+| Command                                                                 | What it does                                                                              |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `specl init [--ci] [--guard]`                                           | Set up specl in a repository. Safe to run again.                                          |
+| `specl compile [--check]`                                               | Validate the specs and write `specs/generated/`. `--check` fails when it is out of date.  |
+| `specl gate [--strict] [--run] [--junit <glob>] [--base <ref>]`         | Run every check and write the evidence. Exit 1 unless every criterion holds.              |
+| `specl gate --allow-spec-change`                                        | The same, without the `spec-with-code` rule. It does not waive `amended`.                 |
+| `specl gate --strict --tier <name>`                                     | Also gate criteria proven in that tier and every faster one, such as a nightly run.       |
+| `specl status`                                                          | The same verdicts, without failing and without writing evidence.                          |
+| `specl trace`                                                           | Show which test names which criterion.                                                    |
+| `specl run [id]...`                                                     | Run recipes and record the results.                                                       |
+| `specl attest <id> --pass\|--fail --by <name>`                          | Record a manual check. Commit the file it writes.                                         |
+| `specl drift [--base <ref>]`                                            | Show drift findings for the current diff.                                                 |
+| `specl context [file]... [--changed]`                                   | List the criteria that govern files.                                                      |
+| `specl brief [--base <ref>] [--max-bytes <n>]`                          | Everything a reviewer needs for a diff: criteria, why, verdicts, tests, documents, drift. |
+| `specl scaffold [id]... [--framework vitest\|jest\|playwright\|pytest]` | Print pending tests for criteria no test names yet.                                       |
+| `specl paths <spec> [machine]`                                          | List paths through a state machine, for model-based tests.                                |
+| `specl import <openspec\|speckit>`                                      | Convert existing specs. Re-running keeps every ID.                                        |
+| `specl skills [--dir <dir>]`                                            | Install or update the agent skills.                                                       |
 
 Every command takes `--json`, `--cwd <dir>` and `--config <file>`. Exit codes: 0 success, 1 a
 check failed, 2 wrong usage or a broken setup. Run specl from the directory that holds the config
@@ -227,14 +228,15 @@ wrong directory or a wrong glob cannot pass the gate by accident.
 
 ## For agents
 
-`specl init` installs four skills into `.claude/skills` and `.agents/skills`:
+`specl init` installs five skills into `.claude/skills` and `.agents/skills`:
 
-| Skill             | When it is used                                                                   |
-| ----------------- | --------------------------------------------------------------------------------- |
-| `specl-setup`     | Adding specl to a repository, or importing OpenSpec and Spec Kit specs.           |
-| `specl-spec`      | Turning a feature, bug or requirement into criteria before code is written.       |
-| `specl-implement` | Building against a spec: find the criteria, write the tests first, pass the gate. |
-| `specl-verify`    | Proving the work before hand-off, and answering drift findings.                   |
+| Skill             | When it is used                                                                                           |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `specl-setup`     | Adding specl to a repository, or importing OpenSpec and Spec Kit specs.                                   |
+| `specl-spec`      | Turning a feature, bug or requirement into criteria before code is written.                               |
+| `specl-implement` | Building against a spec: find the criteria, write the tests first, pass the gate.                         |
+| `specl-verify`    | Proving the work before hand-off, and answering drift findings.                                           |
+| `specl-review`    | Reviewing a change: a finding that cites an unproven criterion blocks, one that cites none is a proposal. |
 
 The package is also a Claude Code plugin (`.claude-plugin/plugin.json`), so the skills can be
 installed once for every repository.

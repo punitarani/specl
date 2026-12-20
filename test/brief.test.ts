@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CART_001, cartSpec, createProject } from './helpers/project.ts';
+import type { Brief } from '../src/brief.ts';
+import { CART_001, CART_002, cartSpec, createProject, junitReport } from './helpers/project.ts';
 
 const WHY = CART_001.replace(
   'verify: test',
@@ -48,5 +49,61 @@ describe('the readable view', () => {
     const accepted = await compiled('accepted');
     expect(accepted.problems).toEqual([]);
     expect(accepted.view).toContain('ADR: [ADR-009](../../docs/adr/0009-cart.md)\n');
+  });
+});
+
+async function briefProject() {
+  const project = await createProject({
+    'specl.config.json': JSON.stringify({ junit: ['reports/*.xml'] }),
+    'specs/cart.specl.yaml': cartSpec([WHY, CART_002]),
+    'docs/adr/0009-cart.md': ADR('proposed'),
+    'src/cart/add.ts': 'export const add = (n: number) => n + 1;\n',
+    'test/cart.test.ts': [
+      "it('CART-001: adds an item', () => expect(add(1)).toBe(2));",
+      "it('CART-002: totals never go negative', () => expect(total()).toBe(0));",
+    ].join('\n'),
+    'reports/junit.xml': junitReport({ 'CART-001: adds an item': 'passed' }),
+  });
+  await project.specl('compile');
+  await project.commitAll();
+  await project.write({
+    'src/cart/add.ts': 'export const add = (n: number) => n + 2;\n',
+    'scripts/ship.sh': 'echo ship\n',
+    'README.md': '# shop\n',
+    'reports/junit.xml': junitReport({ 'CART-001: adds an item': 'passed' }),
+  });
+  return project;
+}
+
+describe('the review brief', () => {
+  it('AGENT-014: the brief holds what a reviewer needs for the diff', async () => {
+    const project = await briefProject();
+    const brief = await project.json<Brief>('brief');
+    const cart = brief.criteria.find((criterion) => criterion.id === 'CART-001');
+
+    expect(brief.criteria.map((criterion) => criterion.id)).toEqual(['CART-001', 'CART-002']);
+    expect(cart).toMatchObject({
+      rationale: 'Shoppers abandon a cart that hides what they added.',
+      verdict: { status: 'passed' },
+      tests: [{ file: 'test/cart.test.ts', line: 1 }],
+      docs: [{ id: 'ADR-009', status: 'proposed', file: 'docs/adr/0009-cart.md' }],
+      changedFiles: ['src/cart/add.ts'],
+    });
+    expect(brief.criteria[1]?.verdict?.status).toBe('linked');
+    expect(brief.drift.map((finding) => finding.rule)).toContain('scope');
+    expect(brief.ungoverned).toEqual(['scripts/ship.sh']);
+
+    const text = await project.specl('brief');
+    expect(text.stdout).toContain('- Why: Shoppers abandon a cart that hides what they added.');
+    expect(text.stdout).toContain('- Documents: ADR-009 (proposed) docs/adr/0009-cart.md');
+    expect(text.stdout).toContain('- Tests: test/cart.test.ts:1');
+  });
+
+  it('AGENT-014: the Markdown stays under its size limit and names what it left out', async () => {
+    const project = await briefProject();
+    const text = await project.specl('brief', '--max-bytes', '1000');
+
+    expect(Buffer.byteLength(text.stdout)).toBeLessThanOrEqual(1000);
+    expect(text.stdout).toContain('Left out to stay under 1000 bytes: CART-002');
   });
 });

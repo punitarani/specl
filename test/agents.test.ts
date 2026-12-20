@@ -220,6 +220,7 @@ describe('specl init', () => {
     const skills = await readdir(path.join(REPOSITORY, 'skills'));
     expect(skills.toSorted()).toEqual([
       'specl-implement',
+      'specl-review',
       'specl-setup',
       'specl-spec',
       'specl-verify',

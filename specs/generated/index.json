@@ -199,7 +199,7 @@
         {
           "id": "AGENT-014",
           "title": "A brief gives a reviewer everything for one diff",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/adapters/**",
