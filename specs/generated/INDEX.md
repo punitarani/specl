@@ -114,7 +114,7 @@ Decides, from sources only, whether every active criterion is proven on this com
 | GATE-021 | A recipe step is stopped at its timeout | test | active |
 | GATE-022 | Recipe expectations are checked against the whole output | test | active |
 | GATE-023 | A test name may go on after the ID | test | active |
-| GATE-024 | An ID in lowercase links when it names a known criterion | test | draft |
+| GATE-024 | An ID in lowercase links when it names a known criterion | test | active |
 | GATE-017 | The built command line starts | recipe | active |
 
 ## Strength of proof

@@ -1,7 +1,13 @@
 import type { Contract } from '../compile/types.ts';
 import { findFiles, readFiles } from '../fs.ts';
 import type { Link } from '../model/evidence.ts';
-import { criterionPrefix, findIdTokens, idCandidates, resolveId } from '../model/ids.ts';
+import {
+  criterionPrefix,
+  findIdTokens,
+  findKnownIds,
+  idCandidates,
+  resolveId,
+} from '../model/ids.ts';
 import { error, type Problem } from '../model/problem.ts';
 import type { Project } from '../project.ts';
 
@@ -32,15 +38,12 @@ function traceFiles(files: readonly SourceFile[], contract: Contract): Trace {
   const links = new Map<string, Link[]>();
   const problems: Problem[] = [];
   const readLine = (file: string, content: string, line: number): void => {
-    const named = new Set<string>();
+    const named = new Set(findKnownIds(content, known));
     for (const token of new Set(findIdTokens(content))) {
-      const id = resolveId(token, known);
       const stray = idCandidates(token).find((candidate) =>
         prefixes.has(criterionPrefix(candidate)),
       );
-      if (id) {
-        named.add(id);
-      } else if (stray) {
+      if (!resolveId(token, known) && stray) {
         problems.push(
           error('unknown-criterion', `${stray} is not a criterion in any spec.`, { file, line }),
         );

@@ -268,7 +268,7 @@ describe('command line', () => {
     expect(vitest.stdout).toContain('it.todo("CART-002: Totals never go negative");');
     expect(vitest.stdout).toContain('// The system shall never show a total below zero.');
     expect(vitest.stdout).not.toContain('CART-001');
-    expect(pytest.stdout).toContain('def test_CART_001():');
+    expect(pytest.stdout).toContain('def test_cart_001():');
 
     await project.specl('scaffold', '--out', 'test/todo.test.ts');
     const gate = await project.json<{ results: { status: string }[] }>('gate');

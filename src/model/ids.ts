@@ -40,3 +40,33 @@ export function idCandidates(token: string): string[] {
 export function resolveId(token: string, known: ReadonlySet<string>): string | undefined {
   return idCandidates(token).find((candidate) => known.has(candidate));
 }
+
+/** An ID-shaped token in any case, such as `test_cart_001` in a Python test name. */
+const ANY_CASE_TOKEN =
+  /(?<![A-Za-z0-9])[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*[-_]\d+(?![A-Za-z0-9])/g;
+
+/** The longest run of a token's parts that is a known ID, so `test_cart_001` names `CART-001`. */
+function longestKnown(parts: readonly string[], known: ReadonlySet<string>): string | undefined {
+  for (let length = parts.length; length >= 2; length -= 1) {
+    for (let start = 0; start + length <= parts.length; start += 1) {
+      const candidate = parts.slice(start, start + length).join('-');
+      if (known.has(candidate)) {
+        return candidate;
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The known criteria that `text` names, in any case. Linters such as pep8-naming require lowercase
+ * test names, so `test_cart_001_adds` names `CART-001`. Only known IDs count, so ordinary
+ * identifiers such as `utf_8` never match and are never reported.
+ */
+export function findKnownIds(text: string, known: ReadonlySet<string>): string[] {
+  const uppercase = findIdTokens(text).flatMap((token) => resolveId(token, known) ?? []);
+  const anyCase = Array.from(text.matchAll(ANY_CASE_TOKEN), (match) =>
+    longestKnown(match[0].toUpperCase().split(/[-_]/), known),
+  ).filter((id) => id !== undefined);
+  return Array.from(new Set([...uppercase, ...anyCase]));
+}
