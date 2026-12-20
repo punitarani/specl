@@ -202,24 +202,24 @@ packages a change touches, and a CI template for anything but npm.
 
 ## Commands
 
-| Command                                                                 | What it does                                                                             |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `specl init [--ci] [--guard]`                                           | Set up specl in a repository. Safe to run again.                                         |
-| `specl compile [--check]`                                               | Validate the specs and write `specs/generated/`. `--check` fails when it is out of date. |
-| `specl gate [--strict] [--run] [--junit <glob>] [--base <ref>]`         | Run every check and write the evidence. Exit 1 unless every criterion holds.             |
-| `specl gate --allow-spec-change`                                        | The same, without the `spec-with-code` rule. It does not waive `amended`.                |
-| `specl gate --strict --tier <name>`                                     | Also gate criteria proven in that tier and every faster one, such as a nightly run.      |
-| `specl status`                                                          | The same verdicts, without failing and without writing evidence.                         |
-| `specl trace`                                                           | Show which test names which criterion.                                                   |
-| `specl run [id]...`                                                     | Run recipes and record the results.                                                      |
-| `specl attest <id> --pass\|--fail --by <name>`                          | Record a manual check. Commit the file it writes.                                        |
-| `specl drift [--base <ref>]`                                            | Show drift findings for the current diff.                                                |
-| `specl context [file]... [--changed]`                                   | List the criteria that govern files.                                                     |
+| Command                                                                 | What it does                                                                              |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `specl init [--ci] [--guard]`                                           | Set up specl in a repository. Safe to run again.                                          |
+| `specl compile [--check]`                                               | Validate the specs and write `specs/generated/`. `--check` fails when it is out of date.  |
+| `specl gate [--strict] [--run] [--junit <glob>] [--base <ref>]`         | Run every check and write the evidence. Exit 1 unless every criterion holds.              |
+| `specl gate --allow-spec-change`                                        | The same, without the `spec-with-code` rule. It does not waive `amended`.                 |
+| `specl gate --strict --tier <name>`                                     | Also gate criteria proven in that tier and every faster one, such as a nightly run.       |
+| `specl status`                                                          | The same verdicts, without failing and without writing evidence.                          |
+| `specl trace`                                                           | Show which test names which criterion.                                                    |
+| `specl run [id]...`                                                     | Run recipes and record the results.                                                       |
+| `specl attest <id> --pass\|--fail --by <name>`                          | Record a manual check. Commit the file it writes.                                         |
+| `specl drift [--base <ref>]`                                            | Show drift findings for the current diff.                                                 |
+| `specl context [file]... [--changed]`                                   | List the criteria that govern files.                                                      |
 | `specl brief [--base <ref>] [--max-bytes <n>]`                          | Everything a reviewer needs for a diff: criteria, why, verdicts, tests, documents, drift. |
-| `specl scaffold [id]... [--framework vitest\|jest\|playwright\|pytest]` | Print pending tests for criteria no test names yet.                                      |
-| `specl paths <spec> [machine]`                                          | List paths through a state machine, for model-based tests.                               |
-| `specl import <openspec\|speckit>`                                      | Convert existing specs. Re-running keeps every ID.                                       |
-| `specl skills [--dir <dir>]`                                            | Install or update the agent skills.                                                      |
+| `specl scaffold [id]... [--framework vitest\|jest\|playwright\|pytest]` | Print pending tests for criteria no test names yet.                                       |
+| `specl paths <spec> [machine]`                                          | List paths through a state machine, for model-based tests.                                |
+| `specl import <openspec\|speckit>`                                      | Convert existing specs. Re-running keeps every ID.                                        |
+| `specl skills [--dir <dir>]`                                            | Install or update the agent skills.                                                       |
 
 Every command takes `--json`, `--cwd <dir>` and `--config <file>`. Exit codes: 0 success, 1 a
 check failed, 2 wrong usage or a broken setup. Run specl from the directory that holds the config
