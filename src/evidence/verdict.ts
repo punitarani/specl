@@ -26,6 +26,10 @@ export interface VerdictInputs {
   changes?: ReadonlyMap<string, Change>;
   /** How this repository runs specl, for the commands a reason suggests. Defaults to `specl`. */
   command?: string;
+  /** The slower tiers from the config, fastest first. */
+  tiers?: readonly string[];
+  /** The tier being gated. Criteria in a slower tier are deferred. Left out: no tier is gated. */
+  gatedTier?: string;
 }
 
 interface Verdict {
@@ -191,9 +195,35 @@ function judgeManual(entry: CriterionEntry, inputs: VerdictInputs): Verdict {
     : { status: 'failed', reason: `Marked failed by ${attestation.by}.` };
 }
 
+/** The tier that proves a criterion, when it has one. */
+function tierOf(entry: CriterionEntry): string | undefined {
+  const { verify } = entry.criterion;
+  return 'tier' in verify ? verify.tier : undefined;
+}
+
+/** Whether a criterion is proven in a slower tier than the one being gated. */
+export function isDeferred(
+  entry: CriterionEntry,
+  inputs: Pick<VerdictInputs, 'tiers' | 'gatedTier'>,
+): boolean {
+  const tier = tierOf(entry);
+  if (tier === undefined) {
+    return false;
+  }
+  const order = inputs.tiers ?? [];
+  return inputs.gatedTier === undefined || order.indexOf(tier) > order.indexOf(inputs.gatedTier);
+}
+
 function judge(entry: CriterionEntry, inputs: VerdictInputs, tests: readonly TestCase[]): Verdict {
   if (entry.criterion.status === 'draft') {
     return { status: 'draft', reason: 'Draft. Not gated until it is made active.' };
+  }
+  if (isDeferred(entry, inputs)) {
+    const tier = tierOf(entry);
+    return {
+      status: 'deferred',
+      reason: `Proven in the ${tier} tier. Gated by: gate --tier ${tier}`,
+    };
   }
   switch (entry.criterion.verify.kind) {
     case 'recipe':
@@ -232,6 +262,7 @@ export function judgeContract(inputs: VerdictInputs): CriterionResult[] {
       const tests = grouped.get(entry.id) ?? [];
       const recipe = inputs.recipes.get(entry.id);
       const attestation = inputs.attestations.get(entry.id);
+      const tier = tierOf(entry);
       return {
         criterion: entry.id,
         spec: entry.specId,
@@ -243,6 +274,7 @@ export function judgeContract(inputs: VerdictInputs): CriterionResult[] {
         tests,
         ...(recipe ? { recipe } : {}),
         ...(attestation ? { attestation } : {}),
+        ...(tier ? { tier } : {}),
       };
     });
 }

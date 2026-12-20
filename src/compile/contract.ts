@@ -29,6 +29,29 @@ function noSpecs({ root, config }: Project): Problem {
   );
 }
 
+/** Criteria whose tier the config does not list. Such a criterion would be deferred forever. */
+function unknownTiers(project: Project, contract: Contract): Problem[] {
+  const known = new Set(project.config.tiers);
+  return contract.criteria.flatMap((entry) => {
+    const { verify } = entry.criterion;
+    const tier = 'tier' in verify ? verify.tier : undefined;
+    if (tier === undefined || known.has(tier)) {
+      return [];
+    }
+    const listed = project.config.tiers.join(', ') || 'none';
+    return [
+      error(
+        'tier-unknown',
+        `${entry.id} names tier "${tier}", which the config does not list (${listed}).`,
+        {
+          file: entry.source,
+          criterion: entry.id,
+        },
+      ),
+    ];
+  });
+}
+
 /**
  * Active criteria whose scope matches no file. Such a scope governs nothing, so drift never sees
  * the code it was meant to watch.
@@ -78,6 +101,7 @@ export async function compileContract(project: Project): Promise<CompileResult> 
     ...loaded.flatMap((result) => result.problems),
     ...validateContract(contract, (file) => existsSync(path.join(root, file))),
     ...(await unmatchedScopes(project, contract)),
+    ...unknownTiers(project, contract),
   ];
   return { contract, problems, ok: !hasErrors(problems) };
 }

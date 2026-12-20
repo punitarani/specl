@@ -62,3 +62,67 @@ describe('required cases', () => {
     expect(partial.result?.cases?.[1]).toEqual({ case: 'postgres', status: 'missing' });
   });
 });
+
+const NIGHTLY = `
+  - id: CART-002
+    title: Payment works against the real provider
+    when: the shopper pays
+    then: the provider confirms the charge
+    verify: { kind: test, tier: nightly }`;
+
+async function tieredProject(files: Record<string, string> = {}) {
+  const project = await createProject({
+    'specl.config.json': JSON.stringify({
+      junit: ['reports/*.xml'],
+      tiers: ['nightly', 'release'],
+    }),
+    'specs/cart.specl.yaml': cartSpec([
+      WITH_CASES.replace(', cases: [sqlite, postgres]', ''),
+      NIGHTLY,
+    ]),
+    'src/cart/pay.ts': 'export const pay = () => true;\n',
+    'test/cart.test.ts': `it('CART-001: saves', () => {});\n`,
+    'e2e/pay.test.ts': `it('CART-002: charges the real provider', () => {});\n`,
+    'reports/junit.xml': junitReport({ 'CART-001: saves': 'passed' }),
+    ...files,
+  });
+  await project.specl('compile');
+  return project;
+}
+
+const statusOf = (evidence: Evidence, id: string) =>
+  evidence.results.find((result) => result.criterion === id)?.status;
+
+describe('tiers', () => {
+  it('PROOF-002: a nightly criterion is deferred on a pull request, so strict passes', async () => {
+    const project = await tieredProject();
+    const evidence = await project.json<Evidence>('gate', '--strict');
+
+    expect(statusOf(evidence, 'CART-002')).toBe('deferred');
+    expect(evidence.results[1]?.tier).toBe('nightly');
+    expect(evidence.exitCode).toBe(0);
+  });
+
+  it('PROOF-002: the nightly run judges it like any other criterion', async () => {
+    const project = await tieredProject();
+    const nightly = await project.json<Evidence>('gate', '--strict', '--tier', 'nightly');
+    expect(statusOf(nightly, 'CART-002')).toBe('linked');
+    expect(nightly.exitCode).toBe(1);
+
+    const release = await project.json<Evidence>('gate', '--strict', '--tier', 'release');
+    expect(statusOf(release, 'CART-002')).toBe('linked');
+  });
+
+  it('PROOF-002: a tier the config does not list is an error', async () => {
+    const project = await tieredProject({
+      'specl.config.json': JSON.stringify({ junit: ['reports/*.xml'], tiers: ['release'] }),
+    });
+    const evidence = await project.json<Evidence>('gate');
+    expect(evidence.problems).toMatchObject([{ code: 'tier-unknown', criterion: 'CART-002' }]);
+    expect(evidence.exitCode).toBe(1);
+
+    const typo = await project.specl('gate', '--tier', 'nighty');
+    expect(typo.code).toBe(2);
+    expect(typo.stderr).toContain('Unknown tier "nighty"');
+  });
+});

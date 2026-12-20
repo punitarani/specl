@@ -139,6 +139,10 @@ and proven in one of five ways:
 A criterion meant for several variants lists them: `verify: { kind: 'test', cases: ['sqlite',
 'postgres'] }`. Each case then needs its own passing result whose name holds the ID and the case.
 
+Proof that only runs nightly, before a release, or against real paid services names a tier from
+the config: `verify: { kind: 'test', tier: 'nightly' }`. The pull request gate reports it as
+`deferred`, which does not fail, and `specl gate --strict --tier nightly` judges it.
+
 A criterion is `active` by default. `draft` criteria are listed but not gated, so a spec can be
 reviewed and merged before the code. `deprecated` criteria are ignored and keep their ID taken.
 
@@ -204,6 +208,7 @@ packages a change touches, and a CI template for anything but npm.
 | `specl compile [--check]`                                               | Validate the specs and write `specs/generated/`. `--check` fails when it is out of date. |
 | `specl gate [--strict] [--run] [--junit <glob>] [--base <ref>]`         | Run every check and write the evidence. Exit 1 unless every criterion holds.             |
 | `specl gate --allow-spec-change`                                        | The same, without the `spec-with-code` rule. It does not waive `amended`.                |
+| `specl gate --strict --tier <name>`                                     | Also gate criteria proven in that tier and every faster one, such as a nightly run.      |
 | `specl status`                                                          | The same verdicts, without failing and without writing evidence.                         |
 | `specl trace`                                                           | Show which test names which criterion.                                                   |
 | `specl run [id]...`                                                     | Run recipes and record the results.                                                      |
@@ -268,6 +273,7 @@ Three rules keep the verdict honest, and the skills repeat them:
 | `checkFreshness`  | `true`                                           | Report a result as stale when the code or its tests changed after it.                                                                                                         |
 | `guardSpecs`      | `false`                                          | Make the Claude Code hook refuse edits to spec sources too.                                                                                                                   |
 | `command`         | `npx specl`                                      | How this repository runs specl, such as `pnpm exec specl`, `bunx specl` or a task-runner target. Used in AGENTS.md, the skills, the hook, the CI workflow and printed advice. |
+| `tiers`           | `[]`                                             | Slower test tiers, fastest first, such as `["nightly", "release"]`. A criterion with `verify.tier` is `deferred` until `gate --tier` reaches it.                              |
 | `drift`           | `amended` `error`, every other rule `warn`       | `base`, and `scope`, `criterion`, `specWithCode`, `amended`, `retitled` as `off`, `warn` or `error`.                                                                          |
 
 ## What specl does not do

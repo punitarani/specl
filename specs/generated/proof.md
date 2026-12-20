@@ -17,7 +17,7 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | ID | Criterion | Verified by | Status |
 | --- | --- | --- | --- |
 | PROOF-001 | Each required case needs its own passing result | test | active |
-| PROOF-002 | A criterion in a slower tier is deferred until that tier runs | test | draft |
+| PROOF-002 | A criterion in a slower tier is deferred until that tier runs | test | active |
 | PROOF-003 | Proof that looks weaker than the criterion is reported | test | draft |
 
 ### PROOF-001 · Each required case needs its own passing result
@@ -33,7 +33,7 @@ Verified by a test whose name contains `PROOF-001`.
 
 ADR: [ADR-009](../../docs/adr/0009-required-cases.md)
 
-### PROOF-002 · A criterion in a slower tier is deferred until that tier runs (draft)
+### PROOF-002 · A criterion in a slower tier is deferred until that tier runs
 
 - **Given** tiers listed in the config and a criterion whose verify names one of them
 - **When** the gate runs without --tier, or with a tier below the criterion

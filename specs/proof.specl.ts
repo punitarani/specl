@@ -26,7 +26,6 @@ export default defineSpec({
     {
       id: 'PROOF-002',
       title: 'A criterion in a slower tier is deferred until that tier runs',
-      status: 'draft',
       given: 'tiers listed in the config and a criterion whose verify names one of them',
       when: 'the gate runs without --tier, or with a tier below the criterion',
       then: [
