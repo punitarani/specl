@@ -108,6 +108,31 @@
       "description": "Report a passing test or recipe result as stale when code in the criterion scope, or a test that names it, changed after the result was recorded.",
       "type": "boolean"
     },
+    "command": {
+      "default": "npx specl",
+      "description": "How this repository runs specl, such as \"pnpm exec specl\" or \"bunx specl\". Used wherever specl prints or installs a command.",
+      "type": "string",
+      "minLength": 1
+    },
+    "tiers": {
+      "default": [],
+      "description": "Slower test tiers, fastest first, such as [\"nightly\", \"release\"]. A criterion in a tier is deferred until the gate runs with --tier at or above it.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+      }
+    },
+    "weakProof": {
+      "default": "warn",
+      "description": "A linked test that looks weaker than its criterion demands: a property criterion with no property test, a model criterion whose test names none of its events, or a test with no assertion.",
+      "type": "string",
+      "enum": [
+        "off",
+        "warn",
+        "error"
+      ]
+    },
     "guardSpecs": {
       "default": false,
       "description": "Whether the agent hook also blocks edits to spec source files.",
@@ -144,6 +169,26 @@
         "specWithCode": {
           "default": "warn",
           "description": "An active criterion was changed, removed or made inactive in the same diff as code it governs.",
+          "type": "string",
+          "enum": [
+            "off",
+            "warn",
+            "error"
+          ]
+        },
+        "amended": {
+          "default": "error",
+          "description": "An active criterion of the base was removed, made inactive, reworded or rescoped without a new changeReason.",
+          "type": "string",
+          "enum": [
+            "off",
+            "warn",
+            "error"
+          ]
+        },
+        "retitled": {
+          "default": "warn",
+          "description": "The title of an active criterion changed. Evidence stays valid.",
           "type": "string",
           "enum": [
             "off",

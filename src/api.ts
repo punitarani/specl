@@ -76,13 +76,21 @@ export interface RecipeStepInput {
   };
 }
 
+/** Options shared by the automated kinds. */
+interface ProofOptions {
+  /** Variants that each need a passing test whose name holds the ID and the case. */
+  cases?: string[];
+  /** The slower tier that proves this criterion, as listed in the config `tiers`. */
+  tier?: string;
+}
+
 export type VerifyInput<Machines = Record<string, MachineInput>> =
   | 'test'
   | 'property'
-  | { kind: 'test'; level?: 'unit' | 'integration' | 'e2e' }
-  | { kind: 'property'; invariant?: string }
-  | ModelVerify<Machines>
-  | { kind: 'recipe'; steps: RecipeStepInput[] }
+  | ({ kind: 'test'; level?: 'unit' | 'integration' | 'e2e' } & ProofOptions)
+  | ({ kind: 'property'; invariant?: string } & ProofOptions)
+  | (ModelVerify<Machines> & ProofOptions)
+  | { kind: 'recipe'; steps: RecipeStepInput[]; tier?: string }
   | { kind: 'manual'; steps: string[]; expected: string };
 
 export interface LinksInput {
@@ -108,6 +116,10 @@ export type CriterionInput<Machines = Record<string, MachineInput>> = StatementI
   /** Globs of the code this criterion governs. Defaults to the spec scope. */
   scope?: string[];
   links?: LinksInput;
+  /** Why this must hold: the risk or decision behind it. */
+  rationale?: string;
+  /** Why this active criterion was last reworded, rescoped or made inactive. Change it with it. */
+  changeReason?: string;
   notes?: string;
 };
 
@@ -133,6 +145,8 @@ export interface SpecInput<Machines extends Record<string, MachineInput>> {
   links?: LinksInput;
   /** Globs of the code this spec governs. Criteria inherit it. */
   scope?: string[];
+  /** What this spec deliberately does not cover. */
+  outOfScope?: OneOrMany;
   models?: Record<string, ModelInput>;
   machines?: Machines;
   criteria: CriterionInput<Machines>[];

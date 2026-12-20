@@ -90,6 +90,7 @@
               "unlinked",
               "unverified",
               "stale",
+              "deferred",
               "draft"
             ]
           },
@@ -298,6 +299,36 @@
               "commit"
             ],
             "additionalProperties": false
+          },
+          "tier": {
+            "description": "The tier that proves this criterion, when it has one.",
+            "type": "string"
+          },
+          "cases": {
+            "description": "The verdict for each required case, when the criterion lists cases.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "case": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "passed",
+                    "failed",
+                    "skipped",
+                    "missing"
+                  ]
+                }
+              },
+              "required": [
+                "case",
+                "status"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -362,7 +393,9 @@
             "enum": [
               "scope",
               "criterion",
-              "spec-with-code"
+              "spec-with-code",
+              "amended",
+              "retitled"
             ]
           },
           "severity": {
@@ -377,6 +410,13 @@
           },
           "criterion": {
             "type": "string"
+          },
+          "criteria": {
+            "description": "Every criterion the finding concerns, when there is more than one.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "files": {
             "type": "array",

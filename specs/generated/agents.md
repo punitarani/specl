@@ -18,7 +18,7 @@ One-command setup, context lookup, importers and skills for coding agents.
 | AGENT-001 | Context lists the criteria that govern a file | test | active |
 | AGENT-002 | Init leaves a repository that passes the gate | test | active |
 | AGENT-003 | Init never overwrites what a person wrote | test | active |
-| AGENT-004 | The package ships four skills that say when to use them | test | active |
+| AGENT-004 | The package ships five skills that say when to use them | test | active |
 | AGENT-005 | The edit hook refuses generated files and attestations | test | active |
 | AGENT-006 | An OpenSpec import keeps IDs when it runs again | test | active |
 | AGENT-007 | A Spec Kit import keeps the numbers of the source | test | active |
@@ -26,6 +26,9 @@ One-command setup, context lookup, importers and skills for coding agents.
 | AGENT-009 | Every reporting command can answer in JSON | test | active |
 | AGENT-010 | An existing XState machine can be reused | test | active |
 | AGENT-011 | Wrong usage exits with 2 and says what to run | test | active |
+| AGENT-013 | The configured command is the one specl prints and installs | test | draft |
+| AGENT-014 | A brief gives a reviewer everything for one diff | test | draft |
+| AGENT-015 | The readable view shows why, what is left out, and decision status | test | draft |
 | AGENT-012 | A fresh agent can adopt specl from the skills alone | manual check | draft |
 
 ### AGENT-001 · Context lists the criteria that govern a file
@@ -33,7 +36,8 @@ One-command setup, context lookup, importers and skills for coding agents.
 - **Given** files named on the command line, or the files changed since the base
 - **When** the context command runs
 - **Then** it lists each criterion whose scope covers one of the files, with its statement
-- **And** it lists the files that no criterion governs
+- **And** it lists the code files that no criterion governs, leaving out documentation such as Markdown
+- **And** a statement keeps the casing its author wrote, so an identifier is not capitalized
 
 Verified by a test whose name contains `AGENT-001`.
 
@@ -57,9 +61,9 @@ Verified by a test whose name contains `AGENT-002`.
 
 Verified by a test whose name contains `AGENT-003`.
 
-### AGENT-004 · The package ships four skills that say when to use them
+### AGENT-004 · The package ships five skills that say when to use them
 
-The package shall ship the skills specl-setup, specl-spec, specl-implement and specl-verify, each with a name, a description that states when to use it, and fewer than 200 lines.
+The package shall ship the skills specl-setup, specl-spec, specl-implement, specl-verify and specl-review, each with a name, a description that states when to use it, and fewer than 200 lines.
 
 Verified by a test whose name contains `AGENT-004`.
 
@@ -123,6 +127,36 @@ ADR: [ADR-002](../../docs/adr/0002-own-machine-format.md)
 **If** the command, a flag or the project setup is wrong, the command line shall exit with code 2 and print how to correct it.
 
 Verified by a test whose name contains `AGENT-011`.
+
+### AGENT-013 · The configured command is the one specl prints and installs (draft)
+
+- **Given** a config whose command is, for example, "pnpm exec specl"
+- **When** init writes AGENTS.md and the hook, or a command prints advice
+- **Then** every command shown or installed starts with the configured command
+
+Verified by a test whose name contains `AGENT-013`.
+
+### AGENT-014 · A brief gives a reviewer everything for one diff (draft)
+
+- **Given** a branch with changes since its base
+- **When** specl brief runs
+- **Then** for each criterion that governs a changed file it shows the statement, rationale, verdict, linked tests with file and line, and linked documents with their status
+- **And** it lists drift findings and the changed code files no criterion governs
+- **And** the Markdown stays within the size limit and says what it left out
+
+Verified by a test whose name contains `AGENT-014`.
+
+ADR: [ADR-012](../../docs/adr/0012-reviewer-brief.md)
+
+### AGENT-015 · The readable view shows why, what is left out, and decision status (draft)
+
+- **When** a spec has a rationale, outOfScope, or links to documents with a status in their front matter
+- **Then** the generated Markdown shows each of them
+- **And** an active criterion that rests only on documents that are not accepted gets a "decision-not-accepted" warning
+
+Verified by a test whose name contains `AGENT-015`.
+
+ADR: [ADR-012](../../docs/adr/0012-reviewer-brief.md)
 
 ### AGENT-012 · A fresh agent can adopt specl from the skills alone (draft)
 

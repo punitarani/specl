@@ -44,6 +44,14 @@ const driftSchema = z.strictObject({
     .describe(
       'An active criterion was changed, removed or made inactive in the same diff as code it governs.',
     ),
+  amended: severity
+    .default('error')
+    .describe(
+      'An active criterion of the base was removed, made inactive, reworded or rescoped without a new changeReason.',
+    ),
+  retitled: severity
+    .default('warn')
+    .describe('The title of an active criterion changed. Evidence stays valid.'),
 });
 
 export const configSchema = z.strictObject({
@@ -85,6 +93,24 @@ export const configSchema = z.strictObject({
     .default(true)
     .describe(
       'Report a passing test or recipe result as stale when code in the criterion scope, or a test that names it, changed after the result was recorded.',
+    ),
+  command: z
+    .string()
+    .min(1)
+    .default('npx specl')
+    .describe(
+      'How this repository runs specl, such as "pnpm exec specl" or "bunx specl". Used wherever specl prints or installs a command.',
+    ),
+  tiers: z
+    .array(z.string().regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/))
+    .default([])
+    .describe(
+      'Slower test tiers, fastest first, such as ["nightly", "release"]. A criterion in a tier is deferred until the gate runs with --tier at or above it.',
+    ),
+  weakProof: severity
+    .default('warn')
+    .describe(
+      'A linked test that looks weaker than its criterion demands: a property criterion with no property test, a model criterion whose test names none of its events, or a test with no assertion.',
     ),
   guardSpecs: z
     .boolean()

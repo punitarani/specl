@@ -141,5 +141,14 @@ export default defineSpec({
         'compile and the gate shall fail without writing anything, and shall name the globs and the directory that were searched',
       verify: 'test',
     },
+    {
+      id: 'SPEC-016',
+      title: 'A scope that matches no file is reported',
+      status: 'draft',
+      when: 'an active criterion has a scope that matches no file in the repository',
+      then: 'a "scope-unmatched" warning names the criterion and its globs',
+      verify: 'test',
+      links: { adr: ['ADR-007'] },
+    },
   ],
 });

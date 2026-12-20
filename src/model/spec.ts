@@ -34,14 +34,37 @@ const recipeStepSchema = z.strictObject({
     .prefault({}),
 });
 
+/** A tier name, such as `nightly` or `release`. Tiers are listed in order in the config. */
+const tierSchema = z
+  .string()
+  .regex(SPEC_ID, 'Use kebab-case, such as nightly or release.')
+  .optional()
+  .describe(
+    'The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.',
+  );
+
+/** Variants that each need their own passing result, such as drivers, adapters or platforms. */
+const casesSchema = z
+  .array(z.string().regex(/^[A-Za-z0-9][\w.:-]*$/, 'Use letters, digits, ".", ":", "_" or "-".'))
+  .min(1)
+  .refine((cases) => new Set(cases).size === cases.length, 'Each case is listed once.')
+  .optional()
+  .describe(
+    'Variants that each need a passing test whose name holds both the criterion ID and the case.',
+  );
+
 const testVerify = z.strictObject({
   kind: z.literal('test'),
   level: z.enum(['unit', 'integration', 'e2e']).optional(),
+  cases: casesSchema,
+  tier: tierSchema,
 });
 
 const propertyVerify = z.strictObject({
   kind: z.literal('property'),
   invariant: z.string().optional().describe('The property that must hold for all inputs.'),
+  cases: casesSchema,
+  tier: tierSchema,
 });
 
 const modelVerify = z.strictObject({
@@ -51,11 +74,14 @@ const modelVerify = z.strictObject({
     .array(z.strictObject({ from: z.string(), event: z.string() }))
     .min(1)
     .describe('The transitions a test tagged with this criterion must drive.'),
+  cases: casesSchema,
+  tier: tierSchema,
 });
 
 const recipeVerify = z.strictObject({
   kind: z.literal('recipe'),
   steps: z.array(recipeStepSchema).min(1),
+  tier: tierSchema,
 });
 
 const manualVerify = z.strictObject({
@@ -129,6 +155,19 @@ const criterionSchema = z
       .optional()
       .describe('Globs of the code this criterion governs. Defaults to the spec scope.'),
     links: linksSchema.optional(),
+    rationale: z
+      .string()
+      .optional()
+      .describe(
+        'Why this must hold: the risk or the decision behind it, for people and reviewers.',
+      ),
+    changeReason: z
+      .string()
+      .min(1)
+      .optional()
+      .describe(
+        'Why this active criterion was last reworded, rescoped or made inactive. A change to it must come with a new reason.',
+      ),
     notes: z.string().optional(),
   })
   .superRefine((criterion, context) => {
@@ -151,6 +190,9 @@ export const specSchema = z.strictObject({
   source: z.string().optional().describe('Set by the compiler: the file this spec came from.'),
   links: linksSchema.optional(),
   scope: z.array(z.string()).default([]).describe('Globs of the code this spec governs.'),
+  outOfScope: stringList
+    .optional()
+    .describe('What this spec deliberately does not cover, so reviewers do not ask for it.'),
   models: z
     .record(z.string(), z.record(z.string(), z.unknown()))
     .default({})

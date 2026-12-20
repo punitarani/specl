@@ -13,9 +13,11 @@ export default defineSpec({
       given: 'a criterion whose scope covers a file',
       when: 'the file changes and neither the criterion nor a test that names it does',
       then: [
-        'a "scope" finding names the criterion and the changed files',
+        'one "scope" finding per changed file names the file and every criterion that governs it',
         'files outside every scope produce no finding',
       ],
+      changeReason:
+        'One finding per changed file instead of one per criterion, so one edit gives one warning (review finding C4).',
       verify: 'test',
     },
     {
@@ -87,6 +89,45 @@ export default defineSpec({
         'a spec file that is new in the diff produces no finding',
       ],
       verify: 'test',
+    },
+    {
+      id: 'DRIFT-010',
+      title: 'Amending an active criterion needs a new reason in the spec',
+      status: 'draft',
+      given: 'a criterion that is active at the base commit',
+      when: 'it is removed, made draft or deprecated, reworded, or given a different scope, whether or not any code changed',
+      then: [
+        'an "amended" finding names the criterion and what changed',
+        'the finding fails the gate by default, and --allow-spec-change does not silence it',
+        'removing a criterion that was already deprecated at the base produces no finding',
+      ],
+      verify: 'test',
+      links: { adr: ['ADR-007'] },
+    },
+    {
+      id: 'DRIFT-011',
+      title: 'A new changeReason in the spec excuses the amendment',
+      status: 'draft',
+      given: 'an active criterion of the base that was reworded, rescoped or made inactive',
+      when: 'its changeReason is set and differs from the one at the base',
+      then: [
+        'there is no "amended" finding for it',
+        'a changeReason left as it was at the base excuses nothing',
+      ],
+      verify: 'test',
+      links: { adr: ['ADR-007'] },
+    },
+    {
+      id: 'DRIFT-012',
+      title: 'A new title is reported without making evidence stale',
+      status: 'draft',
+      when: 'only the title of an active criterion changes',
+      then: [
+        'a "retitled" finding shows the old and the new title, as a warning by default',
+        'the fingerprint, and so the evidence, stays the same',
+      ],
+      verify: 'test',
+      links: { adr: ['ADR-007'] },
     },
   ],
 });

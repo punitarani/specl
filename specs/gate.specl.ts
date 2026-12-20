@@ -238,6 +238,19 @@ export default defineSpec({
       verify: 'test',
     },
     {
+      id: 'GATE-024',
+      title: 'An ID in lowercase links when it names a known criterion',
+      status: 'draft',
+      when: 'a test file or a test result names a criterion ID in lowercase, such as test_cart_001_adds',
+      then: [
+        'the test is linked to that criterion and its results count',
+        'a lowercase token that names no criterion is never reported as unknown',
+        'the pytest scaffold names tests in lowercase',
+      ],
+      verify: 'test',
+      links: { adr: ['ADR-008'] },
+    },
+    {
       id: 'GATE-017',
       title: 'The built command line starts',
       text: 'The built CLI prints its version and its command list.',
