@@ -25,7 +25,7 @@ function javascriptTest(entry: CriterionEntry): string {
 }
 
 function pythonTest(entry: CriterionEntry): string {
-  const name = `test_${entry.id.replaceAll('-', '_')}`;
+  const name = `test_${entry.id.toLowerCase().replaceAll('-', '_')}`;
   const doc = [`${entry.id}: ${entry.criterion.title}`, ...statementLines(entry.criterion)].join(
     '\n    ',
   );

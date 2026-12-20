@@ -240,7 +240,6 @@ export default defineSpec({
     {
       id: 'GATE-024',
       title: 'An ID in lowercase links when it names a known criterion',
-      status: 'draft',
       when: 'a test file or a test result names a criterion ID in lowercase, such as test_cart_001_adds',
       then: [
         'the test is linked to that criterion and its results count',

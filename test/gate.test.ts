@@ -100,6 +100,35 @@ describe('linking tests to criteria', () => {
     expect(exitCode).toBe(0);
   });
 
+  it('GATE-024: a lowercase ID links, as pep8-naming requires in Python', async () => {
+    const lowercase = {
+      'tests/test_cart.py': 'def test_cart_001_adds_an_item():\n    assert add(1) == 2\n',
+      'reports/junit.xml': junitReport({ 'tests.test_cart.test_cart_001_adds_an_item': 'passed' }),
+    };
+    const before = await cartProject([CART_001], {
+      ...lowercase,
+      'reports/junit.xml': junitReport({}),
+    });
+    expect((await gate(before, '--strict')).statuses).toEqual({ 'CART-001': 'linked' });
+
+    const project = await cartProject([CART_001], lowercase);
+    const { statuses, exitCode } = await gate(project, '--strict');
+    expect(statuses).toEqual({ 'CART-001': 'passed' });
+    expect(exitCode).toBe(0);
+  });
+
+  it('GATE-024: lowercase tokens that name no criterion are never reported', async () => {
+    const project = await cartProject([CART_001], {
+      'tests/test_cart.py': [
+        'def test_cart_001_adds():\n    assert add(1) == 2',
+        'def test_cart_099_is_a_typo():\n    assert "utf_8" and "sha_256"',
+      ].join('\n'),
+    });
+    const { evidence } = await gate(project);
+    expect(evidence.problems.filter((problem) => problem.code === 'unknown-criterion')).toEqual([]);
+    expect(evidence.results[0]?.links).toHaveLength(1);
+  });
+
   it('GATE-023: a test name that goes on after the ID still links', async () => {
     const project = await cartProject([CART_001, CART_002], {
       'tests/test_cart.py': 'def test_CART_001_12_items_fit():\n    assert True\n',

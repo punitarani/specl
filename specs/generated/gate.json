@@ -523,7 +523,7 @@
     {
       "id": "GATE-024",
       "title": "An ID in lowercase links when it names a known criterion",
-      "status": "draft",
+      "status": "active",
       "when": [
         "a test file or a test result names a criterion ID in lowercase, such as test_cart_001_adds"
       ],
