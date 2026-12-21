@@ -1,8 +1,9 @@
 import path from 'node:path';
 import type { ContractIndex } from '../compile/render-index.ts';
 import type { Contract } from '../compile/types.ts';
+import { messageOf } from '../errors.ts';
 import { readTextIfExists } from '../fs.ts';
-import { error, type Problem } from '../model/problem.ts';
+import { error, warning, type Problem } from '../model/problem.ts';
 import type { Project } from '../project.ts';
 import { enclosingWorkspace, type LoadedWorkspace } from './load.ts';
 
@@ -72,14 +73,25 @@ export function duplicatesOf(own: Declared, others: readonly Declared[]): Proble
   });
 }
 
+/** The workspace that lists this project, or a warning when it cannot be read. */
+async function workspaceAround(project: Project) {
+  try {
+    return { found: await enclosingWorkspace(project.root), problems: [] };
+  } catch (cause) {
+    const message = `The workspace above this project cannot be read, so IDs were not checked across it: ${messageOf(cause)}`;
+    return { found: undefined, problems: [warning('workspace-unreadable', message)] };
+  }
+}
+
 /**
  * Duplicates between this project and the other projects of the workspace that lists it, read
- * from their committed indexes so nothing else is compiled. Empty outside a workspace.
+ * from their committed indexes so nothing else is compiled. Empty outside a workspace. A sibling
+ * project that cannot be loaded is a warning here, not a failure of this project.
  */
 export async function workspaceProblems(project: Project, contract: Contract): Promise<Problem[]> {
-  const found = await enclosingWorkspace(project.root);
+  const { found, problems } = await workspaceAround(project);
   if (!found) {
-    return [];
+    return problems;
   }
   const others = await Promise.all(
     found.workspace.members

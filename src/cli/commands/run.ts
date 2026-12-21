@@ -2,7 +2,7 @@ import type { CriterionEntry } from '../../compile/types.ts';
 import { headCommit } from '../../drift/git.ts';
 import { SpeclError } from '../../errors.ts';
 import { recordFileOf } from '../../evidence/digest.ts';
-import { currentInputs } from '../../evidence/freshness.ts';
+import { inputsOf } from '../../evidence/freshness.ts';
 import { runRecipe } from '../../evidence/recipes.ts';
 import { saveRecipeResults } from '../../evidence/store.ts';
 import type { RecipeResult } from '../../model/evidence.ts';
@@ -44,13 +44,10 @@ export const runCommand: Command = {
     const commit = await headCommit(project.root);
     const { links } = await traceProject(project, contract);
     const { junit } = project.config;
-    const inputs = await currentInputs(project, contract, links, [
-      ...junit,
-      ...junit.map(recordFileOf),
-    ]);
+    const exclude = [...junit, ...junit.map(recordFileOf)];
     const results: RecipeResult[] = [];
     for (const entry of selectRecipes(contract.criteria, args)) {
-      const recorded = Object.fromEntries(inputs.get(entry.id) ?? []);
+      const recorded = await inputsOf(project, { contract, entry }, links, exclude);
       results.push(await runRecipe(entry, project.root, commit, recorded));
     }
     await saveRecipeResults(project, results);

@@ -3,6 +3,7 @@ import { saveEvidence } from '../evidence/store.ts';
 import { saveTierRecord } from '../evidence/tier-records.ts';
 import { SpeclError } from '../errors.ts';
 import { runGate, type GateOptions } from '../gate.ts';
+import type { Evidence } from '../model/evidence.ts';
 import { hasErrors, type Problem } from '../model/problem.ts';
 import type { Project } from '../project.ts';
 import { allDuplicates } from './duplicates.ts';
@@ -25,8 +26,16 @@ export interface WorkspaceVerdict {
   text: string;
 }
 
-/** The projects named with `--project`, or all of them. A name that is not a project is refused. */
+/**
+ * The projects named with `--project`, or all of them. A name that is not a project is refused,
+ * and so is a workspace without a project: a gate that judged nothing is not a pass.
+ */
 function selected(workspace: LoadedWorkspace, names: readonly string[]): Member[] {
+  if (workspace.members.length === 0) {
+    throw new SpeclError(
+      'The workspace holds no specl project. Check "projects" in specl.workspace.json.',
+    );
+  }
   const wanted = names.map((name) => name.replace(/\/$/, '') || '.');
   const unknown = wanted.filter((name) => !workspace.members.some((m) => m.dir === name));
   if (unknown.length > 0) {
@@ -56,9 +65,26 @@ function refuseUnknownLabels(unknownIn: readonly Problem[][]): void {
   }
 }
 
+/** One project's gate run, before anything is saved. */
+interface Judged {
+  member: Member;
+  options: GateOptions;
+  evidence: Evidence;
+}
+
+/** Writes one project's evidence, and its tier record when a tier was gated. */
+async function saveJudged({ member, options, evidence }: Judged): Promise<string> {
+  const saved = await saveEvidence(member.project, evidence, renderReport(evidence));
+  if (options.tier) {
+    await saveTierRecord(member.project, options.tier, evidence);
+  }
+  return `${member.dir}/${saved.evidenceFile}`;
+}
+
 /**
  * Gates each selected project as its own gate would, with the same options, and passes only when
- * every one passes. IDs are checked across every project, gated or not.
+ * every one passes. IDs are checked across every project, gated or not. Every project's options
+ * are read, and every refusal made, before any evidence or tier record is written.
  */
 export async function gateWorkspace(
   workspace: LoadedWorkspace,
@@ -73,29 +99,24 @@ export async function gateWorkspace(
   },
 ): Promise<WorkspaceVerdict> {
   const gated = selected(workspace, names);
-  const projects: ProjectVerdict[] = [];
-  const sections: string[] = [];
-  const unknownIn: Problem[][] = [];
-  for (const member of gated) {
-    const gateOptions = options(member.project);
-    const evidence = await runGate(member.project, gateOptions);
-    unknownIn.push(evidence.problems.filter((problem) => problem.code === 'label-unknown'));
-    const saved = save
-      ? await saveEvidence(member.project, evidence, renderReport(evidence))
-      : undefined;
-    if (save && gateOptions.tier) {
-      await saveTierRecord(member.project, gateOptions.tier, evidence);
-    }
-    const evidenceFile = saved ? `${member.dir}/${saved.evidenceFile}` : undefined;
-    projects.push({
-      dir: member.dir,
-      ok: evidence.ok,
-      summary: evidence.summary,
-      ...(evidenceFile ? { evidenceFile } : {}),
-    });
-    sections.push(`== ${member.dir} ==\n${formatEvidence(evidence)}`);
+  const planned = gated.map((member) => ({ member, options: options(member.project) }));
+  const judged: Judged[] = [];
+  for (const run of planned) {
+    judged.push({ ...run, evidence: await runGate(run.member.project, run.options) });
   }
-  refuseUnknownLabels(unknownIn);
+  refuseUnknownLabels(
+    judged.map(({ evidence }) => evidence.problems.filter((p) => p.code === 'label-unknown')),
+  );
+  const projects: ProjectVerdict[] = [];
+  for (const run of judged) {
+    const evidenceFile = save ? await saveJudged(run) : undefined;
+    const { dir } = run.member;
+    const { ok, summary } = run.evidence;
+    projects.push({ dir, ok, summary, ...(evidenceFile ? { evidenceFile } : {}) });
+  }
+  const sections = judged.map(
+    ({ member, evidence }) => `== ${member.dir} ==\n${formatEvidence(evidence)}`,
+  );
   const problems = await allDuplicates(workspace);
   const notGated = workspace.members.filter((m) => !gated.includes(m)).map((m) => m.dir);
   const ok = projects.every((project) => project.ok) && !hasErrors(problems);

@@ -61,6 +61,23 @@ describe('tier records', () => {
     expect(after.results[1]?.status).toBe('deferred');
   });
 
+  it('PROOF-007: a tier run with --label never replaces the record of the whole tier', async () => {
+    const p = await tiered();
+    await p.write({
+      'specs/cart.specl.yaml': spec().replace(
+        '    title: Adds\n',
+        '    title: Adds\n    labels: [checkout]\n',
+      ),
+    });
+    await p.specl('compile');
+    expect((await p.specl('gate', '--strict', '--tier', 'nightly')).code).toBe(0);
+    const whole = await p.read('.specl/tiers/nightly.json');
+    await p.specl('gate', '--strict', '--tier', 'nightly', '--label', 'checkout');
+    expect(await p.read('.specl/tiers/nightly.json')).toBe(whole);
+    expect(await p.exists('.specl/tiers/nightly+checkout.json')).toBe(true);
+    expect(codesOf(await p.json<Evidence>('gate', '--strict'))).not.toContain('tier-unproven');
+  });
+
   it('PROOF-007: rewording a deferred criterion needs a new tier run', async () => {
     const p = await tiered();
     await p.specl('gate', '--strict', '--tier', 'nightly');

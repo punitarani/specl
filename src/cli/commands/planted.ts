@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { SpeclError } from '../../errors.ts';
 import { globMatcher, readTextIfExists } from '../../fs.ts';
+import { canonicalId } from '../../model/ids.ts';
 import { filesOfPatch, withPatch } from '../../planted/patch.ts';
 import type { Project } from '../../project.ts';
 import { requireContract, stringFlag, type Command } from '../command.ts';
@@ -46,12 +47,16 @@ export const plantedCommand: Command = {
       );
     }
     const patchFile = path.resolve(project.root, patch);
-    const text = await readTextIfExists(patchFile);
-    if (text === undefined) {
+    if ((await readTextIfExists(patchFile)) === undefined) {
       throw new SpeclError(`No patch at ${patch}.`);
     }
-    const files = filesOfPatch(text);
-    const refused = await refusal(project, files, stringFlag(flags, 'criterion'));
+    const files = await filesOfPatch(project.root, patchFile);
+    const criterion = stringFlag(flags, 'criterion');
+    const refused = await refusal(
+      project,
+      files,
+      criterion === undefined ? undefined : canonicalId(criterion),
+    );
     if (refused) {
       throw new SpeclError(refused);
     }

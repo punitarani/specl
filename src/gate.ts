@@ -5,7 +5,7 @@ import { checkDrift, type DriftOptions } from './drift/check.ts';
 import { changedSince, headCommit, isDirty } from './drift/git.ts';
 import { readRunInputs, recordFileOf } from './evidence/digest.ts';
 import { selectByLabels } from './evidence/labels.ts';
-import { currentInputs, latestChanges, modifiedAt } from './evidence/freshness.ts';
+import { currentInputs, inputsOf, latestChanges, modifiedAt } from './evidence/freshness.ts';
 import { parseJUnit } from './evidence/junit.ts';
 import { weakProofProblems } from './evidence/signals.ts';
 import { deferredProofProblems } from './evidence/tier-records.ts';
@@ -99,13 +99,10 @@ async function runAllRecipes(
       (!only || only.has(entry.id)) &&
       !isDeferred(entry, tiers),
   );
-  const inputs =
-    recipes.length > 0
-      ? await currentInputs(project, contract, links, reportGlobs(project.config.junit))
-      : new Map();
+  const exclude = reportGlobs(project.config.junit);
   const results = [];
   for (const entry of recipes) {
-    const recorded = Object.fromEntries(inputs.get(entry.id) ?? []);
+    const recorded = await inputsOf(project, { contract, entry }, links, exclude);
     results.push(await runRecipe(entry, project.root, commit, recorded));
   }
   await saveRecipeResults(project, results);

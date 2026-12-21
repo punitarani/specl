@@ -1,9 +1,8 @@
 import path from 'node:path';
-import { rm } from 'node:fs/promises';
 import { code, table } from '../compile/markdown.ts';
 import { kindLabel } from '../compile/render-spec.ts';
 import type { Contract } from '../compile/types.ts';
-import { findFiles, readTextIfExists, toJsonText, toPosix, writeText } from '../fs.ts';
+import { readTextIfExists, toJsonText, toPosix, writeText } from '../fs.ts';
 import type { LoadedWorkspace } from './load.ts';
 
 /** One compiled project, for the workspace index. */
@@ -74,13 +73,17 @@ export function workspaceOutputs(
   workspace: LoadedWorkspace,
   members: readonly CompiledMember[],
 ): Map<string, string> {
+  const dir = path.posix.normalize(workspace.outDir);
   return new Map([
-    [`${workspace.outDir}/index.json`, toJsonText(buildIndexJson(workspace, members))],
-    [`${workspace.outDir}/INDEX.md`, renderIndex(workspace, members)],
+    [path.posix.join(dir, 'index.json'), toJsonText(buildIndexJson(workspace, members))],
+    [path.posix.join(dir, 'INDEX.md'), renderIndex(workspace, members)],
   ]);
 }
 
-/** Workspace index files that differ from `outputs`, and files there that should not be. */
+/**
+ * Workspace index files that differ from `outputs`. The index is only ever these files, so nothing
+ * else in its directory is touched: it may be a directory people keep their own files in.
+ */
 export async function staleWorkspaceOutputs(
   workspace: LoadedWorkspace,
   outputs: ReadonlyMap<string, string>,
@@ -91,8 +94,7 @@ export async function staleWorkspaceOutputs(
       stale.push(file);
     }
   }
-  const onDisk = await findFiles(workspace.root, [`${workspace.outDir}/*.{json,md}`]);
-  return [...stale, ...onDisk.filter((file) => !outputs.has(file))];
+  return stale;
 }
 
 /** Writes the workspace index. Returns the files it changed. */
@@ -102,9 +104,7 @@ export async function writeWorkspaceOutputs(
 ): Promise<string[]> {
   const stale = await staleWorkspaceOutputs(workspace, outputs);
   for (const file of stale) {
-    const target = path.join(workspace.root, file);
-    const text = outputs.get(file);
-    await (text === undefined ? rm(target) : writeText(target, text));
+    await writeText(path.join(workspace.root, file), outputs.get(file) ?? '');
   }
   return stale;
 }

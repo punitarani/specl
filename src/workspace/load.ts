@@ -52,6 +52,8 @@ async function listedDirs(root: string, patterns: readonly string[]): Promise<st
   const found = await glob(globbed, {
     cwd: root,
     onlyDirectories: true,
+    // A literal directory, such as `services/api`, names that directory, not every one below it.
+    expandDirectories: false,
     ignore: ['**/node_modules/**', '**/.git/**'],
   });
   const dirs = found.map((dir) => toPosix(dir).replace(/\/$/, ''));

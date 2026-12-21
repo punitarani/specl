@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Evidence } from '../src/model/evidence.ts';
-import { createProject, junitReport, packageIn, type TempProject } from './helpers/project.ts';
+import {
+  createProject,
+  junitReport,
+  packageIn,
+  speclWithInput,
+  type TempProject,
+} from './helpers/project.ts';
 
 const CONFIG = JSON.stringify({ junit: ['reports/junit.xml'] });
 
@@ -107,6 +113,36 @@ describe('workspace compile', () => {
     await web.write({ 'specs/web.specl.yaml': spec('web', 'WEB-002') });
     expect((await repo.specl('compile', '--check')).code).toBe(1);
   });
+
+  it('WORK-002: a project listed by its directory is that directory, not every one below it', async () => {
+    const { repo } = await monorepo();
+    await repo.write({
+      'specl.workspace.json': JSON.stringify({ projects: ['services/api', 'packages/web'] }),
+    });
+    const result = await repo.specl('compile');
+    expect(result.code).toBe(0);
+    expect(result.stderr).not.toContain('is listed in the workspace');
+    const json = JSON.parse(await repo.read('specs/workspace/index.json'));
+    expect(json.skipped).toBeUndefined();
+    expect((await repo.specl('compile', '--check')).code).toBe(0);
+  });
+
+  it('WORK-002: the root index leaves the other files of its directory alone', async () => {
+    const { repo } = await monorepo();
+    await repo.write({
+      'specl.workspace.json': JSON.stringify({
+        projects: ['services/*', 'packages/*'],
+        outDir: './',
+      }),
+      'notes.md': '# kept\n',
+    });
+    const result = await repo.specl('compile');
+    expect(result.code).toBe(0);
+    expect(await repo.read('notes.md')).toBe('# kept\n');
+    expect(await repo.exists('specl.workspace.json')).toBe(true);
+    expect(await repo.read('INDEX.md')).toContain('## `services/api`');
+    expect((await repo.specl('compile', '--check')).code).toBe(0);
+  });
 });
 
 interface WorkspaceVerdict {
@@ -134,6 +170,18 @@ describe('workspace gate', () => {
     expect((await repo.json<WorkspaceVerdict>('status', '--strict')).exitCode).toBe(0);
   });
 
+  it('WORK-003: a tier one project declares gates that tier there and the rest as usual', async () => {
+    const { repo, python } = await monorepo();
+    await python.write({
+      'specl.config.json': JSON.stringify({ junit: ['reports/junit.xml'], tiers: ['nightly'] }),
+    });
+    await repo.specl('compile');
+    expect((await repo.specl('gate', '--strict', '--tier', 'nightly')).code).toBe(0);
+    const unknown = await repo.specl('gate', '--tier', 'weekly');
+    expect(unknown.code).toBe(2);
+    expect(unknown.stderr).toContain('Unknown tier "weekly"');
+  });
+
   it('WORK-003: --project gates only those projects and never hides a duplicate', async () => {
     const { repo, web } = await monorepo();
     await repo.specl('compile');
@@ -151,6 +199,22 @@ describe('workspace gate', () => {
     expect(dodge.problems.map((p) => p.code)).toContain('workspace-duplicate-id');
 
     expect((await repo.specl('gate', '--project', 'services/nope')).code).toBe(2);
+  });
+
+  it('WORK-003: a refused root gate writes no evidence, and a workspace without projects is refused', async () => {
+    const { repo, web } = await monorepo();
+    await repo.specl('compile');
+    expect((await repo.specl('gate', '--strict')).code).toBe(0);
+    const before = await web.read('.specl/evidence.json');
+    const typo = await repo.specl('gate', '--strict', '--label', 'no-such-label');
+    expect(typo.code).toBe(2);
+    expect(typo.stderr).toContain('no-such-label');
+    expect(await web.read('.specl/evidence.json')).toBe(before);
+
+    await repo.write({ 'specl.workspace.json': JSON.stringify({ projects: ['nowhere/*'] }) });
+    const empty = await repo.specl('gate', '--strict');
+    expect(empty.code).toBe(2);
+    expect(empty.stderr).toContain('holds no specl project');
   });
 });
 
@@ -186,5 +250,26 @@ describe('workspace context and brief', () => {
     const text = (await repo.specl('brief', '--base', 'main')).stdout;
     expect(text).toContain('# packages/web');
     expect(text).toContain('WEB-001');
+  });
+});
+
+describe('workspace edit hook', () => {
+  it("AGENT-005: at a workspace root the hook refuses each project's generated files and attestations", async () => {
+    const { repo } = await monorepo();
+    const edit = (file: string) =>
+      speclWithInput(
+        repo,
+        JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: file } }),
+        'hook',
+      );
+
+    const generated = await edit(`${repo.root}/packages/web/specs/generated/web.json`);
+    expect(generated.code).toBe(2);
+    expect(generated.stderr).toContain('packages/web/specs/generated/web.json');
+    expect((await edit('services/api/specs/attestations/API-002.json')).code).toBe(2);
+    expect((await edit('specs/workspace/INDEX.md')).code).toBe(2);
+    expect((await edit('packages/web/src/web.ts')).code).toBe(0);
+    expect((await edit('packages/web/specs/web.specl.yaml')).code).toBe(0);
+    expect((await edit('README.md')).code).toBe(0);
   });
 });

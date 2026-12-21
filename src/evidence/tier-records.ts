@@ -20,13 +20,22 @@ const tierRecordSchema = z.strictObject({
 
 type TierRecord = z.infer<typeof tierRecordSchema>;
 
+/**
+ * Where a tier run leaves its record. A run with `--label` judged only some criteria, so it gets a
+ * file of its own and never replaces the record of a run that judged the whole tier.
+ */
+function tierRecordFile(project: Project, tier: string, labels: readonly string[] = []): string {
+  const name = [tier, ...labels.toSorted()].join('+');
+  return `${project.config.evidenceDir}/tiers/${name}.json`;
+}
+
 /** The record a tier run leaves: each criterion it judged, with its status and fingerprint. */
 export async function saveTierRecord(
   project: Project,
   tier: string,
   evidence: Evidence,
 ): Promise<string> {
-  const file = `${project.config.evidenceDir}/tiers/${tier}.json`;
+  const file = tierRecordFile(project, tier, evidence.labels);
   const record: TierRecord = {
     speclTierRecord: 1,
     tier,
