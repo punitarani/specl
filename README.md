@@ -187,7 +187,7 @@ an active criterion is an amendment. See ADR-022.
 A criterion is `active` by default. `draft` criteria are listed but not gated, so a spec can be
 reviewed and merged before the code. `deprecated` criteria are ignored and keep their ID taken.
 
-The full format is in [skills/specl-spec/reference.md](skills/specl-spec/reference.md).
+The full format is in [skills/specl/reference.md](skills/specl/reference.md).
 
 ## Markdown specs
 
@@ -437,7 +437,7 @@ packages a change touches, and a CI template for anything but npm.
 | `specl brief [--base <ref>] [--max-bytes <n>]`                          | Everything a reviewer needs for a diff: criteria, why, verdicts, tests, documents, drift. |
 | `specl scaffold [id]... [--framework vitest\|jest\|playwright\|pytest]` | Print pending tests for criteria no test names yet.                                       |
 | `specl paths <spec> [machine]`                                          | List paths through a state machine, for model-based tests.                                |
-| `specl import <openspec\|speckit>`                                      | Convert existing specs. Re-running keeps every ID.                                        |
+| `specl import <openspec\|speckit\|specl>`                               | Convert existing specs; `specl` turns 0.x specs into Markdown. Every ID is kept.          |
 | `specl skills [--dir <dir>]`                                            | Install or update the agent skills.                                                       |
 
 Every command takes `--json`, `--cwd <dir>` and `--config <file>`. Exit codes: 0 success, 1 a
@@ -447,15 +447,13 @@ wrong directory or a wrong glob cannot pass the gate by accident.
 
 ## For agents
 
-`specl init` installs five skills into `.claude/skills` and `.agents/skills`:
+`specl init` installs three skills into `.claude/skills` and `.agents/skills`:
 
-| Skill             | When it is used                                                                                           |
-| ----------------- | --------------------------------------------------------------------------------------------------------- |
-| `specl-setup`     | Adding specl to a repository, or importing OpenSpec and Spec Kit specs.                                   |
-| `specl-spec`      | Turning a feature, bug or requirement into criteria before code is written.                               |
-| `specl-implement` | Building against a spec: find the criteria, write the tests first, pass the gate.                         |
-| `specl-verify`    | Proving the work before hand-off, and answering drift findings.                                           |
-| `specl-review`    | Reviewing a change: a finding that cites an unproven criterion blocks, one that cites none is a proposal. |
+| Skill          | When it is used                                                                                           |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| `specl`        | Planning a change as a Markdown spec, building against it, and proving it before hand-off.                |
+| `specl-setup`  | Adding specl to a repository, or importing OpenSpec, Spec Kit or 0.x specl specs.                         |
+| `specl-review` | Reviewing a change: a finding that cites an unproven criterion blocks, one that cites none is a proposal. |
 
 The package is also a Claude Code plugin (`.claude-plugin/plugin.json`), so the skills can be
 installed once for every repository.

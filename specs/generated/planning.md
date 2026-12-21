@@ -28,7 +28,7 @@ A spec is a plan written before the code and proven after it: one Markdown file 
 | planning#no-generated-files | Nothing is generated into the repository by default | test | active |
 | planning#brief-shows-weakening | brief shows every weakening with old and new | test | active |
 | planning#context-rules | context gives the rules for a file and nothing else | test | active |
-| planning#import-keeps-ids | import converts a 0.x spec to Markdown and keeps its IDs | test | draft |
+| planning#import-keeps-ids | import converts a 0.x spec to Markdown and keeps its IDs | test | active |
 
 ### planning#markdown-compiles · A Markdown spec compiles into the same contract
 
@@ -134,7 +134,7 @@ Verified by a test whose name contains `planning#context-rules`.
 
 Labels: `step-7`
 
-### planning#import-keeps-ids · import converts a 0.x spec to Markdown and keeps its IDs (draft)
+### planning#import-keeps-ids · import converts a 0.x spec to Markdown and keeps its IDs
 
 `specl import specl` SHALL write a Markdown spec for each TypeScript, YAML or JSON spec that compiles to the same criteria IDs and the same verdicts.
 

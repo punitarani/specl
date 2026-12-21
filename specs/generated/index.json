@@ -63,7 +63,7 @@
         },
         {
           "id": "AGENT-004",
-          "title": "The package ships five skills that say when to use them",
+          "title": "The package ships three skills that say when to use them",
           "status": "active",
           "kind": "test",
           "scope": [
@@ -74,8 +74,8 @@
             "skills/**",
             "templates/**"
           ],
-          "fingerprint": "547be389474b",
-          "changeReason": "Adds the specl-review skill for reviewing agents (review finding D2)."
+          "fingerprint": "81aa2c9d775b",
+          "changeReason": "The 0.4.0 brief: skills shrink toward one. specl-spec, specl-implement and specl-verify become the one specl skill (plan, build, prove)."
         },
         {
           "id": "AGENT-005",
@@ -1476,7 +1476,7 @@
         {
           "id": "planning#import-keeps-ids",
           "title": "import converts a 0.x spec to Markdown and keeps its IDs",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/markdown/**",
@@ -1486,16 +1486,18 @@
             "src/model/spec.ts",
             "src/model/ids.ts"
           ],
-          "fingerprint": "017a4cca34f6",
+          "fingerprint": "182384b02a58",
           "labels": [
             "step-8"
           ],
           "plan": {
             "statement": "`specl import specl` SHALL write a Markdown spec for each TypeScript, YAML or JSON spec that compiles to the same criteria IDs and the same verdicts.",
-            "proofs": [],
+            "proofs": [
+              "test/import-specl.test.ts > import from 0.x > converts a spec to Markdown with the same IDs and verdicts, and no amended drift"
+            ],
             "breaks": 0,
             "examples": 0,
-            "planned": true
+            "planned": false
           }
         }
       ]
@@ -1645,7 +1647,7 @@
     {
       "id": "workspace",
       "title": "Workspaces",
-      "source": "specs/workspace.specl.ts",
+      "source": "specs/workspace.specl.md",
       "scope": [
         "src/workspace/**",
         "src/model/workspace.ts"
@@ -1660,7 +1662,15 @@
             "src/workspace/**",
             "src/model/workspace.ts"
           ],
-          "fingerprint": "7de281ec47bd"
+          "fingerprint": "b433e07995ea",
+          "changeReason": "converted from specs/workspace.specl.ts by specl import, wording unchanged.",
+          "plan": {
+            "statement": "Given a specl.workspace.json that lists two projects, when both declare the same criterion ID or spec ID, and either project compiles or gates on its own, then it fails with \"workspace-duplicate-id\", naming the other project.",
+            "proofs": [],
+            "breaks": 0,
+            "examples": 0,
+            "planned": false
+          }
         },
         {
           "id": "WORK-002",
@@ -1671,7 +1681,15 @@
             "src/workspace/**",
             "src/model/workspace.ts"
           ],
-          "fingerprint": "b180c2314ff4"
+          "fingerprint": "11f70fa62783",
+          "changeReason": "converted from specs/workspace.specl.ts by specl import, wording unchanged.",
+          "plan": {
+            "statement": "When specl compile runs in the directory that holds specl.workspace.json, then each listed project is compiled into its own generated directory, and the workspace index lists every criterion with the project that owns it, and a listed directory without a specl config or specs is skipped with a warning.",
+            "proofs": [],
+            "breaks": 0,
+            "examples": 0,
+            "planned": false
+          }
         },
         {
           "id": "WORK-003",
@@ -1682,7 +1700,15 @@
             "src/workspace/**",
             "src/model/workspace.ts"
           ],
-          "fingerprint": "3dff999cc8d5"
+          "fingerprint": "a5f9f19495ff",
+          "changeReason": "converted from specs/workspace.specl.ts by specl import, wording unchanged.",
+          "plan": {
+            "statement": "When specl gate runs at the workspace root, then each project is gated with the same flags and base, and the gate fails if any project fails, and with --project only those projects are gated, the others are reported as not gated, and IDs are still checked across all of them.",
+            "proofs": [],
+            "breaks": 0,
+            "examples": 0,
+            "planned": false
+          }
         },
         {
           "id": "WORK-004",
@@ -1693,7 +1719,15 @@
             "src/workspace/**",
             "src/model/workspace.ts"
           ],
-          "fingerprint": "549322c66fb6"
+          "fingerprint": "700b88485b7a",
+          "changeReason": "converted from specs/workspace.specl.ts by specl import, wording unchanged.",
+          "plan": {
+            "statement": "When specl context or specl brief runs at the workspace root, then each file is looked up in the deepest project that holds it, and files that no project holds are listed as such.",
+            "proofs": [],
+            "breaks": 0,
+            "examples": 0,
+            "planned": false
+          }
         }
       ]
     }

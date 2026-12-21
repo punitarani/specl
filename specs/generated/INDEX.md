@@ -22,7 +22,7 @@ One-command setup, context lookup, importers and skills for coding agents.
 | AGENT-001 | Context lists the criteria that govern a file | test | active |
 | AGENT-002 | Init leaves a repository that passes the gate | test | active |
 | AGENT-003 | Init never overwrites what a person wrote | test | active |
-| AGENT-004 | The package ships five skills that say when to use them | test | active |
+| AGENT-004 | The package ships three skills that say when to use them | test | active |
 | AGENT-005 | The edit hook refuses generated files and attestations | test | active |
 | AGENT-006 | An OpenSpec import keeps IDs when it runs again | test | active |
 | AGENT-007 | A Spec Kit import keeps the numbers of the source | test | active |
@@ -162,7 +162,7 @@ A spec is a plan written before the code and proven after it: one Markdown file 
 | planning#no-generated-files | Nothing is generated into the repository by default | test | active |
 | planning#brief-shows-weakening | brief shows every weakening with old and new | test | active |
 | planning#context-rules | context gives the rules for a file and nothing else | test | active |
-| planning#import-keeps-ids | import converts a 0.x spec to Markdown and keeps its IDs | test | draft |
+| planning#import-keeps-ids | import converts a 0.x spec to Markdown and keeps its IDs | test | active |
 
 ## Strength of proof
 
@@ -198,7 +198,7 @@ The same verdicts under Node and Bun, and a standalone executable for other repo
 
 Several specl projects in one repository, with one index, one gate and unique IDs.
 
-- Spec `workspace`: [readable view](workspace.md), [contract](workspace.json), source `specs/workspace.specl.ts`
+- Spec `workspace`: [readable view](workspace.md), [contract](workspace.json), source `specs/workspace.specl.md`
 - Governs: `src/workspace/**`, `src/model/workspace.ts`
 
 | ID | Criterion | Verified by | Status |

@@ -57,10 +57,11 @@ export default defineSpec({
     },
     {
       id: 'AGENT-004',
-      title: 'The package ships five skills that say when to use them',
+      title: 'The package ships three skills that say when to use them',
       shall:
-        'The package shall ship the skills specl-setup, specl-spec, specl-implement, specl-verify and specl-review, each with a name, a description that states when to use it, and fewer than 200 lines.',
-      changeReason: 'Adds the specl-review skill for reviewing agents (review finding D2).',
+        'The package shall ship the skills specl, specl-setup and specl-review, each with a name, a description that states when to use it, and fewer than 200 lines.',
+      changeReason:
+        'The 0.4.0 brief: skills shrink toward one. specl-spec, specl-implement and specl-verify become the one specl skill (plan, build, prove).',
       verify: 'test',
     },
     {
