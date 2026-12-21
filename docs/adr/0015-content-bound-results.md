@@ -1,7 +1,7 @@
 ---
 id: ADR-015
 title: Test results stay file-based for now; content binding replaces file times later
-status: proposed
+status: superseded
 date: 2026-12-19
 ---
 
@@ -32,3 +32,8 @@ either direction.
 
 Hand-written reports keep passing a local strict gate. The README should say plainly that the gate
 on a developer machine is advice, and the gate in CI is the verdict.
+
+## Superseded
+
+ADR-018 re-examines this ADR. The argument against an anti-forgery wrapper stands; the freshness
+fix is built as a digest sidecar next to each report, written by `specl record`.

@@ -36,3 +36,11 @@ to the tests changes only when the tests do, and parallel branches rarely touch 
 ## Open questions
 
 Whether `specl-review` (ADR-012) should write records itself or only propose them for a person.
+
+## Re-evaluated for 0.3.0
+
+Still proposed, not built. Of the journeys, only the reviewer (J4) needs it, and that journey is
+blocked first by things 0.3.0 fixes: proof that is not bound to content (ADR-018) and waivers that
+leave no trace (ADR-026). Records bound to test blocks also need the per-language block table to
+cut blocks reliably, which ADR-011 only uses for markers today. Build it after 0.3.0, with
+`specl-review` proposing records and a person or a named agent writing them.
