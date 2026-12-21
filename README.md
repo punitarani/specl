@@ -88,6 +88,10 @@ workflow. It never overwrites a file that exists. Then:
 4. Make the test runner write JUnit XML and list it under `junit` in `specl.config.ts`.
 5. Run `npx specl gate --strict --run` locally and in CI.
 
+The workflow `init` writes is for GitHub Actions. On another CI system, three steps matter: fetch
+the history the drift check compares against (`git fetch origin main`), run the tests through
+`specl record -- <test command>`, and run `specl gate --strict --run --base origin/main`.
+
 With a coding agent, the quick start is one sentence: "set up specl". The `specl-setup` skill does
 the rest.
 
@@ -217,9 +221,13 @@ verdict that counts is the one CI computes after running the tests itself.
 
 ## Languages and monorepos
 
-specl itself runs on Node 22 or later. It is developed on Linux, CI covers Linux and macOS, and
-Windows is untested.
+specl runs on Node 22 or later and on Bun 1.2 or later (`bunx @punitarani/specl`). CI runs it on
+Linux and macOS under Node and checks that Bun gives the same verdicts. Windows is untested.
 The repository it checks can be in any language.
+
+A repository with neither Node nor Bun can use the standalone executable attached to each GitHub
+release (`specl-linux-x64`, `specl-linux-arm64`, `specl-darwin-x64`, `specl-darwin-arm64`). It
+reads YAML and JSON specs and configs; TypeScript ones need Node or Bun, and it says so.
 
 |              | TypeScript or JavaScript                              | Python, Go and others                                                                           |
 | ------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -438,7 +446,8 @@ run fails, run the workflow by hand from `main` (Actions, Release, Run workflow)
 
 The workflow authenticates with npm trusted publishing only (package settings on npmjs.com,
 publisher GitHub Actions, repository `punitarani/specl`, workflow `release.yml`, with `npm publish`
-allowed). No npm token is stored in the repository.
+allowed). No npm token is stored in the repository. The same release run attaches the standalone
+executables, built with `bun build --compile`, to the GitHub release.
 
 specl is specified with specl. Its criteria are in [specs/generated/INDEX.md](specs/generated/INDEX.md),
 and `pnpm check` ends by running the strict gate on them. See [AGENTS.md](AGENTS.md) before

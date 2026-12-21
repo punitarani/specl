@@ -126,3 +126,33 @@ jobs:
         # prepublishOnly would run pnpm check a second time, so scripts are skipped here.
         # Authenticates through OIDC (trusted publishing); provenance is added automatically.
         run: npm publish --access public --tag "${{ steps.version.outputs.tag }}" --ignore-scripts
+
+  executables:
+    # A standalone specl for repositories without Node or Bun (ADR-024). It reads YAML and JSON
+    # specs and configs. Attached to the GitHub release; nothing is published anywhere else.
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the executables to this release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.x
+      - run: pnpm install --frozen-lockfile && pnpm build
+      - name: Build one executable per platform
+        run: |
+          mkdir -p executables
+          for target in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+            bun build --compile --target="bun-$target" dist/cli.mjs --outfile "executables/specl-$target"
+          done
+          ./executables/specl-linux-x64 --version
+      - name: Attach them to the release
+        run: gh release upload "$TAG" executables/* --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
