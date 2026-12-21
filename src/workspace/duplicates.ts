@@ -4,7 +4,7 @@ import type { Contract } from '../compile/types.ts';
 import { readTextIfExists } from '../fs.ts';
 import { error, type Problem } from '../model/problem.ts';
 import type { Project } from '../project.ts';
-import { enclosingWorkspace } from './load.ts';
+import { enclosingWorkspace, type LoadedWorkspace } from './load.ts';
 
 /** The IDs one project declares: its criteria and its specs, with the file each comes from. */
 export interface Declared {
@@ -87,4 +87,17 @@ export async function workspaceProblems(project: Project, contract: Contract): P
       .map((member) => declaredByIndex(member.dir, member.project)),
   );
   return duplicatesOf(declaredIn(found.dir, contract), others);
+}
+
+/** Duplicates between every pair of projects in a workspace, read from their committed indexes. */
+export async function allDuplicates(workspace: LoadedWorkspace): Promise<Problem[]> {
+  const declared = await Promise.all(
+    workspace.members.map((member) => declaredByIndex(member.dir, member.project)),
+  );
+  return declared.flatMap((own) =>
+    duplicatesOf(
+      own,
+      declared.filter((other) => other !== own),
+    ),
+  );
 }

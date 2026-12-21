@@ -30,7 +30,6 @@ export default defineSpec({
     {
       id: 'WORK-003',
       title: 'The root gate passes only when every gated project passes',
-      status: 'draft',
       when: 'specl gate runs at the workspace root',
       then: [
         'each project is gated with the same flags and base, and the gate fails if any project fails',
@@ -41,7 +40,6 @@ export default defineSpec({
     {
       id: 'WORK-004',
       title: 'Context and brief at the root route files to their project',
-      status: 'draft',
       when: 'specl context or specl brief runs at the workspace root',
       then: [
         'each file is looked up in the deepest project that holds it',

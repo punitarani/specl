@@ -219,7 +219,14 @@ A monorepo, mixed languages included, can be set up in two ways:
   `gate` read the other packages' committed indexes and fail with `workspace-duplicate-id`.
   `specl compile` at the root compiles every package and writes `specs/workspace/INDEX.md`, one
   page for agents that links to each package's index. A listed directory with no specl config or
-  specs is skipped with a warning. See ADR-019.
+  specs is skipped with a warning.
+
+  At the root, `specl gate` gates every package with the same flags and base and passes only when
+  all pass; `--project <dir>` (repeatable) gates only those, reports the rest as not gated, and
+  still checks IDs across all of them. `specl status`, `specl context` and `specl brief` at the
+  root answer from the package that holds each file. specl does not work out which packages a
+  change affects: a task runner knows the dependency graph, so let it pass `--project`, or make
+  the gate a per-package target (see "Task runners"). See ADR-019.
 
 ### Task runners
 
@@ -276,6 +283,7 @@ packages a change touches, and a CI template for anything but npm.
 | `specl gate --allow-spec-change`                                        | The same, without the `spec-with-code` rule. It does not waive `amended`.                 |
 | `specl gate --strict --tier <name>`                                     | Also gate criteria proven in that tier and every faster one, such as a nightly run.       |
 | `specl status`                                                          | The same verdicts, without failing and without writing evidence.                          |
+| `specl gate --project <dir>`                                            | At a workspace root: gate only these projects. Without it, every project.                 |
 | `specl trace`                                                           | Show which test names which criterion.                                                    |
 | `specl run [id]...`                                                     | Run recipes and record the results.                                                       |
 | `specl record [--junit <glob>] -- <test command>`                       | Run the tests and bind each JUnit report they write to the content they ran on.           |

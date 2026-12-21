@@ -169,5 +169,5 @@ Several specl projects in one repository, with one index, one gate and unique ID
 | --- | --- | --- | --- |
 | WORK-001 | A criterion or spec ID declared in two projects is an error | test | active |
 | WORK-002 | Compiling at the root compiles every project and writes a root index | test | active |
-| WORK-003 | The root gate passes only when every gated project passes | test | draft |
-| WORK-004 | Context and brief at the root route files to their project | test | draft |
+| WORK-003 | The root gate passes only when every gated project passes | test | active |
+| WORK-004 | Context and brief at the root route files to their project | test | active |

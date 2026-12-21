@@ -60,7 +60,7 @@
     {
       "id": "WORK-003",
       "title": "The root gate passes only when every gated project passes",
-      "status": "draft",
+      "status": "active",
       "when": [
         "specl gate runs at the workspace root"
       ],
@@ -79,7 +79,7 @@
     {
       "id": "WORK-004",
       "title": "Context and brief at the root route files to their project",
-      "status": "draft",
+      "status": "active",
       "when": [
         "specl context or specl brief runs at the workspace root"
       ],
