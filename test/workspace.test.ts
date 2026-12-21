@@ -114,6 +114,16 @@ describe('workspace compile', () => {
     expect((await repo.specl('compile', '--check')).code).toBe(1);
   });
 
+  it('WORK-002: a project that does not compile leaves the root index as it was', async () => {
+    const { repo, web } = await monorepo();
+    expect((await repo.specl('compile')).code).toBe(0);
+    const before = await repo.read('specs/workspace/INDEX.md');
+
+    await web.write({ 'specs/web.specl.yaml': spec('web', 'WEB-001').replace('test', 'nope') });
+    expect((await repo.specl('compile')).code).toBe(1);
+    expect(await repo.read('specs/workspace/INDEX.md')).toBe(before);
+  });
+
   it('WORK-002: a project listed by its directory is that directory, not every one below it', async () => {
     const { repo } = await monorepo();
     await repo.write({
@@ -125,6 +135,20 @@ describe('workspace compile', () => {
     const json = JSON.parse(await repo.read('specs/workspace/index.json'));
     expect(json.skipped).toBeUndefined();
     expect((await repo.specl('compile', '--check')).code).toBe(0);
+  });
+
+  it('WORK-002: a listed directory that is not there is skipped with a warning', async () => {
+    const { repo } = await monorepo();
+    await repo.write({
+      'specl.workspace.json': JSON.stringify({
+        projects: ['services/api', 'packages/web', 'missing/api/'],
+      }),
+    });
+    const result = await repo.specl('compile');
+    expect(result.code).toBe(0);
+    expect(result.stderr).toContain('missing/api is listed in the workspace but holds no specl');
+    const json = JSON.parse(await repo.read('specs/workspace/index.json'));
+    expect(json.skipped).toEqual(['missing/api']);
   });
 
   it('WORK-002: the root index leaves the other files of its directory alone', async () => {

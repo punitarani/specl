@@ -168,6 +168,30 @@ describe('planted bugs', () => {
     expect(Math.floor((await stat(code)).mtimeMs)).toBe(Math.floor(mtimeMs));
   });
 
+  it('PROOF-005: a report given with --junit is left as it was too', async () => {
+    const reporting = [
+      "const fs = require('node:fs');",
+      "const { charge } = require('../src/pay/pay.js');",
+      '// PAY-001',
+      "fs.writeFileSync('out/junit.xml', charge(5) === 5 ? 'clean run' : 'run with the bug');",
+      'process.exit(charge(5) === 5 ? 0 : 1);',
+      '',
+    ].join('\n');
+    const p = await payProject(reporting);
+    await p.write({ 'out/junit.xml': 'the report before' });
+    const result = await p.json<{ caught: boolean }>(
+      'planted',
+      'planted/bug.patch',
+      '--junit',
+      'out/*.xml',
+      '--',
+      'node',
+      'test/pay.test.js',
+    );
+    expect(result).toMatchObject({ caught: true, exitCode: 0 });
+    expect(await p.read('out/junit.xml')).toBe('the report before');
+  });
+
   it('PROOF-004: a patch in the tests, in a spec, or outside the criterion scope is refused', async () => {
     const p = await payProject();
     await p.write({

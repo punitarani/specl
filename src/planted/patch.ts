@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { SpeclError } from '../errors.ts';
+import { SpeclError, messageOf } from '../errors.ts';
 import { findFiles } from '../fs.ts';
 
 const run = promisify(execFile);
@@ -63,8 +63,16 @@ async function savedFile(target: string): Promise<Saved | undefined> {
   try {
     const { atime, mtime } = await stat(target);
     return { bytes: await readFile(target), atime, mtime };
-  } catch {
-    return undefined;
+  } catch (cause) {
+    // Only a file that is not there is one the patch creates. Restoring removes such a file, so a
+    // file that is there but cannot be read stops the run before anything changes.
+    const { code } = cause as NodeJS.ErrnoException;
+    if (code === 'ENOENT' || code === 'ENOTDIR') {
+      return undefined;
+    }
+    throw new SpeclError(`Could not read ${target} to restore it afterwards: ${messageOf(cause)}`, {
+      cause,
+    });
   }
 }
 
@@ -103,6 +111,42 @@ async function restore(root: string, saved: Snapshot): Promise<void> {
   }
 }
 
+/** Restorations that a signal must still run before the process exits, outermost first. */
+const pending = new Set<() => Promise<void>>();
+
+/**
+ * On SIGINT or SIGTERM, runs every pending restoration, the patched code and the kept reports
+ * alike, and exits only once all of them are done. A second signal exits at once.
+ */
+function onSignal(): void {
+  process.off('SIGINT', onSignal);
+  process.off('SIGTERM', onSignal);
+  const restorations = Array.from(pending, (restoreNow) => restoreNow().catch(() => undefined));
+  void Promise.all(restorations).finally(() => process.exit(130));
+}
+
+/** Runs `body`, then `restoreNow`, also when `body` throws or a signal interrupts the process. */
+async function restoring<T>(restoreNow: () => Promise<void>, body: () => Promise<T>): Promise<T> {
+  if (pending.size === 0) {
+    process.on('SIGINT', onSignal);
+    process.on('SIGTERM', onSignal);
+  }
+  pending.add(restoreNow);
+  try {
+    return await body();
+  } finally {
+    try {
+      await restoreNow();
+    } finally {
+      pending.delete(restoreNow);
+      if (pending.size === 0) {
+        process.off('SIGINT', onSignal);
+        process.off('SIGTERM', onSignal);
+      }
+    }
+  }
+}
+
 /**
  * Applies the patch in place, runs `body`, and restores every touched file byte for byte, also
  * when `body` throws or the process is interrupted.
@@ -114,32 +158,25 @@ export async function withPatch<T>(
   body: () => Promise<T>,
 ): Promise<T> {
   const saved = await snapshot(root, files);
-  const onSignal = () => {
-    void restore(root, saved).finally(() => process.exit(130));
-  };
-  process.once('SIGINT', onSignal);
-  process.once('SIGTERM', onSignal);
-  try {
-    try {
-      await run('git', ['apply', '--whitespace=nowarn', patchFile], { cwd: root });
-    } catch (cause) {
-      throw new SpeclError(`The patch does not apply: ${stderrOf(cause) || patchFile}`, { cause });
-    }
-    return await body();
-  } finally {
-    try {
-      await restore(root, saved);
-    } finally {
-      process.off('SIGINT', onSignal);
-      process.off('SIGTERM', onSignal);
-    }
-  }
+  return restoring(
+    () => restore(root, saved),
+    async () => {
+      try {
+        await run('git', ['apply', '--whitespace=nowarn', patchFile], { cwd: root });
+      } catch (cause) {
+        throw new SpeclError(`The patch does not apply: ${stderrOf(cause) || patchFile}`, {
+          cause,
+        });
+      }
+      return body();
+    },
+  );
 }
 
 /**
  * Runs `body`, then puts the files matching `patterns` back as they were and removes any it
- * created. `specl planted` keeps the test reports this way, so a gate never reads the run with the
- * bug in it.
+ * created, also when the process is interrupted. `specl planted` keeps the test reports this way,
+ * so a gate never reads the run with the bug in it.
  */
 export async function keepingFiles<T>(
   root: string,
@@ -147,14 +184,13 @@ export async function keepingFiles<T>(
   body: () => Promise<T>,
 ): Promise<T> {
   const saved = await snapshot(root, await findFiles(root, patterns));
-  try {
-    return await body();
-  } finally {
+  const restoreNow = async (): Promise<void> => {
     for (const file of await findFiles(root, patterns)) {
       if (!saved.has(file)) {
         saved.set(file, undefined);
       }
     }
     await restore(root, saved);
-  }
+  };
+  return restoring(restoreNow, body);
 }

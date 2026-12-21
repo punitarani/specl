@@ -35,6 +35,11 @@ export interface VerdictInputs {
    * not checked, or when no result carries recorded inputs.
    */
   inputs?: ReadonlyMap<string, ReadonlyMap<string, string>>;
+  /**
+   * Files that never count as inputs, such as the reports this gate read. A recorded file among
+   * them is left out of `inputs` without being removed, so it never makes a result stale.
+   */
+  notInput?: (file: string) => boolean;
   /** How this repository runs specl, for the commands a reason suggests. Defaults to `specl`. */
   command?: string;
   /** The slower tiers from the config, fastest first. */
@@ -118,7 +123,12 @@ function testFreshness(
   const records = Array.from(
     new Set(passed.map(recordOf).filter((record) => record !== undefined)),
   );
-  const file = changedSinceRecorded(inputs.inputs?.get(entry.id), entry.scope, records);
+  const file = changedSinceRecorded(
+    inputs.inputs?.get(entry.id),
+    entry.scope,
+    records,
+    inputs.notInput,
+  );
   if (file !== undefined) {
     return { status: 'stale', reason: `${file} changed after the tests ran. Run the tests again.` };
   }
@@ -195,7 +205,7 @@ function recipeFreshness(
   if (!result.inputs || !current) {
     return outdated(entry, inputs, Date.parse(result.ranAt), advice);
   }
-  const changed = changedSinceRecorded(current, entry.scope, [result.inputs]);
+  const changed = changedSinceRecorded(current, entry.scope, [result.inputs], inputs.notInput);
   return changed === undefined
     ? undefined
     : { status: 'stale', reason: `${changed} changed after ${advice}` };

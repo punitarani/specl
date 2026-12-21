@@ -40,7 +40,8 @@ function unknownCaseSets(project: Project, contract: Contract): Problem[] {
   return contract.criteria.flatMap((entry) => {
     const { verify } = entry.criterion;
     const name = 'caseSet' in verify ? verify.caseSet : undefined;
-    if (name === undefined || name in project.config.caseSets) {
+    // Own keys only: `in` would find `constructor` on every object.
+    if (name === undefined || Object.hasOwn(project.config.caseSets, name)) {
       return [];
     }
     const known = Object.keys(project.config.caseSets).join(', ') || 'none';

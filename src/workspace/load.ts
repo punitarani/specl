@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { glob } from 'tinyglobby';
+import { glob, isDynamicPattern } from 'tinyglobby';
 import { z } from 'zod';
 import { SpeclError } from '../errors.ts';
 import { findFiles, readTextIfExists, toPosix } from '../fs.ts';
@@ -60,6 +60,18 @@ async function listedDirs(root: string, patterns: readonly string[]): Promise<st
   return Array.from(new Set([...(literal.length > 0 ? ['.'] : []), ...dirs])).toSorted();
 }
 
+/**
+ * Directories the workspace names without a glob, such as `services/api`, that are not there. A
+ * glob finds nothing for them, so without this a moved or misspelled project would drop out.
+ */
+function missingDirs(patterns: readonly string[], found: readonly string[]): string[] {
+  return patterns
+    .filter((pattern) => !isRoot(pattern) && !pattern.startsWith('!'))
+    .filter((pattern) => !isDynamicPattern(pattern))
+    .map((pattern) => path.posix.normalize(toPosix(pattern)).replace(/\/$/, ''))
+    .filter((dir) => !found.includes(dir));
+}
+
 /** A project lives in a directory with a specl config, or with files its spec globs match. */
 async function projectIn(root: string, dir: string): Promise<Project | undefined> {
   const project = await loadProject(path.join(root, dir));
@@ -92,7 +104,7 @@ export async function loadWorkspace(root: string): Promise<LoadedWorkspace | und
   const dirs = await listedDirs(root, workspace.projects);
   await refuseUnlistedRoot(root, dirs);
   const members: Member[] = [];
-  const skipped: string[] = [];
+  const skipped = missingDirs(workspace.projects, dirs);
   for (const dir of dirs) {
     const project = await projectIn(root, dir);
     if (project) {
@@ -101,7 +113,7 @@ export async function loadWorkspace(root: string): Promise<LoadedWorkspace | und
       skipped.push(dir);
     }
   }
-  return { root, outDir: workspace.outDir, members, skipped };
+  return { root, outDir: workspace.outDir, members, skipped: skipped.toSorted() };
 }
 
 /**

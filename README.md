@@ -336,7 +336,7 @@ packages a change touches, and a CI template for anything but npm.
 | `specl gate --allow-spec-change`                                        | Deprecated. Turns `spec-with-code` off and says so with a `waiver-used` warning.          |
 | `specl gate --strict --tier <name>`                                     | Also gate criteria proven in that tier and every faster one, such as a nightly run.       |
 | `specl gate --label <name>`                                             | Judge only criteria with this label (repeatable). Every other check still runs.           |
-| `specl planted <patch> [--criterion <id>] -- <cmd>`                     | Check that the tests catch a known bug: baseline must pass, the patched run must fail.    |
+| `specl planted <patch> [--criterion <id>] [--junit <glob>] -- <cmd>`    | Check that the tests catch a known bug: baseline must pass, the patched run must fail.    |
 | `specl status`                                                          | The same verdicts, without failing and without writing evidence.                          |
 | `specl gate --project <dir>`                                            | At a workspace root: gate only these projects. Without it, every project.                 |
 | `specl trace`                                                           | Show which test names which criterion.                                                    |

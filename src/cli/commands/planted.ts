@@ -5,7 +5,7 @@ import { recordFileOf } from '../../evidence/digest.ts';
 import { canonicalId } from '../../model/ids.ts';
 import { filesOfPatch, keepingFiles, withPatch } from '../../planted/patch.ts';
 import type { Project } from '../../project.ts';
-import { requireContract, stringFlag, type Command } from '../command.ts';
+import { listFlag, requireContract, stringFlag, type Command } from '../command.ts';
 import { runUserCommand } from '../run-command.ts';
 
 /** Why the patch cannot prove anything, or `undefined` when it is planted in the code. */
@@ -36,14 +36,20 @@ async function refusal(
 }
 
 /**
- * The test command without the patch, then with it when that passed. The JUnit reports and their
- * records are put back afterwards, so the gate never reads a run of the planted bug.
+ * The test command without the patch, then with it when that passed. The JUnit reports, configured
+ * or given with `--junit`, and their records are put back afterwards, so the gate never reads a run
+ * of the planted bug.
  */
 async function bothRuns(
   project: Project,
-  run: { patchFile: string; files: readonly string[]; command: readonly string[] },
+  run: {
+    patchFile: string;
+    files: readonly string[];
+    command: readonly string[];
+    junit: readonly string[];
+  },
 ): Promise<{ baseline: number; patched: number | null }> {
-  const { junit } = project.config;
+  const junit = [...project.config.junit, ...run.junit];
   return keepingFiles(project.root, [...junit, ...junit.map(recordFileOf)], async () => {
     const baseline = await runUserCommand(run.command, project.root);
     if (baseline !== 0) {
@@ -59,8 +65,8 @@ async function bothRuns(
 export const plantedCommand: Command = {
   name: 'planted',
   summary: 'Check that the tests catch a known bug: apply a patch, run them, and restore the code.',
-  usage: '<patch> [--criterion <id>] -- <test command>...',
-  options: { criterion: { type: 'string' } },
+  usage: '<patch> [--criterion <id>] [--junit <glob>]... -- <test command>...',
+  options: { criterion: { type: 'string' }, junit: { type: 'string', multiple: true } },
   async run({ project, args, flags, report }) {
     const [patch, ...command] = args;
     if (patch === undefined || command.length === 0) {
@@ -82,7 +88,8 @@ export const plantedCommand: Command = {
     if (refused) {
       throw new SpeclError(refused);
     }
-    const { baseline, patched } = await bothRuns(project, { patchFile, files, command });
+    const junit = listFlag(flags, 'junit');
+    const { baseline, patched } = await bothRuns(project, { patchFile, files, command, junit });
     if (patched === null) {
       report(
         { caught: false, baseline, patched, files },

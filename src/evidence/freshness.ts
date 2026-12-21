@@ -125,8 +125,9 @@ export async function currentInputs(
 }
 
 /**
- * The digest of every file one criterion's proof depends on, read now. Read right before its
- * recipe runs, so what an earlier recipe changed counts as what this one ran on.
+ * The digest of every file one criterion's proof depends on, read now. Read right after its
+ * recipe runs, so what an earlier recipe changed, and what this one wrote in its own scope, such as
+ * a build output, counts as what it ran on, as the run time did before results carried digests.
  */
 export async function inputsOf(
   project: Project,

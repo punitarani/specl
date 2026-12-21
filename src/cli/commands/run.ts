@@ -47,8 +47,11 @@ export const runCommand: Command = {
     const exclude = [...junit, ...junit.map(recordFileOf)];
     const results: RecipeResult[] = [];
     for (const entry of selectRecipes(contract.criteria, args)) {
-      const recorded = await inputsOf(project, { contract, entry }, links, exclude);
-      results.push(await runRecipe(entry, project.root, commit, recorded));
+      const result = await runRecipe(entry, project.root, commit);
+      results.push({
+        ...result,
+        inputs: await inputsOf(project, { contract, entry }, links, exclude),
+      });
     }
     await saveRecipeResults(project, results);
     const failed = results.filter((result) => !result.ok).length;

@@ -95,7 +95,11 @@ const tierOf = (entry: CriterionEntry): string | undefined =>
 
 function maxAgeDays(project: Project, tier: string): number {
   const setting = project.config.tierMaxAgeDays;
-  return typeof setting === 'number' ? setting : (setting[tier] ?? 7);
+  if (typeof setting === 'number') {
+    return setting;
+  }
+  // Own keys only: a tier named `constructor` must not read Object's constructor.
+  return (Object.hasOwn(setting, tier) ? setting[tier] : undefined) ?? 7;
 }
 
 /** Whether a recorded result passed the criterion as it reads now, with every case it needs now. */

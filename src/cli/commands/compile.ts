@@ -66,9 +66,14 @@ async function compileWorkspace({ workspace, flags, report, warn }: WorkspaceInv
     contract,
   }));
   const outputs = workspaceOutputs(workspace, compiled);
-  const index = await (check
-    ? staleWorkspaceOutputs(workspace, outputs)
-    : writeWorkspaceOutputs(workspace, outputs));
+  // A project that did not compile wrote nothing, so neither does the index: it would lose that
+  // project's criteria.
+  const everyCompiled = results.every((result) => result.compiled);
+  const index = !everyCompiled
+    ? []
+    : await (check
+        ? staleWorkspaceOutputs(workspace, outputs)
+        : writeWorkspaceOutputs(workspace, outputs));
   const failed =
     results.some((result) => !result.compiled || (check && result.files.length > 0)) ||
     hasErrors(duplicates) ||

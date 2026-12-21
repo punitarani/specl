@@ -163,6 +163,31 @@ describe('recipes bound to content', () => {
     expect(evidence.results[0]).toMatchObject({ criterion: 'CART-001', status: 'passed' });
   });
 
+  it('FRESH-004: a recipe that writes a file in its own scope stays passed', async () => {
+    const project = await createProject({
+      'specs/cart.specl.yaml': SPEC.replace(
+        'verify: test',
+        `verify:\n      kind: recipe\n      steps:\n        - run: node -e "require('fs').writeFileSync('src/built.txt', String(Date.now()))"`,
+      ),
+      'src/cart.ts': 'export const add = 1;\n',
+    });
+    await project.specl('compile');
+    expect((await project.specl('run')).code).toBe(0);
+    expect((await statuses(project)).status).toBe('passed');
+  });
+
+  it('FRESH-004: a report given with --junit after specl run is not a removed input', async () => {
+    const project = await createProject({
+      'specs/cart.specl.yaml': RECIPE_SPEC.replace('scope: [src/**]', 'scope: [src/**, out/**]'),
+      'src/cart.ts': 'export const add = 1;\n',
+      'out/junit.xml': junitReport({ 'CART-001: adds': 'passed' }),
+    });
+    await project.specl('compile');
+    expect((await project.specl('run')).code).toBe(0);
+    const evidence = await project.json<Evidence>('gate', '--strict', '--junit', 'out/junit.xml');
+    expect(evidence.results[0]).toMatchObject({ criterion: 'CART-001', status: 'passed' });
+  });
+
   it('FRESH-004: a recipe that runs after another changed its scope records what it ran on', async () => {
     const writer = [
       '  - id: CART-002',

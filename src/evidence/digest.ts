@@ -65,37 +65,40 @@ export async function readRunInputs(
 }
 
 /**
- * The first file whose content is not what was recorded: changed, added since, or (when it falls
- * in `scope`) removed since. `undefined` when everything matches.
+ * The first file whose content is not what was recorded: changed, added since, or (when `counts`
+ * it) removed since. `undefined` when everything matches.
  */
 function contentChange(
   current: ReadonlyMap<string, string>,
   recorded: Readonly<Record<string, string>>,
-  inScope: (file: string) => boolean,
+  counts: (file: string) => boolean,
 ): string | undefined {
   for (const [file, digest] of current) {
     if (recorded[file] !== digest) {
       return file;
     }
   }
-  return Object.keys(recorded).find((file) => inScope(file) && !current.has(file));
+  return Object.keys(recorded).find((file) => counts(file) && !current.has(file));
 }
 
 /**
  * The first file of a criterion whose content differs from any of the records, or `undefined`
- * when all match. `current` holds the criterion's files now; `scope` its globs.
+ * when all match. `current` holds the criterion's files now; `scope` its globs. `notInput` names
+ * files that are left out of `current` without being removed, such as the reports a gate read.
  */
 export function changedSinceRecorded(
   current: ReadonlyMap<string, string> | undefined,
   scope: readonly string[],
   records: readonly Readonly<Record<string, string>>[],
+  notInput: (file: string) => boolean = () => false,
 ): string | undefined {
   if (!current) {
     return undefined;
   }
   const inScope = globMatcher(scope);
+  const counts = (file: string): boolean => inScope(file) && !notInput(file);
   for (const record of records) {
-    const file = contentChange(current, record, inScope);
+    const file = contentChange(current, record, counts);
     if (file !== undefined) {
       return file;
     }

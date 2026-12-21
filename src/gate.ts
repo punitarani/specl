@@ -114,8 +114,11 @@ async function runAllRecipes(
   const exclude = reportGlobs([...project.config.junit, ...junit]);
   const results = [];
   for (const entry of recipes) {
-    const recorded = await inputsOf(project, { contract, entry }, links, exclude);
-    results.push(await runRecipe(entry, project.root, commit, recorded));
+    const result = await runRecipe(entry, project.root, commit);
+    results.push({
+      ...result,
+      inputs: await inputsOf(project, { contract, entry }, links, exclude),
+    });
   }
   await saveRecipeResults(project, results);
 }
@@ -165,7 +168,11 @@ async function freshnessInputs(
   const recorded =
     junit.reportInputs.size > 0 || Array.from(recipes.values()).some((result) => result.inputs);
   return recorded
-    ? { changes, inputs: await currentInputs(project, contract, links, exclude) }
+    ? {
+        changes,
+        inputs: await currentInputs(project, contract, links, exclude),
+        notInput: globMatcher(exclude),
+      }
     : { changes };
 }
 
@@ -248,7 +255,9 @@ export async function runGate(project: Project, options: GateOptions = {}): Prom
     options.skipGeneratedCheck || !compiled.ok ? [] : await generatedProblems(project, contract);
   const problems = [
     ...compiled.problems,
-    ...selection.problems,
+    // A spec that does not compile carries no labels, so its labels would read as unknown and the
+    // refusal would hide the compile errors that fail the gate anyway.
+    ...(compiled.ok ? selection.problems : []),
     ...(await workspaceProblems(project, contract)),
     ...stale,
     ...proof.problems,
