@@ -44,7 +44,11 @@ export function killTree(child: ChildProcess): void {
   }
 }
 
-/** Runs a command line with its output on standard error, and stops it once it outlives the limit. */
+/**
+ * Runs a command line with its output on standard error, and stops it once it outlives the limit.
+ * The command runs in its own process group, which a Ctrl-C at the terminal does not reach, so a
+ * SIGINT or SIGTERM to specl stops it here. The caller decides when specl itself exits.
+ */
 export function runBounded(
   command: string,
   cwd: string,
@@ -62,12 +66,20 @@ export function runBounded(
       timedOut = true;
       killTree(child);
     }, timeoutMs);
-    child.on('error', (cause) => {
+    const interrupt = (): void => killTree(child);
+    process.on('SIGINT', interrupt);
+    process.on('SIGTERM', interrupt);
+    const settle = (): void => {
       clearTimeout(timer);
+      process.off('SIGINT', interrupt);
+      process.off('SIGTERM', interrupt);
+    };
+    child.on('error', (cause) => {
+      settle();
       reject(new SpeclError(`Could not start "${command}": ${cause.message}`, { cause }));
     });
     child.on('close', (code) => {
-      clearTimeout(timer);
+      settle();
       resolve({ code: code ?? 1, timedOut });
     });
   });

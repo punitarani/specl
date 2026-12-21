@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { compileContract } from '../compile/contract.ts';
 import { buildIndex, type ContractIndex } from '../compile/render-index.ts';
 import { loadProject, type Project } from '../project.ts';
-import { fileAt } from './git.ts';
+import { fileAt, repositoryPlace } from './git.ts';
 
 const run = promisify(execFile);
 
@@ -27,17 +27,27 @@ async function committedIndex(project: Project, commit: string) {
   }
 }
 
-/** Writes the project's tree at `commit` into the new directory `dir`. */
+/**
+ * Writes the project's tree at `commit` into the new directory `dir`, every file as git stores it.
+ * `git archive` would honor `export-ignore` and `export-subst`, so a repository that keeps its
+ * specs out of release archives would have no specs at the base. A private index is read from the
+ * project's tree and checked out from the top of the repository, where `--all` takes every entry;
+ * the repository's own index is never touched.
+ */
 async function extract(project: Project, commit: string, dir: string): Promise<void> {
-  await mkdir(dir, { recursive: true });
-  const archive = `${dir}.tar`;
-  // Run from the project's directory, `git archive <commit>` holds that directory's files only,
-  // with paths from it. `<commit>:./` would be the directory's tree, narrowed to it once more.
-  await run('git', ['archive', '--format=tar', '-o', archive, commit], {
-    cwd: project.root,
-  });
-  await run('tar', ['-xf', archive, '-C', dir]);
-  await rm(archive, { force: true });
+  const target = path.resolve(dir);
+  await mkdir(target, { recursive: true });
+  const { top, prefix } = await repositoryPlace(project.root);
+  const env = { ...process.env, GIT_INDEX_FILE: `${target}.index` };
+  try {
+    await run('git', ['read-tree', `${commit}:${prefix}`], { cwd: top, env });
+    await run('git', ['checkout-index', '--all', '--force', `--prefix=${target}${path.sep}`], {
+      cwd: top,
+      env,
+    });
+  } finally {
+    await rm(env.GIT_INDEX_FILE, { force: true });
+  }
 }
 
 /**

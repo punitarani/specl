@@ -51,19 +51,40 @@ export function changedRules(base: ContractIndex | undefined, contract: Contract
   return [...changed, ...removed];
 }
 
-/** The changed rules as Markdown: old and new wording, and every weakening, for the owner. */
-export function changedRulesMarkdown(rules: readonly ChangedRule[]): string[] {
-  if (rules.length === 0) {
+/** One changed rule as Markdown: its old and new wording, and every weakening. */
+function ruleBlock(rule: ChangedRule): string {
+  return [
+    `### ${rule.id}`,
+    `- Before: ${rule.before ?? '(new rule)'}`,
+    `- Now: ${rule.now ?? '(removed)'}`,
+    ...(rule.weakened.length > 0 ? [`- Weakened: ${rule.weakened.join('; ')}`] : []),
+    ...(rule.reason ? [`- Reason given: ${rule.reason}`] : []),
+  ].join('\n');
+}
+
+/**
+ * Each changed rule as a Markdown block, the weakened ones first, so a brief cut to its size limit
+ * keeps what the owner most needs to see.
+ */
+export function changedRuleBlocks(rules: readonly ChangedRule[]): { id: string; text: string }[] {
+  const weakened = rules.filter((rule) => rule.weakened.length > 0);
+  const others = rules.filter((rule) => rule.weakened.length === 0);
+  return [...weakened, ...others].map((rule) => ({ id: rule.id, text: ruleBlock(rule) }));
+}
+
+/**
+ * The changed rules section for the owner, with the blocks shown and the sentence that names the
+ * rules left out. No section when no rule changed.
+ */
+export function changedRulesMarkdown(
+  total: number,
+  blocks: readonly string[],
+  omitted: readonly string[],
+): string[] {
+  if (total === 0) {
     return [];
   }
-  const blocks = rules.map((rule) =>
-    [
-      `### ${rule.id}`,
-      `- Before: ${rule.before ?? '(new rule)'}`,
-      `- Now: ${rule.now ?? '(removed)'}`,
-      ...(rule.weakened.length > 0 ? [`- Weakened: ${rule.weakened.join('; ')}`] : []),
-      ...(rule.reason ? [`- Reason given: ${rule.reason}`] : []),
-    ].join('\n'),
-  );
-  return [`## Changed rules\n\nThe spec's owners review these.\n\n${blocks.join('\n\n')}`];
+  return [
+    ["## Changed rules\n\nThe spec's owners review these.", ...blocks, ...omitted].join('\n\n'),
+  ];
 }

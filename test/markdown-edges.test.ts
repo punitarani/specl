@@ -45,6 +45,17 @@ describe('Markdown edge cases', () => {
     expect(output).toContain('Proof');
   });
 
+  it('a field line written as a list item or indented is an error, not statement text', async () => {
+    const { code, output } = await compile(
+      plan(
+        '### listed: Listed fields\nIt SHALL hold.\nProof: test/a.test.ts > listed\n- Break: src/shop/a.ts `1` -> `2`\n  Risk: high',
+      ),
+    );
+    expect(code).not.toBe(0);
+    expect(output).toContain('"Break:" is indented or a list item');
+    expect(output).toContain('"Risk:" is indented or a list item');
+  });
+
   it('a test Proof and a command Proof on one rule is an error', async () => {
     const { code } = await compile(
       plan(
@@ -60,6 +71,17 @@ describe('Markdown edge cases', () => {
     );
     expect(code).toBe(0);
     expect(spec.criteria[0]?.text).toContain('Then: it shows');
+  });
+
+  it('a rule with no Proof is told to name a test in a Proof, not to put its ID in a test name', async () => {
+    const project = await createProject({
+      'specl.config.json': '{}',
+      'specs/shop.specl.md': plan('### bare: No Proof\nIt SHALL hold.'),
+      'src/shop/a.ts': 'export const a = 1;\n',
+    });
+    const evidence = await project.json<Evidence>('gate');
+    expect(evidence.results[0]).toMatchObject({ criterion: 'shop#bare', status: 'unlinked' });
+    expect(evidence.results[0]?.reason).toContain('Add "Proof: <file> > <test name>"');
   });
 
   it('a non-blocking question is not blocking, and build steps match 0.x-like slugs', async () => {

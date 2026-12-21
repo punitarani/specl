@@ -7,7 +7,7 @@ import type {
   RecipeResult,
   TestCase,
 } from '../model/evidence.ts';
-import { findKnownIds } from '../model/ids.ts';
+import { findKnownIds, isNumberedId } from '../model/ids.ts';
 import { changedSinceRecorded } from './digest.ts';
 import { proofMiss, testsForProof, unmatchedProof } from './proof-links.ts';
 import { judgeCases } from './cases.ts';
@@ -117,10 +117,14 @@ function unlinked(
   if (missed) {
     return { status: 'unlinked', reason: missed };
   }
+  // A rule ID such as `invoices#round-at-total` is never read from a test name: only a Proof links it.
+  const advice = isNumberedId(entry.id)
+    ? `No test names ${entry.id}. Put the ID in a test name.`
+    : `No Proof names a test for ${entry.id}. Add "Proof: <file> > <test name>" to the rule.`;
   const reason =
     tests.length > 0
       ? `A test result names ${entry.id}, but no file matched by the "tests" globs does. Check the globs in the config.`
-      : `No test names ${entry.id}. Put the ID in a test name.`;
+      : advice;
   return { status: 'unlinked', reason };
 }
 

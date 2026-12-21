@@ -15,6 +15,10 @@ export interface SpeclImport {
 /** `specs/cart.specl.ts` becomes `specs/cart.specl.md`. */
 const markdownPath = (source: string): string => source.replace(/\.specl\.[a-z]+$/, '.specl.md');
 
+/** A named file as the contract names its source: from the project root, with `/`. */
+const fromRoot = (root: string, file: string): string =>
+  path.relative(root, path.resolve(root, file)).split(path.sep).join('/');
+
 /**
  * Rewrites each TypeScript, YAML or JSON spec (or only those named) as a Markdown spec with the
  * same criterion IDs, and removes the old file, so tests and evidence stay linked. A spec that
@@ -28,11 +32,15 @@ export async function importSpecl(project: Project, only: readonly string[]): Pr
   const result: SpeclImport = { converted: [], kept: [] };
   const isSpec = globMatcher(project.config.specs);
   const isIgnored = globMatcher([...project.config.ignore, `${project.config.outDir}/**`]);
+  // `./specs/cart.specl.ts` names the same spec as `specs/cart.specl.ts`.
+  const wanted = new Set(only.map((file) => fromRoot(project.root, file)));
+  const seen = new Set<string>();
   for (const spec of compiled.contract.specs) {
     const source = spec.source ?? '';
-    if (source.endsWith('.md') || (only.length > 0 && !only.includes(source))) {
+    if (source.endsWith('.md') || (wanted.size > 0 && !wanted.has(source))) {
       continue;
     }
+    seen.add(source);
     const target = markdownPath(source);
     const converted = specToMarkdown(spec, source);
     if ('reason' in converted) {
@@ -47,6 +55,13 @@ export async function importSpecl(project: Project, only: readonly string[]): Pr
       await rm(path.join(project.root, source));
       result.converted.push({ from: source, to: target });
     }
+  }
+  // A named file that is no TypeScript, YAML or JSON spec would otherwise pass unseen.
+  for (const file of Array.from(wanted).filter((name) => !seen.has(name))) {
+    result.kept.push({
+      source: file,
+      reason: 'not a TypeScript, YAML or JSON spec this project reads',
+    });
   }
   return result;
 }

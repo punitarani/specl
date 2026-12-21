@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { testCommand } from '../src/breaks/run.ts';
 import { parseJUnit } from '../src/evidence/junit.ts';
 import type { Evidence } from '../src/model/evidence.ts';
 import { createProject } from './helpers/project.ts';
@@ -106,6 +107,20 @@ describe('Breaks in the gate', () => {
     }
   });
 
+  it('a test command that fails fails the gate even when no rule names the failing test', async () => {
+    const project = await invoices();
+    await project.write({
+      'specl.config.json': JSON.stringify({
+        junit: ['junit.xml'],
+        tests: ['test/**'],
+        test: 'node run.mjs {files} && node -e "process.exit(3)"',
+      }),
+    });
+    const evidence = await project.json<Evidence>('gate', '--run');
+    expect(evidence.ok).toBe(false);
+    expect(evidence.problems.map((problem) => problem.code)).toContain('tests-failed');
+  });
+
   it('a bug that only crashes the tests is not caught', async () => {
     const crash = `Break: src/totals.mjs \`${SUM}\` -> \`lines.nope.length\``;
     const result = await gate(await invoices({ breakLine: crash }), '--run');
@@ -188,6 +203,14 @@ describe('Breaks in the gate', () => {
   });
 });
 
+describe('the test command of a Break run', () => {
+  it('puts each test file in {files} as it is named, a "$" included', () => {
+    expect(testCommand('run {files}', ['test/a$&b.test.ts', "test/$'c.test.ts"], 'linux')).toBe(
+      "run 'test/a$&b.test.ts' 'test/$'\\''c.test.ts'",
+    );
+  });
+});
+
 describe('crashes in JUnit reports', () => {
   it.each([
     [
@@ -235,5 +258,19 @@ describe('crashes in JUnit reports', () => {
   ])('%s', (_, body, crash) => {
     const [test] = parseJUnit(`<testsuite><testcase name="t">${body}</testcase></testsuite>`);
     expect(test?.crash === true).toBe(crash);
+  });
+
+  it('a "<!--" that a test printed inside CDATA hides no later test case', () => {
+    const xml = [
+      '<testsuite>',
+      '<testcase name="a"><system-out><![CDATA[<!-- partial html ]]></system-out></testcase>',
+      '<testcase name="b"><failure type="AssertionError" message="x"/></testcase>',
+      '<!-- written by the runner -->',
+      '</testsuite>',
+    ].join('');
+    expect(parseJUnit(xml).map((test) => [test.name, test.status])).toEqual([
+      ['a', 'passed'],
+      ['b', 'failed'],
+    ]);
   });
 });

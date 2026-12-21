@@ -142,12 +142,15 @@ function readCaseTag(scan: Scan, tag: Tag): void {
  * This is a small scanner for that format, not a general XML parser.
  */
 export function parseJUnit(xml: string): TestCase[] {
-  // CDATA is kept as escaped text, so a failure's text can be read, and comments are dropped.
-  const body = xml
-    .replaceAll(/<!--[\s\S]*?-->/g, '')
-    .replaceAll(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, text: string) =>
-      text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
-    );
+  // CDATA is kept as escaped text, so a failure's text can be read, and comments are dropped. One
+  // pass, left to right, so a `<!--` that a test printed inside CDATA starts no comment.
+  const body = xml.replaceAll(
+    /<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->/g,
+    (_, text: string | undefined) =>
+      text === undefined
+        ? ''
+        : text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+  );
   const scan: Scan = { cases: [], suites: [] };
   for (const match of body.matchAll(TAG)) {
     const [whole, slash, name = '', attributeSource = '', selfClosing] = match;

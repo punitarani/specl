@@ -76,6 +76,16 @@ describe('specl ready', () => {
       'ready-question-blocking',
     ],
     [
+      'a blocking open question in a numbered list',
+      ['- [ ] Credit notes? Not blocking.', '1. [ ] Credit notes? Blocking.'],
+      'ready-question-blocking',
+    ],
+    [
+      'a rule resting on an open decision in a "+" list',
+      ['- **Round once.**', '+ [ ] **Round once.**'],
+      'ready-decision-open',
+    ],
+    [
       'a planned rule in no step',
       ['1. [ ] Monthly run: one-per-month', '1. [ ] Monthly run'],
       'ready-not-in-build-order',

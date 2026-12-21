@@ -168,7 +168,10 @@ const keptScope = (before: BaseCriterion, now: CriterionEntry): boolean =>
 
 /** Labels the criterion carried at the base and carries no more: a label gate would now skip it. */
 function lostLabels(before: BaseCriterion, now: CriterionEntry): string[] {
-  const lost = (before.labels ?? []).filter((label) => !now.labels.includes(label));
+  // A Markdown plan's `step-<n>` labels come from its Build order, so renumbering steps is planning.
+  const lost = (before.labels ?? []).filter(
+    (label) => !now.labels.includes(label) && !/^step-\d+$/.test(label),
+  );
   return lost.length > 0 ? [`stripped of label ${lost.join(', ')}`] : [];
 }
 

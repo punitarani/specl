@@ -162,13 +162,16 @@ function listItems(lines: readonly Line[], marker: RegExp): Line[] {
   return items;
 }
 
-const CHECKBOX = /^\s*(?:[-*]|\d+\.)\s+\[([ xX])\]\s+/;
+/** A list item's marker: `-`, `*`, `+`, `1.` or `1)`, as Markdown allows, so no item is lost. */
+const ITEM = /^(?:[-*+]|\d+[.)])\s+/;
+
+const CHECKBOX = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s+/;
 
 /** `- **Title.** text`, decided unless it is an unticked checkbox. */
 function decisionsOf(lines: readonly Line[]): Dictionary[] {
-  return listItems(lines, /^[-*]\s+/).map((item) => {
+  return listItems(lines, ITEM).map((item) => {
     const box = CHECKBOX.exec(item.text);
-    const rest = item.text.replace(CHECKBOX, '').replace(/^[-*]\s+/, '');
+    const rest = item.text.replace(CHECKBOX, '').replace(ITEM, '');
     const bold = /^\*\*(.+?)\*\*\s*(.*)$/.exec(rest);
     const title = (bold?.[1] ?? rest).replace(/[.:]\s*$/, '').trim();
     const text = (bold?.[2] ?? '').trim();
@@ -205,12 +208,9 @@ function buildOrderOf(reader: Reader, specId: string, lines: readonly Line[]): D
 
 /** `- [ ] Question? Blocking.` A question is blocking when it says so, and not "not blocking". */
 function questionsOf(lines: readonly Line[]): Dictionary[] {
-  return listItems(lines, /^[-*]\s+/).map((item) => {
+  return listItems(lines, ITEM).map((item) => {
     const box = CHECKBOX.exec(item.text);
-    const text = item.text
-      .replace(CHECKBOX, '')
-      .replace(/^[-*]\s+/, '')
-      .trim();
+    const text = item.text.replace(CHECKBOX, '').replace(ITEM, '').trim();
     const blocking = /\bblocking\b/i.test(text) && !/\b(?:not\s+|non-?)blocking\b/i.test(text);
     return { text, resolved: box?.[1] !== undefined && box[1] !== ' ', blocking };
   });

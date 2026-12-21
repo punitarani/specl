@@ -97,6 +97,16 @@ function fieldInTable(cells: readonly string[]): RuleField | undefined {
   return field && rest.every((cell) => cell === '') ? field.known : undefined;
 }
 
+/**
+ * The field a line names after a list marker or an indent, such as `- Break: ...` or `  Risk: high`.
+ * Markdown shows it as a field, but it is not read as one, so it would be lost in the statement.
+ */
+function displacedField(text: string): RuleField | undefined {
+  const bare = text.replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)?/, '');
+  const field = bare === text ? undefined : knownField(bare);
+  return field && field.name === field.known ? field.known : undefined;
+}
+
 /** Reads one line of a rule body into the parts. Returns a problem message, if any. */
 function readLine(parts: RuleParts, text: string): string | undefined {
   const cells = tableCells(text);
@@ -115,6 +125,10 @@ function readLine(parts: RuleParts, text: string): string | undefined {
     return field.name === field.known
       ? readField(parts, field.known, field.value)
       : `"${field.name}:" looks like "${field.known}:". Write it exactly, or the line is lost.`;
+  }
+  const displaced = displacedField(text);
+  if (displaced) {
+    return `"${displaced}:" is indented or a list item, so the line is lost. Start the line with "${displaced}:".`;
   }
   parts.statement.push(text.trim());
   return undefined;

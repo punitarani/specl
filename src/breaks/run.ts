@@ -64,7 +64,8 @@ export function testCommand(
   platform: NodeJS.Platform = process.platform,
 ): string {
   const quoted = files.map((file) => quoteFile(file, platform)).join(' ');
-  return command.replaceAll('{files}', quoted).trim();
+  // A function, so a `$&` or `$'` in a file name is not read as a replacement pattern.
+  return command.replaceAll('{files}', () => quoted).trim();
 }
 
 /** The results of the rule's tests: those that carry its ID, and those its Proof names. */
