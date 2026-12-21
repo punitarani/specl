@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import type { DriftFinding } from '../src/model/evidence.ts';
 import { createProject } from './helpers/project.ts';
 
@@ -87,6 +90,21 @@ describe('weakening goes to a person', () => {
     expect(brief.stdout).toContain('## Changed rules');
     expect(brief.stdout).toContain('- Before: The invoice SHALL round at total.');
     expect(brief.stdout).toContain('- Now: The invoice SHALL round each line.');
+  });
+
+  it('without node_modules, the base is compiled in a private directory removed after', async () => {
+    const project = await invoices();
+    const scratch = await mkdtemp(path.join(tmpdir(), 'specl-tmp-'));
+    const before = process.env['TMPDIR'];
+    process.env['TMPDIR'] = scratch;
+    onTestFinished(async () => {
+      process.env['TMPDIR'] = before;
+      await rm(scratch, { recursive: true, force: true });
+    });
+    await project.write({ 'specs/invoices.specl.md': spec([ROUND]) });
+    const found = await weakened(project);
+    expect(found.map((finding) => finding.criterion)).toEqual(['invoices#add-tax']);
+    expect(await readdir(scratch)).toEqual([]);
   });
 
   it('init --owner makes the team a code owner of the specs', async () => {

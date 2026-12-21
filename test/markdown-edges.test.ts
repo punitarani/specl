@@ -73,6 +73,50 @@ describe('Markdown edge cases', () => {
     expect(spec.buildOrder?.[0]?.rules).toEqual([spec.criteria[0]?.id]);
   });
 
+  it('a Rules section written twice keeps the rules of both', async () => {
+    const { code, spec } = await compile(
+      plan(
+        '### first: First\nIt SHALL hold.\nProof: test/a.test.ts > first',
+        '\n## Notes\n\nProse.\n\n## Rules\n\n### second: Second\nIt SHALL hold.\nProof: test/a.test.ts > second\n',
+      ),
+    );
+    expect(code).toBe(0);
+    expect(spec.criteria.map((rule) => rule.id)).toEqual(['shop#first', 'shop#second']);
+  });
+
+  it.each([
+    [
+      'a rule heading written with ##',
+      '## lost: Lost\nIt SHALL hold.',
+      'looks like a rule heading',
+    ],
+    [
+      'a rule under another section',
+      '## Notes\n\n### lost: Lost\nIt SHALL hold.',
+      'is under "## Notes"',
+    ],
+    ['a field before the first rule', '', 'is outside a rule'],
+  ])('%s is an error, not a lost rule', async (_, rest, message) => {
+    const rules = '### kept: Kept\nIt SHALL hold.\nProof: test/a.test.ts > kept';
+    const spec = rest
+      ? plan(rules, `\n${rest}\n`)
+      : plan(`Proof: test/a.test.ts > kept\n\n${rules}`);
+    const { code, output } = await compile(spec);
+    expect(code).not.toBe(0);
+    expect(output).toContain(message);
+  });
+
+  it('scaffold gives a rule ID a pytest name that Python can parse', async () => {
+    const project = await createProject({
+      'specl.config.json': '{}',
+      'specs/shop.specl.md': plan(
+        '### round-at-total: Rounds\nIt SHALL round.\nProof: planned (step 1)\n\n## Build order\n\n1. [ ] Round: round-at-total',
+      ),
+    });
+    const pytest = await project.specl('scaffold', '--framework', 'pytest');
+    expect(pytest.stdout).toContain('def test_shop_round_at_total():');
+  });
+
   it('a decision whose title starts with a digit compiles', async () => {
     const { code, spec } = await compile(
       plan(
@@ -137,6 +181,37 @@ describe('Proofs and ready', () => {
     const evidence = await project.json<Evidence>('gate');
     expect(evidence.results[0]).toMatchObject({ state: 'unproven' });
     expect(evidence.results[0]?.reason).toContain('removes');
+  });
+
+  it('a failing test fails its rule even while another Proof matches no test', async () => {
+    const project = await createProject({
+      'specl.config.json': JSON.stringify({ junit: ['junit.xml'] }),
+      'specs/shop.specl.md': plan(
+        '### two: Two proofs\nIt SHALL add and remove.\nProof: test/a.test.ts > adds\nProof: test/a.test.ts > removes',
+      ),
+      'src/shop/a.ts': 'export const a = 1;\n',
+      'test/a.test.ts': "it('adds'); it('removes');\n",
+      'junit.xml':
+        '<testsuites><testsuite name="test/a.test.ts"><testcase classname="test/a.test.ts" name="adds"><failure type="AssertionError" message="no"/></testcase></testsuite></testsuites>',
+    });
+    const evidence = await project.json<Evidence>('gate');
+    expect(evidence.ok).toBe(false);
+    expect(evidence.results[0]).toMatchObject({ status: 'failed', state: 'unproven' });
+  });
+
+  it('ready on one spec does not report the problems of another', async () => {
+    const project = await createProject({
+      'specl.config.json': '{}',
+      'specs/shop.specl.md': plan(
+        '### a: A\nIt SHALL hold.\nProof: planned (step 1)',
+        '\n## Build order\n\n1. [ ] A: a\n',
+      ),
+      'specs/broken.specl.md':
+        '# Broken\n\n## Rules\n\n### b: B\nIt SHALL hold.\nProofs: test/a.test.ts > b\n',
+      'src/shop/a.ts': 'export const a = 1;\n',
+    });
+    expect((await project.specl('ready', 'specs/shop.specl.md')).code).toBe(0);
+    expect((await project.specl('ready', 'specs/broken.specl.md')).code).not.toBe(0);
   });
 
   it('ready on a file that is not a Markdown spec is an error', async () => {

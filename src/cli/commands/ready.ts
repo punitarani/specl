@@ -43,10 +43,13 @@ export const readyCommand: Command = {
       (spec) => spec.source?.endsWith('.md') && (wanted.size === 0 || wanted.has(spec.source)),
     );
     const sources = new Set(specs.map((spec) => spec.source));
-    // Only the specs being checked: a TypeScript spec's warnings are the gate's business.
+    // Only the specs being checked: a TypeScript spec's warnings are the gate's business, and so
+    // are the problems of a Markdown spec that was not named. A named spec that does not compile
+    // is in no contract, so its problems are kept by its file.
+    const checked = (file: string): boolean =>
+      sources.has(file) || (wanted.size === 0 ? file.endsWith('.md') : wanted.has(file));
     const problems = compiled.problems.filter(
-      (problem) =>
-        problem.file === undefined || sources.has(problem.file) || problem.file.endsWith('.md'),
+      (problem) => problem.file === undefined || checked(problem.file),
     );
     problems.push(...unknownSpecs(wanted, sources, problems));
     for (const spec of specs) {

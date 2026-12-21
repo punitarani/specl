@@ -25,7 +25,8 @@ function javascriptTest(entry: CriterionEntry): string {
 }
 
 function pythonTest(entry: CriterionEntry): string {
-  const name = `test_${entry.id.toLowerCase().replaceAll('-', '_')}`;
+  // A rule ID such as `invoices#round-at-total` holds `#`, which would end the Python line there.
+  const name = `test_${entry.id.toLowerCase().replaceAll(/[^a-z0-9]+/g, '_')}`;
   const doc = [`${entry.id}: ${entry.criterion.title}`, ...statementLines(entry.criterion)].join(
     '\n    ',
   );

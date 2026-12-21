@@ -277,7 +277,8 @@ assertion: an error, a crash (a `TypeError` in pytest's or Vitest's report) or a
 passes fails the rule. A Break whose old text no longer occurs exactly once, or that touches a test
 or spec file, fails the gate as `break-stale` without running anything. Only the Breaks whose spec,
 own files or linked tests changed since the drift base run; results are kept in `.specl/breaks.json`,
-bound to content, and `--breaks all` runs every one, for a nightly job.
+bound to content, and `--breaks all` runs every one, for a nightly job. A run with a Break planted
+that outlives ten minutes (`SPECL_BREAK_TIMEOUT_MS`) is stopped and does not count as caught.
 
 ## Statuses
 

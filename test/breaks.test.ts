@@ -92,6 +92,20 @@ describe('Breaks in the gate', () => {
     expect(result.reason).toContain('Break 1 (src/totals.mjs) was not caught');
   });
 
+  it('a bug that hangs the tests is stopped, not caught, and the code is restored', async () => {
+    process.env['SPECL_BREAK_TIMEOUT_MS'] = '1500';
+    try {
+      const hang = `Break: src/totals.mjs \`${SUM}\` -> \`(() => { for (;;) {} })()\``;
+      const project = await invoices({ breakLine: hang });
+      const result = await gate(project, '--run');
+      expect(result.status).toBe('failed');
+      expect(result.reason).toContain('did not finish');
+      expect(await project.read('src/totals.mjs')).toBe(CODE);
+    } finally {
+      delete process.env['SPECL_BREAK_TIMEOUT_MS'];
+    }
+  });
+
   it('a bug that only crashes the tests is not caught', async () => {
     const crash = `Break: src/totals.mjs \`${SUM}\` -> \`lines.nope.length\``;
     const result = await gate(await invoices({ breakLine: crash }), '--run');
@@ -135,6 +149,35 @@ describe('Breaks in the gate', () => {
     expect(await gate(project)).toMatchObject({ status: 'unverified' });
   });
 
+  it('with --label, only the Breaks of the selected rules are checked and run', async () => {
+    const other = [
+      '',
+      '### also-rounds: Also rounds',
+      'The invoice total SHALL be rounded.',
+      'Proof: test/totals.test.mjs > rounds at the total',
+      'Break: src/totals.mjs `no such code` -> `x`',
+      '',
+      '## Build order',
+      '',
+      '1. [x] Totals: round-at-total',
+      '2. [x] Again: also-rounds',
+    ].join('\n');
+    const project = await invoices({ breakLine: `${BREAK}\n${other}` });
+    const all = await gate(project, '--run');
+    expect(all.stale).toHaveLength(1);
+    const one = await gate(project, '--run', '--label', 'step-1');
+    expect(one).toMatchObject({ ok: true, status: 'passed', stale: [] });
+  });
+
+  it('a Break run reads and restores the reports the --junit globs name', async () => {
+    const project = await invoices();
+    const config = { junit: ['reports/*.xml'], tests: ['test/**'], test: 'node run.mjs {files}' };
+    await project.write({ 'specl.config.json': JSON.stringify(config) });
+    const result = await gate(project, '--run', '--junit', 'junit.xml');
+    expect(result).toMatchObject({ ok: true, status: 'passed' });
+    expect(await project.read('junit.xml')).toContain('rounds at the total"/>');
+  });
+
   it('--breaks all runs a Break whose stored result still holds', async () => {
     const project = await invoices();
     await project.specl('gate', '--run');
@@ -169,6 +212,21 @@ describe('crashes in JUnit reports', () => {
     ],
     ['PHPUnit, an expectation', '<failure type="PHPUnit\\ExpectationFailedException"/>', false],
     ['xUnit, an assert', '<failure type="Xunit.Sdk.EqualException" message="x"/>', false],
+    [
+      'Playwright, a failed expect under its FAILURE type',
+      '<failure type="FAILURE" message="a.spec.ts:3:5 adds">Error: expect(received).toBe(expected)</failure>',
+      false,
+    ],
+    [
+      'node:test, a failed assert under its testCodeFailure type',
+      '<failure type="testCodeFailure" message="x">AssertionError [ERR_ASSERTION]: x</failure>',
+      false,
+    ],
+    [
+      'node:test, a TypeError under its testCodeFailure type',
+      '<failure type="testCodeFailure" message="x">TypeError: x is undefined</failure>',
+      true,
+    ],
     [
       'Jest, a TypeError without type',
       '<failure>TypeError: x is undefined\n at a.js:1</failure>',

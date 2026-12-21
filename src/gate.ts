@@ -197,10 +197,16 @@ async function freshnessInputs(
     : { changes };
 }
 
-const breakOptions = (run: boolean, options: GateOptions) => ({
+const breakOptions = (
+  run: boolean,
+  options: GateOptions,
+  only: ReadonlySet<string> | undefined,
+) => ({
   run,
   all: options.allBreaks === true,
   ...(options.base ? { base: options.base } : {}),
+  ...(only ? { only } : {}),
+  junit: options.junit ?? [],
 });
 
 /** Links, results and verdicts: everything the gate reads about the proof of each criterion. */
@@ -258,7 +264,7 @@ async function judgeProof(
   const breaks = await judgeBreaks(project, contract, {
     results: verdicts,
     links: trace.links,
-    options: breakOptions(run, options),
+    options: breakOptions(run, options, only),
   });
   const problems = [...trace.problems, ...junit.problems, ...attested.problems, ...breaks.problems];
   return { trace, results: breaks.results, problems };

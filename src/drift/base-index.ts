@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -27,28 +27,8 @@ async function committedIndex(project: Project, commit: string) {
   }
 }
 
-/**
- * Where the tree of `commit` is unpacked. Under `node_modules` when the project has one, so a
- * TypeScript spec there still resolves its imports and no glob of the project reads the copy. The
- * name holds the project's directory too, so two projects of one repository never share a copy.
- */
-async function checkoutDir(project: Project, commit: string): Promise<string> {
-  const modules = path.join(project.root, 'node_modules');
-  const parent = (await exists(modules))
-    ? path.join(modules, '.cache', 'specl', 'base')
-    : path.join(tmpdir(), 'specl-base');
-  const where = createHash('sha256').update(path.resolve(project.root)).digest('hex').slice(0, 12);
-  return path.join(parent, `${commit}-${where}`);
-}
-
-/** Unpacks the project's tree at `commit` once; later calls reuse it. */
-async function unpack(project: Project, commit: string): Promise<string> {
-  const dir = await checkoutDir(project, commit);
-  const done = path.join(dir, '.specl-unpacked');
-  if (await exists(done)) {
-    return dir;
-  }
-  await rm(dir, { recursive: true, force: true });
+/** Writes the project's tree at `commit` into the new directory `dir`. */
+async function extract(project: Project, commit: string, dir: string): Promise<void> {
   await mkdir(dir, { recursive: true });
   const archive = `${dir}.tar`;
   // Run from the project's directory, `git archive <commit>` holds that directory's files only,
@@ -58,8 +38,60 @@ async function unpack(project: Project, commit: string): Promise<string> {
   });
   await run('tar', ['-xf', archive, '-C', dir]);
   await rm(archive, { force: true });
+}
+
+/**
+ * Where the tree of `commit` is kept between runs: under `node_modules`, so a TypeScript spec there
+ * still resolves its imports and no glob of the project reads the copy. The name holds the
+ * project's directory too, so two projects of one repository never share a copy. `undefined` when
+ * the project has no `node_modules`.
+ */
+async function cacheDir(project: Project, commit: string): Promise<string | undefined> {
+  const modules = path.join(project.root, 'node_modules');
+  if (!(await exists(modules))) {
+    return undefined;
+  }
+  const where = createHash('sha256').update(path.resolve(project.root)).digest('hex').slice(0, 12);
+  return path.join(modules, '.cache', 'specl', 'base', `${commit}-${where}`);
+}
+
+/** Unpacks the project's tree at `commit` into `dir` once; later calls reuse it. */
+async function cached(project: Project, commit: string, dir: string): Promise<string> {
+  const done = path.join(dir, '.specl-unpacked');
+  if (await exists(done)) {
+    return dir;
+  }
+  await rm(dir, { recursive: true, force: true });
+  await extract(project, commit, dir);
   await mkdir(done);
   return dir;
+}
+
+/** The index compiled from the specs of the tree at `dir`, with the project's config. */
+async function compiledIn(project: Project, dir: string) {
+  const base = await loadProject(dir, project.configFile);
+  const compiled = await compileContract(base);
+  return compiled.ok ? buildIndex(compiled.contract) : undefined;
+}
+
+/**
+ * The index compiled from the tree at `commit`: from the cached copy under `node_modules`, or,
+ * without one, from a private directory of this run, made by `mkdtemp` and removed after. A shared
+ * path under the system temp directory would let another user plant the specs and config it runs.
+ */
+async function compiledAt(project: Project, commit: string) {
+  const dir = await cacheDir(project, commit);
+  if (dir) {
+    return compiledIn(project, await cached(project, commit, dir));
+  }
+  const scratch = await mkdtemp(path.join(tmpdir(), 'specl-base-'));
+  try {
+    const tree = path.join(scratch, 'tree');
+    await extract(project, commit, tree);
+    return await compiledIn(project, tree);
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
 }
 
 /**
@@ -73,10 +105,7 @@ export async function indexAt(project: Project, commit: string) {
     return committed;
   }
   try {
-    const dir = await unpack(project, commit);
-    const base = await loadProject(dir, project.configFile);
-    const compiled = await compileContract(base);
-    return compiled.ok ? buildIndex(compiled.contract) : undefined;
+    return await compiledAt(project, commit);
   } catch {
     return undefined;
   }

@@ -54,6 +54,14 @@ const TRAILING = /:\d+:\s*([\w.$]*(?:Error|Exception))\s*$/;
 const ASSERTION = /assert|expectation|^Xunit\.Sdk\./i;
 
 /**
+ * The `type` attribute when it names an exception. Some runners write a fixed category there
+ * instead (Playwright `FAILURE`, node:test `testCodeFailure`, cargo-nextest `test failure`), which
+ * says nothing about the cause, so the message and the text are read instead.
+ */
+const exceptionType = (type: string | undefined): string | undefined =>
+  type && (/(?:Error|Exception)$/.test(type) || ASSERTION.test(type)) ? type : undefined;
+
+/**
  * Whether a failure is a crash rather than a failed assertion (ADR-031): an `<error>`, or a
  * `<failure>` whose type, or the exception its message or text names, is not an assertion error.
  * jest-junit writes no type or message, only the text, which starts with the exception.
@@ -65,7 +73,7 @@ function isCrash(tag: string, attributes: Record<string, string>, text: string):
   }
   const trimmed = text.trim();
   const named =
-    attributes.type ||
+    exceptionType(attributes.type) ||
     NAMED.exec(attributes.message ?? '')?.[1] ||
     TRAILING.exec(trimmed.split('\n').at(-1) ?? '')?.[1] ||
     NAMED.exec(trimmed)?.[1];
