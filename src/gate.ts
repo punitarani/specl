@@ -5,7 +5,7 @@ import { checkDrift, type DriftOptions } from './drift/check.ts';
 import { changedSince, headCommit, isDirty } from './drift/git.ts';
 import { readRunInputs, recordFileOf } from './evidence/digest.ts';
 import { selectByLabels } from './evidence/labels.ts';
-import { currentInputs, latestChanges, modifiedAt } from './evidence/freshness.ts';
+import { currentInputs, inputsOf, latestChanges, modifiedAt } from './evidence/freshness.ts';
 import { parseJUnit } from './evidence/junit.ts';
 import { weakProofProblems } from './evidence/signals.ts';
 import { deferredProofProblems } from './evidence/tier-records.ts';
@@ -89,7 +89,18 @@ async function runAllRecipes(
   project: Project,
   contract: Contract,
   links: ReadonlyMap<string, Link[]>,
-  { commit, tier, only }: { commit: string | null; tier?: string; only?: ReadonlySet<string> },
+  {
+    commit,
+    tier,
+    only,
+    junit = [],
+  }: {
+    commit: string | null;
+    tier?: string;
+    only?: ReadonlySet<string>;
+    /** Report globs given to this gate run, besides the config's. */
+    junit?: readonly string[];
+  },
 ) {
   const tiers = { tiers: project.config.tiers, gatedTier: tier };
   const recipes = contract.criteria.filter(
@@ -99,14 +110,15 @@ async function runAllRecipes(
       (!only || only.has(entry.id)) &&
       !isDeferred(entry, tiers),
   );
-  const inputs =
-    recipes.length > 0
-      ? await currentInputs(project, contract, links, reportGlobs(project.config.junit))
-      : new Map();
+  // The same reports the verdicts leave out, so a recipe is judged on the files it was bound to.
+  const exclude = reportGlobs([...project.config.junit, ...junit]);
   const results = [];
   for (const entry of recipes) {
-    const recorded = Object.fromEntries(inputs.get(entry.id) ?? []);
-    results.push(await runRecipe(entry, project.root, commit, recorded));
+    const result = await runRecipe(entry, project.root, commit);
+    results.push({
+      ...result,
+      inputs: await inputsOf(project, { contract, entry }, links, exclude),
+    });
   }
   await saveRecipeResults(project, results);
 }
@@ -141,14 +153,26 @@ async function freshnessInputs(
   project: Project,
   contract: Contract,
   links: ReadonlyMap<string, Link[]>,
-  { junit, recipes }: { junit: TestResults; recipes: ReadonlyMap<string, RecipeResult> },
+  {
+    junit,
+    extraJunit,
+    recipes,
+  }: {
+    junit: TestResults;
+    extraJunit: readonly string[];
+    recipes: ReadonlyMap<string, RecipeResult>;
+  },
 ) {
-  const exclude = reportGlobs([...project.config.junit, ...junit.files]);
+  const exclude = reportGlobs([...project.config.junit, ...extraJunit, ...junit.files]);
   const changes = await latestChanges(project, contract, links, exclude);
   const recorded =
     junit.reportInputs.size > 0 || Array.from(recipes.values()).some((result) => result.inputs);
   return recorded
-    ? { changes, inputs: await currentInputs(project, contract, links, exclude) }
+    ? {
+        changes,
+        inputs: await currentInputs(project, contract, links, exclude),
+        notInput: globMatcher(exclude),
+      }
     : { changes };
 }
 
@@ -174,13 +198,18 @@ async function judgeProof(
       commit,
       ...(options.tier ? { tier: options.tier } : {}),
       ...(only ? { only } : {}),
+      junit: options.junit ?? [],
     });
   }
   const junit = await readTestResults(project, options.junit ?? []);
   const attested = await readAttestations(project);
   const recipes = await readRecipeResults(project);
   const freshness = project.config.checkFreshness
-    ? await freshnessInputs(project, contract, trace.links, { junit, recipes })
+    ? await freshnessInputs(project, contract, trace.links, {
+        junit,
+        extraJunit: options.junit ?? [],
+        recipes,
+      })
     : {};
   const results = judgeContract({
     contract,
@@ -226,7 +255,9 @@ export async function runGate(project: Project, options: GateOptions = {}): Prom
     options.skipGeneratedCheck || !compiled.ok ? [] : await generatedProblems(project, contract);
   const problems = [
     ...compiled.problems,
-    ...selection.problems,
+    // A spec that does not compile carries no labels, so its labels would read as unknown and the
+    // refusal would hide the compile errors that fail the gate anyway.
+    ...(compiled.ok ? selection.problems : []),
     ...(await workspaceProblems(project, contract)),
     ...stale,
     ...proof.problems,

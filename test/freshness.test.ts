@@ -103,6 +103,14 @@ describe('results bound to content', () => {
     expect(failing.code).toBe(3);
   });
 
+  it('FRESH-003: specl record still runs the tests and passes their exit code when a spec is broken', async () => {
+    const project = await recorded();
+    await project.write({ 'specs/cart.specl.yaml': SPEC.replace('verify: test', 'verify: nope') });
+    const broken = await project.specl('record', '--', 'node', 'run-tests.mjs', '3');
+    expect(broken.code).toBe(3);
+    expect(broken.stderr).toContain('no record is written');
+  });
+
   it('FRESH-003: a file that changes while the tests run is left out of the record', async () => {
     const project = await recorded({
       'run-tests.mjs': `${RUNNER.replace('process.exit', "writeFileSync('src/cart.ts', 'changed');\nprocess.exit")}`,
@@ -136,5 +144,73 @@ describe('recipes bound to content', () => {
     await project.write({ 'src/cart.ts': 'export const add = 2;\n' });
     expect(await statuses(project)).toMatchObject({ status: 'stale' });
     expect((await statuses(project)).reason).toContain('src/cart.ts changed after the recipe ran');
+  });
+
+  it('FRESH-004: a report given with --junit is never an input of a recipe', async () => {
+    const project = await createProject({
+      'specs/cart.specl.yaml': RECIPE_SPEC.replace('scope: [src/**]', 'scope: [src/**, out/**]'),
+      'src/cart.ts': 'export const add = 1;\n',
+      'out/junit.xml': junitReport({ 'CART-001: adds': 'passed' }),
+    });
+    await project.specl('compile');
+    const evidence = await project.json<Evidence>(
+      'gate',
+      '--strict',
+      '--run',
+      '--junit',
+      'out/junit.xml',
+    );
+    expect(evidence.results[0]).toMatchObject({ criterion: 'CART-001', status: 'passed' });
+  });
+
+  it('FRESH-004: a recipe that writes a file in its own scope stays passed', async () => {
+    const project = await createProject({
+      'specs/cart.specl.yaml': SPEC.replace(
+        'verify: test',
+        `verify:\n      kind: recipe\n      steps:\n        - run: node -e "require('fs').writeFileSync('src/built.txt', String(Date.now()))"`,
+      ),
+      'src/cart.ts': 'export const add = 1;\n',
+    });
+    await project.specl('compile');
+    expect((await project.specl('run')).code).toBe(0);
+    expect((await statuses(project)).status).toBe('passed');
+  });
+
+  it('FRESH-004: a report given with --junit after specl run is not a removed input', async () => {
+    const project = await createProject({
+      'specs/cart.specl.yaml': RECIPE_SPEC.replace('scope: [src/**]', 'scope: [src/**, out/**]'),
+      'src/cart.ts': 'export const add = 1;\n',
+      'out/junit.xml': junitReport({ 'CART-001: adds': 'passed' }),
+    });
+    await project.specl('compile');
+    expect((await project.specl('run')).code).toBe(0);
+    const evidence = await project.json<Evidence>('gate', '--strict', '--junit', 'out/junit.xml');
+    expect(evidence.results[0]).toMatchObject({ criterion: 'CART-001', status: 'passed' });
+  });
+
+  it('FRESH-004: a recipe that runs after another changed its scope records what it ran on', async () => {
+    const writer = [
+      '  - id: CART-002',
+      '    title: Generates',
+      '    when: the generator runs',
+      '    then: the cart module is written',
+      '    scope: [gen/**]',
+      '    verify:',
+      '      kind: recipe',
+      '      steps:',
+      `        - run: node -e "require('fs').writeFileSync('src/cart.ts', 'export const add = 3;')"`,
+    ].join('\n');
+    const project = await createProject({
+      // The writer runs first, then the recipe whose scope it changed.
+      'specs/cart.specl.yaml': RECIPE_SPEC.replace('criteria:', `criteria:\n${writer}`),
+      'src/cart.ts': 'export const add = 1;\n',
+      'gen/x.ts': 'export {};\n',
+    });
+    await project.specl('compile');
+    const evidence = await project.json<Evidence>('gate', '--strict', '--run');
+    expect(evidence.results.map((result) => [result.criterion, result.status])).toEqual([
+      ['CART-002', 'passed'],
+      ['CART-001', 'passed'],
+    ]);
   });
 });

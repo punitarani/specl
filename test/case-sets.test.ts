@@ -106,6 +106,15 @@ describe('case sets', () => {
     expect(one.problems[0]).toMatchObject({ code: 'case-set-unknown' });
     expect(one.problems[0]?.message).toContain('CART-001 names case set "engines"');
 
+    // A name every object inherits is still not a declared set.
+    const inherited = await project(
+      { drivers: ['sqlite'] },
+      '{ kind: test, caseSet: constructor }',
+    );
+    const named = await inherited.json<{ problems: { code: string }[] }>('compile');
+    expect(named.exitCode).toBe(1);
+    expect(named.problems.map((x) => x.code)).toContain('case-set-unknown');
+
     const both = await project(
       { drivers: ['sqlite'] },
       '{ kind: test, cases: [a], caseSet: drivers }',

@@ -123,3 +123,18 @@ export async function currentInputs(
   }
   return inputs;
 }
+
+/**
+ * The digest of every file one criterion's proof depends on, read now. Read right after its
+ * recipe runs, so what an earlier recipe changed, and what this one wrote in its own scope, such as
+ * a build output, counts as what it ran on, as the run time did before results carried digests.
+ */
+export async function inputsOf(
+  project: Project,
+  { contract, entry }: { contract: Contract; entry: Contract['criteria'][number] },
+  links: ReadonlyMap<string, Link[]>,
+  exclude: readonly string[] = [],
+): Promise<Record<string, string>> {
+  const inputs = await currentInputs(project, { ...contract, criteria: [entry] }, links, exclude);
+  return Object.fromEntries(inputs.get(entry.id) ?? []);
+}

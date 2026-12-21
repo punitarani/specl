@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { glob } from 'tinyglobby';
+import { glob, isDynamicPattern } from 'tinyglobby';
 import { z } from 'zod';
 import { SpeclError } from '../errors.ts';
 import { findFiles, readTextIfExists, toPosix } from '../fs.ts';
@@ -52,10 +52,24 @@ async function listedDirs(root: string, patterns: readonly string[]): Promise<st
   const found = await glob(globbed, {
     cwd: root,
     onlyDirectories: true,
+    // A literal directory, such as `services/api`, names that directory, not every one below it.
+    expandDirectories: false,
     ignore: ['**/node_modules/**', '**/.git/**'],
   });
   const dirs = found.map((dir) => toPosix(dir).replace(/\/$/, ''));
   return Array.from(new Set([...(literal.length > 0 ? ['.'] : []), ...dirs])).toSorted();
+}
+
+/**
+ * Directories the workspace names without a glob, such as `services/api`, that are not there. A
+ * glob finds nothing for them, so without this a moved or misspelled project would drop out.
+ */
+function missingDirs(patterns: readonly string[], found: readonly string[]): string[] {
+  return patterns
+    .filter((pattern) => !isRoot(pattern) && !pattern.startsWith('!'))
+    .filter((pattern) => !isDynamicPattern(pattern))
+    .map((pattern) => path.posix.normalize(toPosix(pattern)).replace(/\/$/, ''))
+    .filter((dir) => !found.includes(dir));
 }
 
 /** A project lives in a directory with a specl config, or with files its spec globs match. */
@@ -68,15 +82,30 @@ async function projectIn(root: string, dir: string): Promise<Project | undefined
   return specs.length > 0 ? project : undefined;
 }
 
+/**
+ * A project at the root that the workspace does not list is never compiled or gated by a command
+ * at the root, so a root gate would pass without judging it. That is refused.
+ */
+async function refuseUnlistedRoot(root: string, dirs: readonly string[]): Promise<void> {
+  if (dirs.includes('.') || !(await projectIn(root, '.'))) {
+    return;
+  }
+  throw new SpeclError(
+    `The root of this workspace holds a specl project that ${WORKSPACE_FILE} does not list, so no command at the root would compile or gate it. Add "." to "projects".`,
+  );
+}
+
 /** Loads the workspace whose file is in `root`. `undefined` when there is none. */
 export async function loadWorkspace(root: string): Promise<LoadedWorkspace | undefined> {
   const workspace = await readWorkspace(root);
   if (!workspace) {
     return undefined;
   }
+  const dirs = await listedDirs(root, workspace.projects);
+  await refuseUnlistedRoot(root, dirs);
   const members: Member[] = [];
-  const skipped: string[] = [];
-  for (const dir of await listedDirs(root, workspace.projects)) {
+  const skipped = missingDirs(workspace.projects, dirs);
+  for (const dir of dirs) {
     const project = await projectIn(root, dir);
     if (project) {
       members.push({ dir, project });
@@ -84,7 +113,7 @@ export async function loadWorkspace(root: string): Promise<LoadedWorkspace | und
       skipped.push(dir);
     }
   }
-  return { root, outDir: workspace.outDir, members, skipped };
+  return { root, outDir: workspace.outDir, members, skipped: skipped.toSorted() };
 }
 
 /**

@@ -102,11 +102,20 @@ export const statusCommand: Command = {
 /** The gate at a workspace root: every project, or the ones named with --project. */
 async function workspaceGate(invocation: WorkspaceInvocation, save: boolean): Promise<number> {
   const { workspace, flags, report } = invocation;
+  const tier = stringFlag(flags, 'tier');
+  if (tier !== undefined && !workspace.members.some((m) => m.project.config.tiers.includes(tier))) {
+    throw new SpeclError(`Unknown tier "${tier}". No project of this workspace lists it in tiers.`);
+  }
+  // A project that does not declare the tier has nothing in it, so it is gated without one.
+  const flagsFor = (project: Project) =>
+    tier !== undefined && !project.config.tiers.includes(tier)
+      ? { ...flags, tier: undefined }
+      : flags;
   const verdict = await gateWorkspace(workspace, {
     names: listFlag(flags, 'project'),
     save,
     options: (project: Project) => ({
-      ...gateOptions({ flags, project }),
+      ...gateOptions({ flags: flagsFor(project), project }),
       ...(save ? {} : { runRecipes: false }),
     }),
   });

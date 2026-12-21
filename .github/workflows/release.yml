@@ -130,6 +130,8 @@ jobs:
   executables:
     # A standalone specl for repositories without Node or Bun (ADR-024). It reads YAML and JSON
     # specs and configs. Attached to the GitHub release; nothing is published anywhere else.
+    # Built only once publish has checked the version, the tag and main, and run pnpm check.
+    needs: publish
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
     permissions:

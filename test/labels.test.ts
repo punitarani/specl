@@ -98,6 +98,15 @@ describe('labels', () => {
     expect(typo.stderr).toContain('No criterion carries the label "fats"');
   });
 
+  it('PROOF-006: a label gate on a spec that does not compile reports the compile error', async () => {
+    const p = await labeledProject();
+    await p.write({ 'specs/cart.specl.yaml': cart().replace('verify: test', 'verify: nope') });
+    const broken = await p.json<Evidence>('gate', '--label', 'fast');
+    expect(broken.exitCode).toBe(1);
+    expect(broken.problems.map((x) => x.code)).toContain('spec-invalid');
+    expect(broken.problems.map((x) => x.code)).not.toContain('label-unknown');
+  });
+
   it('DRIFT-014: removing a label from an active criterion is an amendment', async () => {
     const p = await labeledProject();
     await p.commitAll();

@@ -1,9 +1,11 @@
 import path from 'node:path';
 import { SpeclError } from '../../errors.ts';
 import { globMatcher, readTextIfExists } from '../../fs.ts';
-import { filesOfPatch, withPatch } from '../../planted/patch.ts';
+import { recordFileOf } from '../../evidence/digest.ts';
+import { canonicalId } from '../../model/ids.ts';
+import { filesOfPatch, keepingFiles, withPatch } from '../../planted/patch.ts';
 import type { Project } from '../../project.ts';
-import { requireContract, stringFlag, type Command } from '../command.ts';
+import { listFlag, requireContract, stringFlag, type Command } from '../command.ts';
 import { runUserCommand } from '../run-command.ts';
 
 /** Why the patch cannot prove anything, or `undefined` when it is planted in the code. */
@@ -33,11 +35,38 @@ async function refusal(
     : `The patch touches nothing in the scope of ${criterion} (${entry.scope.join(', ') || 'none'}).`;
 }
 
+/**
+ * The test command without the patch, then with it when that passed. The JUnit reports, configured
+ * or given with `--junit`, and their records are put back afterwards, so the gate never reads a run
+ * of the planted bug.
+ */
+async function bothRuns(
+  project: Project,
+  run: {
+    patchFile: string;
+    files: readonly string[];
+    command: readonly string[];
+    junit: readonly string[];
+  },
+): Promise<{ baseline: number; patched: number | null }> {
+  const junit = [...project.config.junit, ...run.junit];
+  return keepingFiles(project.root, [...junit, ...junit.map(recordFileOf)], async () => {
+    const baseline = await runUserCommand(run.command, project.root);
+    if (baseline !== 0) {
+      return { baseline, patched: null };
+    }
+    const patched = await withPatch(project.root, run.patchFile, run.files, () =>
+      runUserCommand(run.command, project.root),
+    );
+    return { baseline, patched };
+  });
+}
+
 export const plantedCommand: Command = {
   name: 'planted',
   summary: 'Check that the tests catch a known bug: apply a patch, run them, and restore the code.',
-  usage: '<patch> [--criterion <id>] -- <test command>...',
-  options: { criterion: { type: 'string' } },
+  usage: '<patch> [--criterion <id>] [--junit <glob>]... -- <test command>...',
+  options: { criterion: { type: 'string' }, junit: { type: 'string', multiple: true } },
   async run({ project, args, flags, report }) {
     const [patch, ...command] = args;
     if (patch === undefined || command.length === 0) {
@@ -46,26 +75,28 @@ export const plantedCommand: Command = {
       );
     }
     const patchFile = path.resolve(project.root, patch);
-    const text = await readTextIfExists(patchFile);
-    if (text === undefined) {
+    if ((await readTextIfExists(patchFile)) === undefined) {
       throw new SpeclError(`No patch at ${patch}.`);
     }
-    const files = filesOfPatch(text);
-    const refused = await refusal(project, files, stringFlag(flags, 'criterion'));
+    const files = await filesOfPatch(project.root, patchFile);
+    const criterion = stringFlag(flags, 'criterion');
+    const refused = await refusal(
+      project,
+      files,
+      criterion === undefined ? undefined : canonicalId(criterion),
+    );
     if (refused) {
       throw new SpeclError(refused);
     }
-    const baseline = await runUserCommand(command, project.root);
-    if (baseline !== 0) {
+    const junit = listFlag(flags, 'junit');
+    const { baseline, patched } = await bothRuns(project, { patchFile, files, command, junit });
+    if (patched === null) {
       report(
-        { caught: false, baseline, patched: null, files },
+        { caught: false, baseline, patched, files },
         `The tests fail without the patch (exit ${baseline}), so a failure with it proves nothing.`,
       );
       return 1;
     }
-    const patched = await withPatch(project.root, patchFile, files, () =>
-      runUserCommand(command, project.root),
-    );
     const caught = patched !== 0;
     const verdict = caught
       ? `planted bug caught: the tests fail with ${patch} applied (exit ${patched}).`

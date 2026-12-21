@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SPEC_ID } from './ids.ts';
 import { CASE_NAME, LABEL } from './spec.ts';
 
 const severity = z.enum(['off', 'warn', 'error']);
@@ -130,7 +131,8 @@ export const configSchema = z.strictObject({
       'How this repository runs specl, such as "pnpm exec specl" or "bunx specl". Used wherever specl prints or installs a command.',
     ),
   tiers: z
-    .array(z.string().regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/))
+    // The same names a criterion's `verify.tier` accepts: kebab-case or snake_case.
+    .array(z.string().regex(SPEC_ID))
     .default([])
     .describe(
       'Slower test tiers, fastest first, such as ["nightly", "release"]. A criterion in a tier is deferred until the gate runs with --tier at or above it.',

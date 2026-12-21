@@ -131,13 +131,17 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
   try {
     return await runCommandLine(command, rest, io);
   } catch (cause) {
-    const expected =
-      cause instanceof SpeclError ||
-      (cause as { code?: string }).code?.startsWith('ERR_PARSE_ARGS');
-    if (!expected) {
-      throw cause;
-    }
-    io.stderr(`specl: ${messageOf(cause)}`);
-    return USAGE_ERROR;
+    return reportFailure(command, cause, io);
   }
+}
+
+/** Prints an expected failure, such as a bad flag or config, and gives its exit code. */
+function reportFailure(command: Command, cause: unknown, io: Io): number {
+  const expected =
+    cause instanceof SpeclError || (cause as { code?: string }).code?.startsWith('ERR_PARSE_ARGS');
+  if (!expected) {
+    throw cause;
+  }
+  io.stderr(`specl: ${messageOf(cause)}`);
+  return command.failureCode ?? USAGE_ERROR;
 }

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { SpeclError } from '../../errors.ts';
 import { writeText } from '../../fs.ts';
+import { canonicalId } from '../../model/ids.ts';
 import { FRAMEWORKS, scaffoldTests, type Framework } from '../../scaffold.ts';
 import { traceProject } from '../../trace/scan.ts';
 import { requireContract, stringFlag, type Command } from '../command.ts';
@@ -21,7 +22,7 @@ export const scaffoldCommand: Command = {
   async run({ project, args, flags, report }) {
     const contract = await requireContract(project);
     const { links } = await traceProject(project, contract);
-    const wanted = new Set(args);
+    const wanted = new Set(args.map(canonicalId));
     const entries = contract.criteria.filter((entry) =>
       wanted.size > 0
         ? wanted.has(entry.id)

@@ -36,6 +36,8 @@ async function tiered(extra: Record<string, unknown> = {}) {
   return p;
 }
 
+const drivers = (cases: string[]) => ({ caseSets: { drivers: cases } });
+
 const codesOf = (evidence: Evidence) => evidence.problems.map((problem) => problem.code);
 
 describe('tier records', () => {
@@ -61,12 +63,52 @@ describe('tier records', () => {
     expect(after.results[1]?.status).toBe('deferred');
   });
 
+  it('PROOF-007: a tier run with --label never replaces the record of the whole tier', async () => {
+    const p = await tiered();
+    await p.write({
+      'specs/cart.specl.yaml': spec().replace(
+        '    title: Adds\n',
+        '    title: Adds\n    labels: [checkout]\n',
+      ),
+    });
+    await p.specl('compile');
+    expect((await p.specl('gate', '--strict', '--tier', 'nightly')).code).toBe(0);
+    const whole = await p.read('.specl/tiers/nightly.json');
+    await p.specl('gate', '--strict', '--tier', 'nightly', '--label', 'checkout');
+    expect(await p.read('.specl/tiers/nightly.json')).toBe(whole);
+    expect(await p.exists('.specl/tiers/nightly+checkout.json')).toBe(true);
+    expect(codesOf(await p.json<Evidence>('gate', '--strict'))).not.toContain('tier-unproven');
+  });
+
   it('PROOF-007: rewording a deferred criterion needs a new tier run', async () => {
     const p = await tiered();
     await p.specl('gate', '--strict', '--tier', 'nightly');
     await p.write({ 'specs/cart.specl.yaml': spec('it is kept with its quantity') });
     await p.specl('compile');
     expect(codesOf(await p.json<Evidence>('gate', '--strict'))).toContain('tier-unproven');
+  });
+
+  it('PROOF-007: a case added to its case set needs a new tier run', async () => {
+    const p = await createProject({
+      'specl.config.json': config(drivers(['pg'])),
+      'specs/cart.specl.yaml': spec().replace(
+        '{ kind: test, tier: nightly }',
+        '{ kind: test, tier: nightly, caseSet: drivers }',
+      ),
+      'src/cart.ts': 'export const cart = 1;\n',
+      'test/cart.test.ts': "it('CART-001')\nit('CART-002 pg')\nit('CART-002 sqlite')\n",
+      'reports/junit.xml': junitReport({ 'CART-001': 'passed', 'CART-002 pg': 'passed' }),
+    });
+    await p.specl('compile');
+    expect((await p.specl('gate', '--strict', '--tier', 'nightly')).code).toBe(0);
+    expect(codesOf(await p.json<Evidence>('gate', '--strict'))).not.toContain('tier-unproven');
+
+    await p.write({ 'specl.config.json': config(drivers(['pg', 'sqlite'])) });
+    await p.specl('compile');
+    const grown = await p.json<Evidence>('gate', '--strict');
+    expect(grown.problems).toContainEqual(
+      expect.objectContaining({ code: 'tier-unproven', criterion: 'CART-002' }),
+    );
   });
 
   it('PROOF-007: an old tier record is overdue, and deferredProof error fails the gate', async () => {
