@@ -29,6 +29,7 @@ function entriesOf(spec: Spec, sets: ReadonlyMap<string, CaseSet>): CriterionEnt
       criterion,
       scope: criterion.scope ?? spec.scope,
       fingerprint: fingerprintOf(criterion),
+      labels: Array.from(new Set([...(spec.labels ?? []), ...(criterion.labels ?? [])])).toSorted(),
       ...(cases ? { cases } : {}),
     };
   });

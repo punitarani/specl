@@ -143,11 +143,18 @@ type BaseCriterion = ContractIndex['specs'][number]['criteria'][number];
 const sameScope = (left: readonly string[], right: readonly string[]): boolean =>
   left.length === right.length && left.toSorted().join('\n') === right.toSorted().join('\n');
 
+/** Labels the criterion carried at the base and carries no more: a label gate would now skip it. */
+function lostLabels(before: BaseCriterion, now: CriterionEntry): string[] {
+  const lost = (before.labels ?? []).filter((label) => !now.labels.includes(label));
+  return lost.length > 0 ? [`stripped of label ${lost.join(', ')}`] : [];
+}
+
 /** What changed about a criterion that was active at the base, in words. Empty when nothing did. */
 function amendments(before: BaseCriterion, now: CriterionEntry): string[] {
   return [
     ...(now.criterion.status === 'active' ? [] : [`made ${now.criterion.status}`]),
     ...(now.fingerprint === before.fingerprint ? [] : ['reworded']),
+    ...lostLabels(before, now),
     ...(sameScope(before.scope, now.scope)
       ? []
       : [

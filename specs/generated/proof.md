@@ -21,7 +21,7 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | PROOF-003 | Proof that looks weaker than the criterion is reported | test | active |
 | PROOF-004 | A planted bug must be planted in the code | test | draft |
 | PROOF-005 | A planted bug counts as caught only against a passing baseline | test | draft |
-| PROOF-006 | A label gate judges only labeled criteria and keeps every other check | test | draft |
+| PROOF-006 | A label gate judges only labeled criteria and keeps every other check | test | active |
 | PROOF-007 | A tier run leaves a record that later gates age | test | draft |
 | PROOF-008 | Every case of a named case set needs a result | test | active |
 
@@ -80,7 +80,7 @@ Verified by a test whose name contains `PROOF-005`.
 
 ADR: [ADR-023](../../docs/adr/0023-planted-bugs.md) (proposed)
 
-### PROOF-006 · A label gate judges only labeled criteria and keeps every other check (draft)
+### PROOF-006 · A label gate judges only labeled criteria and keeps every other check
 
 - **Given** criteria with labels, on the criterion or on its spec
 - **When** the gate runs with --label

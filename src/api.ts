@@ -126,6 +126,8 @@ export type CriterionInput<Machines = Record<string, MachineInput>> = StatementI
   verify: VerifyInput<Machines>;
   /** Globs of the code this criterion governs. Defaults to the spec scope. */
   scope?: string[];
+  /** Names that group this criterion, such as a milestone. Lowercase, each listed once. */
+  labels?: string[];
   links?: LinksInput;
   /** Why this must hold: the risk or decision behind it. */
   rationale?: string;
@@ -156,6 +158,8 @@ export interface SpecInput<Machines extends Record<string, MachineInput>> {
   links?: LinksInput;
   /** Globs of the code this spec governs. Criteria inherit it. */
   scope?: string[];
+  /** Labels every criterion of this spec carries. */
+  labels?: string[];
   /** What this spec deliberately does not cover. */
   outOfScope?: OneOrMany;
   models?: Record<string, ModelInput>;

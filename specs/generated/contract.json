@@ -446,7 +446,7 @@
     {
       "id": "SPEC-020",
       "title": "Labels on a spec apply to each of its criteria",
-      "status": "draft",
+      "status": "active",
       "when": [
         "a spec or a criterion has labels"
       ],

@@ -28,7 +28,7 @@ Flags places where code, criteria and tests moved apart in a change.
 | DRIFT-011 | A new changeReason in the spec excuses the amendment | test | active |
 | DRIFT-012 | A new title is reported without making evidence stale | test | active |
 | DRIFT-013 | A case removed from a case set is an amendment | test | active |
-| DRIFT-014 | Removing a label from an active criterion is an amendment | test | draft |
+| DRIFT-014 | Removing a label from an active criterion is an amendment | test | active |
 | DRIFT-015 | A written reason excuses an amendment that lands with its code | test | draft |
 | DRIFT-016 | A waiver is visible in the evidence | test | draft |
 
@@ -147,7 +147,7 @@ Verified by a test whose name contains `DRIFT-013`.
 
 ADR: [ADR-020](../../docs/adr/0020-case-sets.md) (proposed)
 
-### DRIFT-014 · Removing a label from an active criterion is an amendment (draft)
+### DRIFT-014 · Removing a label from an active criterion is an amendment
 
 - **When** an active criterion of the base loses a label, its own or its spec's
 - **Then** it is reported as "amended" unless the criterion has a new changeReason

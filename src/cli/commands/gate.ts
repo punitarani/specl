@@ -20,6 +20,7 @@ const GATE_OPTIONS = {
   run: { type: 'boolean' },
   'allow-spec-change': { type: 'boolean' },
   tier: { type: 'string' },
+  label: { type: 'string', multiple: true },
   project: { type: 'string', multiple: true },
 } as const;
 
@@ -30,8 +31,10 @@ function gateOptions({ flags, project }: Pick<Invocation, 'flags' | 'project'>):
     const known = project.config.tiers.join(', ') || 'none';
     throw new SpeclError(`Unknown tier "${tier}". Tiers in the config: ${known}.`);
   }
+  const labels = listFlag(flags, 'label');
   return {
     ...(tier ? { tier } : {}),
+    ...(labels.length > 0 ? { labels } : {}),
     strict: flags.strict === true,
     junit: listFlag(flags, 'junit'),
     runRecipes: flags.run === true,
@@ -40,12 +43,17 @@ function gateOptions({ flags, project }: Pick<Invocation, 'flags' | 'project'>):
   };
 }
 
-/** Runs the gate. A project without specs is a broken setup, not a verdict, so it is refused. */
+/**
+ * Runs the gate. A project without specs, or a label no criterion carries, is a mistake in how the
+ * gate was called, not a verdict, so it is refused.
+ */
 async function judge(invocation: Invocation, options: GateOptions): Promise<Evidence> {
   const evidence = await runGate(invocation.project, options);
-  const noSpecs = evidence.problems.find((problem) => problem.code === 'no-specs');
-  if (noSpecs) {
-    throw new SpeclError(noSpecs.message);
+  const refused = evidence.problems.find(
+    (problem) => problem.code === 'no-specs' || problem.code === 'label-unknown',
+  );
+  if (refused) {
+    throw new SpeclError(refused.message);
   }
   return evidence;
 }
@@ -54,7 +62,7 @@ export const gateCommand: Command = {
   name: 'gate',
   summary: 'Run every check and fail unless each criterion is proven. The command CI runs.',
   usage:
-    '[--strict] [--run] [--tier <name>] [--junit <glob>]... [--base <ref>] [--allow-spec-change] [--project <dir>]...',
+    '[--strict] [--run] [--tier <name>] [--label <name>]... [--junit <glob>]... [--base <ref>] [--allow-spec-change] [--project <dir>]...',
   options: GATE_OPTIONS,
   async run(invocation) {
     const { project, report } = invocation;
@@ -75,7 +83,7 @@ export const gateCommand: Command = {
 export const statusCommand: Command = {
   name: 'status',
   summary: 'Show the status of every criterion without failing and without writing evidence.',
-  usage: '[--strict] [--tier <name>] [--junit <glob>]... [--base <ref>]',
+  usage: '[--strict] [--tier <name>] [--label <name>]... [--junit <glob>]... [--base <ref>]',
   options: GATE_OPTIONS,
   async run(invocation) {
     const { report } = invocation;

@@ -158,6 +158,13 @@ Proof that only runs nightly, before a release, or against real paid services na
 the config: `verify: { kind: 'test', tier: 'nightly' }`. The pull request gate reports it as
 `deferred`, which does not fail, and `specl gate --strict --tier nightly` judges it.
 
+Labels group criteria across specs, such as a milestone or a feature: `labels: [checkout]` on a
+spec applies to each of its criteria, and a criterion can add its own. `specl gate --label checkout`
+judges only the criteria with that label, so a branch can show its milestone is done while other
+work is still open. It never dodges the rest of the gate: compile errors, stale generated files and
+drift errors still fail it, and a label no criterion carries is a usage error. Taking a label off
+an active criterion is an amendment. See ADR-022.
+
 A criterion is `active` by default. `draft` criteria are listed but not gated, so a spec can be
 reviewed and merged before the code. `deprecated` criteria are ignored and keep their ID taken.
 
@@ -297,6 +304,7 @@ packages a change touches, and a CI template for anything but npm.
 | `specl gate [--strict] [--run] [--junit <glob>] [--base <ref>]`         | Run every check and write the evidence. Exit 1 unless every criterion holds.              |
 | `specl gate --allow-spec-change`                                        | The same, without the `spec-with-code` rule. It does not waive `amended`.                 |
 | `specl gate --strict --tier <name>`                                     | Also gate criteria proven in that tier and every faster one, such as a nightly run.       |
+| `specl gate --label <name>`                                             | Judge only criteria with this label (repeatable). Every other check still runs.           |
 | `specl status`                                                          | The same verdicts, without failing and without writing evidence.                          |
 | `specl gate --project <dir>`                                            | At a workspace root: gate only these projects. Without it, every project.                 |
 | `specl trace`                                                           | Show which test names which criterion.                                                    |

@@ -99,6 +99,7 @@ criteria:
 | `intent`     | no       | Path to the Markdown that explains why, relative to the spec file.                                                                                                                                          |
 | `links`      | no       | `prd`, `adr` and `other`: lists of URLs, file paths, or document IDs. A document ID is the `id` in the YAML front matter of a Markdown file under `docs/`; its `status` is shown when it is not `accepted`. |
 | `scope`      | no       | Globs of the code this spec governs. Criteria inherit it.                                                                                                                                                   |
+| `labels`     | no       | Labels every criterion of this spec carries, such as `[checkout]`. Lowercase letters, digits, `.`, `_`, `-`.                                                                                                |
 | `outOfScope` | no       | What this spec deliberately does not cover, so a reviewer does not ask for it.                                                                                                                              |
 | `models`     | no       | Named data shapes: Standard JSON Schema library schemas, or plain JSON Schema.                                                                                                                              |
 | `machines`   | no       | Named state machines.                                                                                                                                                                                       |
@@ -114,6 +115,7 @@ criteria:
 | statement      | yes      | Exactly one form, see below.                                                                                      |
 | `verify`       | yes      | How it is proven, see below.                                                                                      |
 | `scope`        | no       | Overrides the spec scope for this criterion.                                                                      |
+| `labels`       | no       | Groups it for `gate --label`, added to the spec labels. Removing one from an active criterion is an amendment.    |
 | `links`        | no       | Same shape as the spec links.                                                                                     |
 | `changeReason` | no       | Why this active criterion was last reworded, rescoped or made inactive. Must be new in the change that amends it. |
 | `rationale`    | no       | Why this must hold: the risk or decision behind it. Shown to reviewers, not fingerprinted.                        |

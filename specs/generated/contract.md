@@ -35,7 +35,7 @@ Specs are typed data with stable criterion IDs, compiled to JSON and readable Ma
 | SPEC-017 | Criterion IDs may be declared in lowercase or with underscores | test | active |
 | SPEC-018 | A case set can be read from a file the repository already keeps | test | active |
 | SPEC-019 | A broken case set is a compile error | test | active |
-| SPEC-020 | Labels on a spec apply to each of its criteria | test | draft |
+| SPEC-020 | Labels on a spec apply to each of its criteria | test | active |
 | SPEC-021 | Compiling writes a schema per spec with its own machine names | test | draft |
 
 ### SPEC-001 · Every source language compiles to the same contract
@@ -190,7 +190,7 @@ Verified by a test whose name contains `SPEC-019`.
 
 ADR: [ADR-020](../../docs/adr/0020-case-sets.md) (proposed)
 
-### SPEC-020 · Labels on a spec apply to each of its criteria (draft)
+### SPEC-020 · Labels on a spec apply to each of its criteria
 
 - **When** a spec or a criterion has labels
 - **Then** each criterion carries its own labels and its spec labels, in the contract, the index and the generated views

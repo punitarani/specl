@@ -524,7 +524,7 @@
         {
           "id": "SPEC-020",
           "title": "Labels on a spec apply to each of its criteria",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/model/**",
@@ -693,7 +693,7 @@
         {
           "id": "DRIFT-014",
           "title": "Removing a label from an active criterion is an amendment",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/drift/**"
@@ -1155,7 +1155,7 @@
         {
           "id": "PROOF-006",
           "title": "A label gate judges only labeled criteria and keeps every other check",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/gate.ts",

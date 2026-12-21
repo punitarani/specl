@@ -32,6 +32,7 @@ export function buildIndex(contract: Contract) {
           scope: entry.scope,
           fingerprint: entry.fingerprint,
           ...(entry.criterion.changeReason ? { changeReason: entry.criterion.changeReason } : {}),
+          ...(entry.labels.length > 0 ? { labels: entry.labels } : {}),
           ...caseFields(entry),
         })),
     })),

@@ -185,7 +185,6 @@ export default defineSpec({
     {
       id: 'SPEC-020',
       title: 'Labels on a spec apply to each of its criteria',
-      status: 'draft',
       when: 'a spec or a criterion has labels',
       then: 'each criterion carries its own labels and its spec labels, in the contract, the index and the generated views',
       verify: 'test',

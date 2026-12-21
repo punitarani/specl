@@ -141,7 +141,6 @@ export default defineSpec({
     {
       id: 'DRIFT-014',
       title: 'Removing a label from an active criterion is an amendment',
-      status: 'draft',
       when: "an active criterion of the base loses a label, its own or its spec's",
       then: 'it is reported as "amended" unless the criterion has a new changeReason',
       verify: 'test',

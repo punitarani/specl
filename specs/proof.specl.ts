@@ -73,7 +73,6 @@ export default defineSpec({
     {
       id: 'PROOF-006',
       title: 'A label gate judges only labeled criteria and keeps every other check',
-      status: 'draft',
       given: 'criteria with labels, on the criterion or on its spec',
       when: 'the gate runs with --label',
       then: [
