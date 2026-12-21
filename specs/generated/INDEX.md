@@ -168,7 +168,7 @@ The same verdicts under Node and Bun, and a standalone executable for other repo
 | ID | Criterion | Verified by | Status |
 | --- | --- | --- | --- |
 | RUNTIME-001 | Bun gives the same verdicts as Node | recipe | active |
-| RUNTIME-002 | The standalone executable reads YAML and refuses TypeScript plainly | recipe | active |
+| RUNTIME-002 | The standalone executable gates a YAML project | recipe | active |
 
 ## Workspaces
 

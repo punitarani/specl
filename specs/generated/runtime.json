@@ -50,14 +50,14 @@
     },
     {
       "id": "RUNTIME-002",
-      "title": "The standalone executable reads YAML and refuses TypeScript plainly",
+      "title": "The standalone executable gates a YAML project",
       "status": "active",
       "when": [
-        "specl is built with bun build --compile and run in a project"
+        "specl is built with bun build --compile and run in a project with YAML specs and a JSON config"
       ],
       "then": [
         "it prints its version",
-        "a TypeScript config or spec is refused with a message that names Node or Bun"
+        "it compiles the specs and the gate passes"
       ],
       "verify": {
         "kind": "recipe",
@@ -80,13 +80,13 @@
             }
           },
           {
-            "name": "refuse specl's own TypeScript config",
-            "run": ".specl/specl-standalone status 2>&1; true",
+            "name": "gate the starter YAML project",
+            "run": "bin=\"$PWD/.specl/specl-standalone\" && dir=$(mktemp -d) && mkdir \"$dir/specs\" && cp templates/example.specl.yaml templates/example.md \"$dir/specs/\" && echo \"{}\" > \"$dir/specl.config.json\" && cd \"$dir\" && \"$bin\" compile && \"$bin\" gate",
             "timeoutMs": 60000,
             "expect": {
               "exitCode": 0,
               "stdoutIncludes": [
-                "run it with Node or Bun"
+                "Gate passed."
               ]
             }
           }

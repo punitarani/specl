@@ -1212,14 +1212,14 @@
         },
         {
           "id": "RUNTIME-002",
-          "title": "The standalone executable reads YAML and refuses TypeScript plainly",
+          "title": "The standalone executable gates a YAML project",
           "status": "active",
           "kind": "recipe",
           "scope": [
             "src/module-loader.ts",
             "scripts/verdict-parity.mjs"
           ],
-          "fingerprint": "b48419731cb2"
+          "fingerprint": "249ef612c34f"
         }
       ]
     },

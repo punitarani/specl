@@ -5,8 +5,9 @@
 - **Bun is supported.** specl runs on Bun 1.2 or later as well as Node 22; `engines` says so. A CI
   job judges specl's own specs under both on the same report and fails if any verdict differs
   (RUNTIME-001). Each GitHub release gets standalone executables for Linux and macOS, x64 and
-  arm64, for repositories with neither runtime. They read YAML and JSON specs and configs and
-  refuse a TypeScript one with a message that names Node or Bun (RUNTIME-002). The README shows
+  arm64, for repositories with neither runtime. They read YAML and JSON specs and configs
+  (RUNTIME-002); a TypeScript one that cannot load there is refused with a message that names
+  Node or Bun. The README shows
   the three steps that matter on a CI system other than GitHub Actions. See ADR-024.
 - **A written reason excuses `spec-with-code` too.** A criterion that changes together with its
   code is no longer flagged when it carries a `changeReason` that is new in the diff, so a small

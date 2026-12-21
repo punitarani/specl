@@ -28,12 +28,9 @@ export default defineSpec({
     },
     {
       id: 'RUNTIME-002',
-      title: 'The standalone executable reads YAML and refuses TypeScript plainly',
-      when: 'specl is built with bun build --compile and run in a project',
-      then: [
-        'it prints its version',
-        'a TypeScript config or spec is refused with a message that names Node or Bun',
-      ],
+      title: 'The standalone executable gates a YAML project',
+      when: 'specl is built with bun build --compile and run in a project with YAML specs and a JSON config',
+      then: ['it prints its version', 'it compiles the specs and the gate passes'],
       verify: {
         kind: 'recipe',
         tier: 'bun',
@@ -49,9 +46,9 @@ export default defineSpec({
             expect: { stdoutMatches: '^\\d+\\.\\d+\\.\\d+' },
           },
           {
-            name: "refuse specl's own TypeScript config",
-            run: '.specl/specl-standalone status 2>&1; true',
-            expect: { stdoutIncludes: 'run it with Node or Bun' },
+            name: 'gate the starter YAML project',
+            run: 'bin="$PWD/.specl/specl-standalone" && dir=$(mktemp -d) && mkdir "$dir/specs" && cp templates/example.specl.yaml templates/example.md "$dir/specs/" && echo "{}" > "$dir/specl.config.json" && cd "$dir" && "$bin" compile && "$bin" gate',
+            expect: { stdoutIncludes: 'Gate passed.' },
           },
         ],
       },

@@ -227,7 +227,8 @@ The repository it checks can be in any language.
 
 A repository with neither Node nor Bun can use the standalone executable attached to each GitHub
 release (`specl-linux-x64`, `specl-linux-arm64`, `specl-darwin-x64`, `specl-darwin-arm64`). It
-reads YAML and JSON specs and configs; TypeScript ones need Node or Bun, and it says so.
+reads YAML and JSON specs and configs. TypeScript ones need Node or Bun; when one cannot load in
+the executable, it says so.
 
 |              | TypeScript or JavaScript                              | Python, Go and others                                                                           |
 | ------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |

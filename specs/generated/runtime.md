@@ -17,7 +17,7 @@ The same verdicts under Node and Bun, and a standalone executable for other repo
 | ID | Criterion | Verified by | Status |
 | --- | --- | --- | --- |
 | RUNTIME-001 | Bun gives the same verdicts as Node | recipe | active |
-| RUNTIME-002 | The standalone executable reads YAML and refuses TypeScript plainly | recipe | active |
+| RUNTIME-002 | The standalone executable gates a YAML project | recipe | active |
 
 ### RUNTIME-001 · Bun gives the same verdicts as Node
 
@@ -28,14 +28,14 @@ Verified by a recipe. Run it with `specl run RUNTIME-001`:
 
 1. compare the verdicts: `node scripts/verdict-parity.mjs` (expects exit code 0, output includes `same verdicts under node and bun`)
 
-### RUNTIME-002 · The standalone executable reads YAML and refuses TypeScript plainly
+### RUNTIME-002 · The standalone executable gates a YAML project
 
-- **When** specl is built with bun build --compile and run in a project
+- **When** specl is built with bun build --compile and run in a project with YAML specs and a JSON config
 - **Then** it prints its version
-- **And** a TypeScript config or spec is refused with a message that names Node or Bun
+- **And** it compiles the specs and the gate passes
 
 Verified by a recipe. Run it with `specl run RUNTIME-002`:
 
 1. build the executable: `bun build --compile dist/cli.mjs --outfile .specl/specl-standalone` (expects exit code 0)
 2. print the version: `.specl/specl-standalone --version` (expects exit code 0, output matches `^\d+\.\d+\.\d+`)
-3. refuse specl's own TypeScript config: `.specl/specl-standalone status 2>&1; true` (expects exit code 0, output includes `run it with Node or Bun`)
+3. gate the starter YAML project: `bin="$PWD/.specl/specl-standalone" && dir=$(mktemp -d) && mkdir "$dir/specs" && cp templates/example.specl.yaml templates/example.md "$dir/specs/" && echo "{}" > "$dir/specl.config.json" && cd "$dir" && "$bin" compile && "$bin" gate` (expects exit code 0, output includes `Gate passed.`)
