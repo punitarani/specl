@@ -1,5 +1,10 @@
 import type { Contract, CriterionEntry } from './compile/types.ts';
-import { changedRules, changedRulesMarkdown, type ChangedRule } from './brief-rules.ts';
+import {
+  changedRuleBlocks,
+  changedRules,
+  changedRulesMarkdown,
+  type ChangedRule,
+} from './brief-rules.ts';
 import { contextFor } from './context.ts';
 import { indexAt } from './drift/base-index.ts';
 import { changedSince, resolveBase } from './drift/git.ts';
@@ -156,7 +161,7 @@ const bytes = (text: string): number => Buffer.byteLength(text);
 
 /**
  * Cuts `text` at a line end so it is at most `maxBytes` long, saying so. Only needed when the
- * drift findings or the ungoverned files alone exceed the limit.
+ * problems, the drift findings or the ungoverned files alone exceed the limit.
  */
 function cut(text: string, maxBytes: number): string {
   if (bytes(text) <= maxBytes) {
@@ -168,14 +173,24 @@ function cut(text: string, maxBytes: number): string {
   return `${buffer.subarray(0, Math.max(end, 0)).toString()}${note}`;
 }
 
+/** Shows a prefix of `items` within the bytes left, counting each with the blank line before it. */
+function fitting(items: readonly string[], room: { used: number; max: number }): number {
+  let count = 0;
+  while (count < items.length && room.used + bytes(items[count] ?? '') + 2 <= room.max) {
+    room.used += bytes(items[count] ?? '') + 2;
+    count += 1;
+  }
+  return count;
+}
+
 /**
- * The brief as Markdown, at most `maxBytes` long. Criteria that do not fit are left out by name,
- * so a reviewer knows what to ask for with `--json`.
+ * The brief as Markdown, at most `maxBytes` long. The problems, drift and ungoverned files are kept
+ * whole; changed rules, then criteria, fill what is left, and those that do not fit are left out
+ * by name, so a reviewer knows what to ask for with `--json`.
  */
 export function renderBrief(brief: Brief, maxBytes: number): string {
   const head = `# Review brief\n\n${brief.changed.length} files changed since ${brief.base.slice(0, 12)}. ${brief.criteria.length} criteria govern them.`;
   const tail = [
-    ...changedRulesMarkdown(brief.rules),
     ...(brief.problems.length > 0
       ? [
           `## Problems\n\n${brief.problems.map((problem) => `- ${formatProblem(problem)}`).join('\n')}`,
@@ -186,26 +201,31 @@ export function renderBrief(brief: Brief, maxBytes: number): string {
       : []),
     `## Changed code no criterion governs\n\n${brief.ungoverned.map((file) => `- ${file}`).join('\n') || 'None.'}`,
   ];
+  const rules = changedRuleBlocks(brief.rules);
   const texts = brief.criteria.map(criterionMarkdown);
-  const assemble = (count: number): string => {
-    const left = brief.criteria.slice(count).map((criterion) => criterion.id);
-    const omitted =
-      left.length > 0
-        ? [`Left out to stay under ${maxBytes} bytes: ${left.join(', ')}. Run with --json for all.`]
-        : [];
+  const leftOut = (ids: readonly string[]): string[] =>
+    ids.length > 0
+      ? [`Left out to stay under ${maxBytes} bytes: ${ids.join(', ')}. Run with --json for all.`]
+      : [];
+  const assemble = (ruleCount: number, count: number): string => {
+    const changed = changedRulesMarkdown(
+      rules.length,
+      rules.slice(0, ruleCount).map((rule) => rule.text),
+      leftOut(rules.slice(ruleCount).map((rule) => rule.id)),
+    );
+    const omitted = leftOut(brief.criteria.slice(count).map((criterion) => criterion.id));
     const shown = texts.length === 0 ? ['None.'] : texts.slice(0, count);
-    return `${[head, '## Criteria', ...shown, ...omitted, ...tail].join('\n\n')}\n`;
+    return `${[head, '## Criteria', ...shown, ...omitted, ...changed, ...tail].join('\n\n')}\n`;
   };
-  const all = assemble(texts.length);
+  const all = assemble(rules.length, texts.length);
   if (bytes(all) <= maxBytes) {
     return all;
   }
-  // Showing more criteria only shortens the list of those left out, so this sum never undercounts.
-  let used = bytes(assemble(0));
-  let count = 0;
-  while (count < texts.length && used + bytes(texts[count] ?? '') + 2 <= maxBytes) {
-    used += bytes(texts[count] ?? '') + 2;
-    count += 1;
-  }
-  return cut(assemble(count), maxBytes);
+  // Showing more only shortens the lists of what is left out, so this sum never undercounts.
+  const room = { used: bytes(assemble(0, 0)), max: maxBytes };
+  const ruleCount = fitting(
+    rules.map((rule) => rule.text),
+    room,
+  );
+  return cut(assemble(ruleCount, fitting(texts, room)), maxBytes);
 }

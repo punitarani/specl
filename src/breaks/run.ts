@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
-import { runUserCommand } from '../cli/run-command.ts';
+import { runBounded } from '../cli/run-command.ts';
 import type { CriterionEntry } from '../compile/types.ts';
 import { parseJUnit } from '../evidence/junit.ts';
 import { testsForProof } from '../evidence/proof-links.ts';
@@ -49,10 +49,23 @@ async function saveBreakResults(project: Project, results: readonly BreakResult[
   await writeText(breakFile(project), toJsonText({ breaks: Array.from(merged.values()) }));
 }
 
+/** A path quoted for the shell that runs the command: cmd.exe on Windows, sh elsewhere. */
+function quoteFile(file: string, platform: NodeJS.Platform): string {
+  if (platform === 'win32') {
+    return `"${file.replaceAll('"', '""')}"`;
+  }
+  return `'${file.replaceAll("'", "'\\''")}'`;
+}
+
 /** The config's test command with `{files}` replaced by quoted test files, or removed. */
-export function testCommand(command: string, files: readonly string[]): string {
-  const quoted = files.map((file) => `'${file.replaceAll("'", "'\\''")}'`).join(' ');
-  return command.replaceAll('{files}', quoted).trim();
+export function testCommand(
+  command: string,
+  files: readonly string[],
+  platform: NodeJS.Platform = process.platform,
+): string {
+  const quoted = files.map((file) => quoteFile(file, platform)).join(' ');
+  // A function, so a `$&` or `$'` in a file name is not read as a replacement pattern.
+  return command.replaceAll('{files}', () => quoted).trim();
 }
 
 /** The results of the rule's tests: those that carry its ID, and those its Proof names. */
@@ -86,16 +99,39 @@ function outcomeOf(entry: CriterionEntry, tests: readonly TestCase[]) {
   return { outcome: 'missed' as const, detail };
 }
 
-/** Plants the Break, runs the tests, and reads the reports they wrote. Restores every byte. */
-async function testsWithBreak(project: Project, placed: PlacedBreak, command: string) {
-  const patterns = project.config.junit;
-  const plantAndRun = async (): Promise<TestCase[]> => {
+/**
+ * How long the tests may run with one Break planted before they are stopped: ten minutes, or
+ * `SPECL_BREAK_TIMEOUT_MS` when it is set.
+ */
+function breakTimeoutMs(): number {
+  const set = Number(process.env['SPECL_BREAK_TIMEOUT_MS']);
+  return Number.isFinite(set) && set > 0 ? set : 10 * 60_000;
+}
+
+/** The test results from one run with a Break planted, and whether the run had to be stopped. */
+interface BreakRun {
+  tests: TestCase[];
+  timedOut: boolean;
+}
+
+/**
+ * Plants the Break, runs the tests, and reads the reports they wrote, from the config's globs and
+ * the gate's `--junit` ones. Restores every byte, those reports included.
+ */
+async function testsWithBreak(
+  project: Project,
+  placed: PlacedBreak,
+  run: { command: string; junit: readonly string[] },
+) {
+  const { command } = run;
+  const patterns = [...project.config.junit, ...run.junit];
+  const plantAndRun = async (): Promise<BreakRun> => {
     for (const file of await findFiles(project.root, patterns)) {
       await rm(path.join(project.root, file), { force: true });
     }
-    await runUserCommand([command], project.root, 'stderr');
+    const { timedOut } = await runBounded(command, project.root, breakTimeoutMs());
     const reports = await readFiles(project.root, await findFiles(project.root, patterns));
-    return reports.flatMap(({ text }) => parseJUnit(text));
+    return { tests: reports.flatMap(({ text }) => parseJUnit(text)), timedOut };
   };
   const { plant } = placed;
   if ('patch' in plant) {
@@ -114,6 +150,7 @@ export async function runBreaks(
   project: Project,
   placed: readonly PlacedBreak[],
   links: ReadonlyMap<string, Link[]>,
+  junit: readonly string[] = [],
 ): Promise<BreakResult[]> {
   const configured = project.config.test;
   if (!configured) {
@@ -123,10 +160,16 @@ export async function runBreaks(
   for (const item of placed) {
     const inputs = await breakInputs(project, item, links);
     const command = testCommand(configured, testFilesOf(links, item.entry.id));
-    const tests = await testsWithBreak(project, item, command);
+    const { tests, timedOut } = await testsWithBreak(project, item, { command, junit });
+    const outcome = timedOut
+      ? {
+          outcome: 'crashed' as const,
+          detail: `The tests did not finish within ${Math.round(breakTimeoutMs() / 1000)} s and were stopped.`,
+        }
+      : outcomeOf(item.entry, tests);
     results.push({
       key: item.key,
-      ...outcomeOf(item.entry, tests),
+      ...outcome,
       inputs,
       ranAt: new Date().toISOString(),
     });

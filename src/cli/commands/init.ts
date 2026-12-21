@@ -5,6 +5,7 @@ import { withCommand } from '../../adapters/command.ts';
 import { installClaudeHook } from '../../adapters/claude-hook.ts';
 import { DEFAULT_SKILL_DIRS, installSkills } from '../../adapters/skills.ts';
 import { compileContract } from '../../compile/contract.ts';
+import { repositoryPlace } from '../../drift/git.ts';
 import { findFiles, readTextIfExists, writeText } from '../../fs.ts';
 import { packageRoot } from '../../package-root.ts';
 import { loadProject, type Project } from '../../project.ts';
@@ -58,20 +59,36 @@ async function writeAgentInstructions(project: Project): Promise<string[]> {
   return ['updated AGENTS.md', 'updated CLAUDE.md'];
 }
 
+/** Where GitHub looks for CODEOWNERS, in its order. It reads only the first file it finds. */
+const CODEOWNERS_FILES = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS'];
+
+/** The CODEOWNERS file GitHub reads, with its text: the first that exists, or a new one. */
+async function codeOwnersFile(root: string): Promise<{ name: string; text: string }> {
+  for (const name of CODEOWNERS_FILES) {
+    const text = await readTextIfExists(path.join(root, name));
+    if (text !== undefined) {
+      return { name, text };
+    }
+  }
+  return { name: '.github/CODEOWNERS', text: '' };
+}
+
 /**
  * Makes `owner` a code owner of the specs, so a change to a rule waits for their review (ADR-035).
- * Appends to an existing CODEOWNERS file, and changes nothing when the line is there.
+ * GitHub reads CODEOWNERS only at the top of the repository, with paths from there, so a project in
+ * `packages/web` owns `/packages/web/specs/`. Changes nothing when the line is there.
  */
 async function ownSpecs(root: string, owner: string): Promise<string[]> {
-  const file = path.join(root, '.github', 'CODEOWNERS');
-  const line = `/specs/ ${owner.startsWith('@') ? owner : `@${owner}`}`;
-  const existing = (await readTextIfExists(file)) ?? '';
+  const { top, prefix } = await repositoryPlace(root);
+  const { name, text: existing } = await codeOwnersFile(top);
+  const line = `/${prefix}specs/ ${owner.startsWith('@') ? owner : `@${owner}`}`;
   if (existing.split(/\r?\n/).some((entry) => entry.trim() === line)) {
     return [];
   }
   const separator = existing === '' || existing.endsWith('\n') ? '' : '\n';
+  const file = path.join(top, name);
   await writeText(file, `${existing}${separator}${line}\n`);
-  return ['updated .github/CODEOWNERS'];
+  return [`updated ${path.relative(root, file).split(path.sep).join('/')}`];
 }
 
 async function ignoreEvidence(project: Project): Promise<string[]> {

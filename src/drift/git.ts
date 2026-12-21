@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import path from 'node:path';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
@@ -20,6 +21,18 @@ function lines(output: string | undefined): string[] {
 /** The current commit, or `null` outside a git repository or before the first commit. */
 export async function headCommit(root: string): Promise<string | null> {
   return (await git(root, ['rev-parse', '--verify', 'HEAD'])) ?? null;
+}
+
+/**
+ * Where `root` sits in its git repository: the repository's top directory, and the path of `root`
+ * from there, such as `packages/web/`. Outside a repository, `root` itself with no path.
+ */
+export async function repositoryPlace(root: string): Promise<{ top: string; prefix: string }> {
+  const up = await git(root, ['rev-parse', '--show-cdup']);
+  const prefix = await git(root, ['rev-parse', '--show-prefix']);
+  return up === undefined || prefix === undefined
+    ? { top: root, prefix: '' }
+    : { top: path.resolve(root, up), prefix };
 }
 
 export async function isDirty(root: string): Promise<boolean> {

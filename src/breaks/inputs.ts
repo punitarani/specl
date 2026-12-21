@@ -4,7 +4,7 @@ import { readTextIfExists, globMatcher } from '../fs.ts';
 import type { Link } from '../model/evidence.ts';
 import { error, type Problem } from '../model/problem.ts';
 import type { Project } from '../project.ts';
-import { filesOfPatch } from '../planted/patch.ts';
+import { checkPatch, filesOfPatch } from '../planted/patch.ts';
 import path from 'node:path';
 
 /** One planted bug of a rule (ADR-031): replace text in one file, or apply a patch. */
@@ -70,6 +70,9 @@ export async function breakInputs(
   return inputs;
 }
 
+const reasonOf = (cause: unknown): string =>
+  cause instanceof Error ? cause.message : String(cause);
+
 /** Why a Break cannot be planted as written, or `undefined` when it can. */
 async function breakProblem(project: Project, placed: PlacedBreak): Promise<string | undefined> {
   const { plant } = placed;
@@ -77,7 +80,7 @@ async function breakProblem(project: Project, placed: PlacedBreak): Promise<stri
   try {
     files = await plantedFiles(project, plant);
   } catch (cause) {
-    return cause instanceof Error ? cause.message : String(cause);
+    return reasonOf(cause);
   }
   const guarded = globMatcher([...project.config.tests, ...project.config.specs]);
   const touched = files.filter(guarded);
@@ -85,7 +88,9 @@ async function breakProblem(project: Project, placed: PlacedBreak): Promise<stri
     return `It changes ${touched.join(', ')}. A Break plants a bug in the code, never in a test or a spec.`;
   }
   if ('patch' in plant) {
-    return undefined;
+    // A patch that parses may still not apply to the code as it is now; running it would stop
+    // the whole gate, so it is stale here instead.
+    return checkPatch(project.root, plant.patch).then(() => undefined, reasonOf);
   }
   const text = await readTextIfExists(path.join(project.root, plant.file));
   const count = text === undefined ? 0 : text.split(plant.from).length - 1;

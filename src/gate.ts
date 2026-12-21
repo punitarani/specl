@@ -1,7 +1,6 @@
 import { judgeBreaks } from './breaks/judge.ts';
-import { testCommand } from './breaks/run.ts';
 import { compileContract } from './compile/contract.ts';
-import { recordRun } from './evidence/record-run.ts';
+import { runConfiguredTests } from './evidence/test-run.ts';
 import { buildOutputs, staleOutputs } from './compile/output.ts';
 import type { Contract } from './compile/types.ts';
 import { checkDrift, type DriftOptions } from './drift/check.ts';
@@ -43,18 +42,6 @@ export interface GateOptions extends DriftOptions {
 const warn = (text: string): void => {
   process.stderr.write(`${text}\n`);
 };
-
-/** Runs the config's test command once, recording its reports, before the gate reads them. */
-async function runTests(project: Project): Promise<void> {
-  const { test } = project.config;
-  if (!test) {
-    return;
-  }
-  await recordRun(project, [testCommand(test, [])], project.config.junit, {
-    warn,
-    output: 'stderr',
-  });
-}
 
 async function generatedProblems(project: Project, contract: Contract): Promise<Problem[]> {
   const outputs = buildOutputs(contract, project.config.outDir);
@@ -197,11 +184,38 @@ async function freshnessInputs(
     : { changes };
 }
 
-const breakOptions = (run: boolean, options: GateOptions) => ({
+const breakOptions = (
+  run: boolean,
+  options: GateOptions,
+  only: ReadonlySet<string> | undefined,
+) => ({
   run,
   all: options.allBreaks === true,
   ...(options.base ? { base: options.base } : {}),
+  ...(only ? { only } : {}),
+  junit: options.junit ?? [],
 });
+
+/** Runs the config's tests, then the recipes, and returns the problems of the test run. */
+async function runTestsAndRecipes(
+  project: Project,
+  contract: Contract,
+  links: Map<string, Link[]>,
+  {
+    commit,
+    options,
+    only,
+  }: { commit: string | null; options: GateOptions; only: ReadonlySet<string> | undefined },
+): Promise<Problem[]> {
+  const problems = await runConfiguredTests(project, warn);
+  await runAllRecipes(project, contract, links, {
+    commit,
+    ...(options.tier ? { tier: options.tier } : {}),
+    ...(only ? { only } : {}),
+    junit: options.junit ?? [],
+  });
+  return problems;
+}
 
 /** Links, results and verdicts: everything the gate reads about the proof of each criterion. */
 async function judgeProof(
@@ -221,15 +235,9 @@ async function judgeProof(
 ) {
   const trace = await traceProject(project, contract);
   const run = options.runRecipes === true && compiledOk;
-  if (run) {
-    await runTests(project);
-    await runAllRecipes(project, contract, trace.links, {
-      commit,
-      ...(options.tier ? { tier: options.tier } : {}),
-      ...(only ? { only } : {}),
-      junit: options.junit ?? [],
-    });
-  }
+  const testRun = run
+    ? await runTestsAndRecipes(project, contract, trace.links, { commit, options, only })
+    : [];
   const junit = await readTestResults(project, options.junit ?? []);
   const attested = await readAttestations(project);
   const recipes = await readRecipeResults(project);
@@ -258,9 +266,15 @@ async function judgeProof(
   const breaks = await judgeBreaks(project, contract, {
     results: verdicts,
     links: trace.links,
-    options: breakOptions(run, options),
+    options: breakOptions(run, options, only),
   });
-  const problems = [...trace.problems, ...junit.problems, ...attested.problems, ...breaks.problems];
+  const problems = [
+    ...testRun,
+    ...trace.problems,
+    ...junit.problems,
+    ...attested.problems,
+    ...breaks.problems,
+  ];
   return { trace, results: breaks.results, problems };
 }
 

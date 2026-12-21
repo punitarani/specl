@@ -52,4 +52,21 @@ describe('import from 0.x', () => {
     expect(after.ok).toBe(true);
     expect(after.drift.filter((finding) => finding.rule === 'amended')).toEqual([]);
   });
+
+  it('converts a spec named with ./, and keeps a named file that is no spec, with the reason', async () => {
+    const project = await shop();
+    const done = await project.json<{ converted: unknown[]; kept: unknown[] }>(
+      'import',
+      'specl',
+      './specs/cart.specl.yaml',
+      'specs/nope.specl.yaml',
+    );
+    expect(done.converted).toEqual([{ from: 'specs/cart.specl.yaml', to: 'specs/cart.specl.md' }]);
+    expect(done.kept).toEqual([
+      {
+        source: 'specs/nope.specl.yaml',
+        reason: 'not a TypeScript, YAML or JSON spec this project reads',
+      },
+    ]);
+  });
 });

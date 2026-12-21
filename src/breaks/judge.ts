@@ -18,6 +18,10 @@ export interface BreakOptions {
   all: boolean;
   /** The drift base, from `--base` or the config. */
   base?: string;
+  /** With `--label`, only the Breaks of these rules are checked and run, as with recipes. */
+  only?: ReadonlySet<string>;
+  /** The gate's `--junit` globs, read and restored with the config's around each Break run. */
+  junit?: readonly string[];
 }
 
 const sameInputs = (a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>) => {
@@ -64,7 +68,7 @@ async function knownResults(
       known.set(item.key, unchanged ? 'kept' : 'unchecked');
     }
   }
-  for (const result of await runBreaks(project, toRun, links)) {
+  for (const result of await runBreaks(project, toRun, links, options.junit)) {
     known.set(result.key, result);
   }
   return known;
@@ -113,7 +117,8 @@ export async function judgeBreaks(
     options: BreakOptions;
   },
 ): Promise<{ results: CriterionResult[]; problems: Problem[] }> {
-  const placed = breaksOf(contract.criteria);
+  const { only } = options;
+  const placed = breaksOf(contract.criteria).filter((item) => !only || only.has(item.entry.id));
   const problems = await staleBreakProblems(project, placed);
   const stale = new Set(problems.map((problem) => problem.criterion));
   const passing = new Set(results.filter((r) => r.status === 'passed').map((r) => r.criterion));

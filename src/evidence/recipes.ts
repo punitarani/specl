@@ -1,4 +1,5 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { killTree } from '../cli/run-command.ts';
 import type { CriterionEntry } from '../compile/types.ts';
 import type { RecipeResult, StepResult } from '../model/evidence.ts';
 import type { RecipeStep } from '../model/spec.ts';
@@ -16,25 +17,6 @@ interface CommandOutcome {
   stdout: string;
   stderr: string;
   durationMs: number;
-}
-
-/**
- * Stops a command and everything it started. On POSIX the command runs in its own process group,
- * so one signal reaches the shell and its children. On Windows `taskkill /T` walks the tree.
- */
-function killTree(child: ChildProcess): void {
-  if (child.pid === undefined) {
-    return;
-  }
-  try {
-    if (process.platform === 'win32') {
-      spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-    } else {
-      process.kill(-child.pid, 'SIGKILL');
-    }
-  } catch {
-    child.kill('SIGKILL');
-  }
 }
 
 /** Runs one shell command to completion, or stops it when it outlives its timeout. */

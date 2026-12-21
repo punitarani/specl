@@ -47,20 +47,38 @@ const NAMED = /^([A-Za-z_][\w.$]*(?:Error|Exception))\b/;
 const TRAILING = /:\d+:\s*([\w.$]*(?:Error|Exception))\s*$/;
 
 /**
+ * The exceptions test frameworks raise for a failed check. Most say "assert"; RSpec
+ * (`ExpectationNotMetError`), PHPUnit (`ExpectationFailedException`) and xUnit.net
+ * (`Xunit.Sdk.EqualException`) do not.
+ */
+const ASSERTION = /assert|expectation|^Xunit\.Sdk\./i;
+
+/**
+ * The `type` attribute when it names an exception. Some runners write a fixed category there
+ * instead (Playwright `FAILURE`, node:test `testCodeFailure`, cargo-nextest `test failure`), which
+ * says nothing about the cause, so the message and the text are read instead.
+ */
+const exceptionType = (type: string | undefined): string | undefined =>
+  type && (/(?:Error|Exception)$/.test(type) || ASSERTION.test(type)) ? type : undefined;
+
+/**
  * Whether a failure is a crash rather than a failed assertion (ADR-031): an `<error>`, or a
  * `<failure>` whose type, or the exception its message or text names, is not an assertion error.
+ * jest-junit writes no type or message, only the text, which starts with the exception.
  * Go and cargo name no exception; there a panic that does not mention an assertion is a crash.
  */
 function isCrash(tag: string, attributes: Record<string, string>, text: string): boolean {
   if (tag === 'error') {
     return true;
   }
+  const trimmed = text.trim();
   const named =
-    attributes.type ||
+    exceptionType(attributes.type) ||
     NAMED.exec(attributes.message ?? '')?.[1] ||
-    TRAILING.exec(text.trim().split('\n').at(-1) ?? '')?.[1];
+    TRAILING.exec(trimmed.split('\n').at(-1) ?? '')?.[1] ||
+    NAMED.exec(trimmed)?.[1];
   if (named) {
-    return !/assert/i.test(named);
+    return !ASSERTION.test(named);
   }
   return /\bpanic:|panicked at/.test(text) && !/assert/i.test(text);
 }
@@ -124,12 +142,15 @@ function readCaseTag(scan: Scan, tag: Tag): void {
  * This is a small scanner for that format, not a general XML parser.
  */
 export function parseJUnit(xml: string): TestCase[] {
-  // CDATA is kept as escaped text, so a failure's text can be read, and comments are dropped.
-  const body = xml
-    .replaceAll(/<!--[\s\S]*?-->/g, '')
-    .replaceAll(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, text: string) =>
-      text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
-    );
+  // CDATA is kept as escaped text, so a failure's text can be read, and comments are dropped. One
+  // pass, left to right, so a `<!--` that a test printed inside CDATA starts no comment.
+  const body = xml.replaceAll(
+    /<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->/g,
+    (_, text: string | undefined) =>
+      text === undefined
+        ? ''
+        : text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+  );
   const scan: Scan = { cases: [], suites: [] };
   for (const match of body.matchAll(TAG)) {
     const [whole, slash, name = '', attributeSource = '', selfClosing] = match;

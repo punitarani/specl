@@ -7,7 +7,7 @@ import type {
   RecipeResult,
   TestCase,
 } from '../model/evidence.ts';
-import { findKnownIds } from '../model/ids.ts';
+import { findKnownIds, isNumberedId } from '../model/ids.ts';
 import { changedSinceRecorded } from './digest.ts';
 import { proofMiss, testsForProof, unmatchedProof } from './proof-links.ts';
 import { judgeCases } from './cases.ts';
@@ -117,10 +117,14 @@ function unlinked(
   if (missed) {
     return { status: 'unlinked', reason: missed };
   }
+  // A rule ID such as `invoices#round-at-total` is never read from a test name: only a Proof links it.
+  const advice = isNumberedId(entry.id)
+    ? `No test names ${entry.id}. Put the ID in a test name.`
+    : `No Proof names a test for ${entry.id}. Add "Proof: <file> > <test name>" to the rule.`;
   const reason =
     tests.length > 0
       ? `A test result names ${entry.id}, but no file matched by the "tests" globs does. Check the globs in the config.`
-      : `No test names ${entry.id}. Put the ID in a test name.`;
+      : advice;
   return { status: 'unlinked', reason };
 }
 
@@ -134,25 +138,32 @@ function unproven(links: readonly Link[], tests: readonly TestCase[]): Verdict {
     : { status: 'linked', reason: 'A test names it. No test result was supplied.' };
 }
 
+/** A failed linked test fails the rule; only then does a Proof with no result leave it unproven. */
+function failedOrUnmatched(
+  entry: CriterionEntry,
+  inputs: VerdictInputs,
+  tests: readonly TestCase[],
+): Verdict | undefined {
+  const failed = tests.filter((test) => test.status === 'failed');
+  return failed.length > 0
+    ? { status: 'failed', reason: `${plural(failed.length, 'test')} failed: ${failed[0]?.name}` }
+    : unmatchedProof(entry, inputs.tests);
+}
+
 function judgeTests(
   entry: CriterionEntry,
   inputs: VerdictInputs,
   tests: readonly TestCase[],
 ): Verdict {
   const links = inputs.links.get(entry.id) ?? [];
-  if (links.length === 0) {
+  // A Proof may name a test by its class (`com.acme.CartTest > adds`, ADR-029): no file holds
+  // that name, but the JUnit case it names is the test, so it counts as linked.
+  if (links.length === 0 && testsForProof(entry, inputs.tests).length === 0) {
     return unlinked(entry, tests, inputs.tests);
   }
-  const missed = unmatchedProof(entry, inputs.tests, tests);
-  if (missed) {
-    return missed;
-  }
-  const failed = tests.filter((test) => test.status === 'failed');
-  if (failed.length > 0) {
-    return {
-      status: 'failed',
-      reason: `${plural(failed.length, 'test')} failed: ${failed[0]?.name}`,
-    };
+  const blocked = failedOrUnmatched(entry, inputs, tests);
+  if (blocked) {
+    return blocked;
   }
   const byCase = judgeCases(entry, tests);
   const passed = tests.filter((test) => test.status === 'passed');

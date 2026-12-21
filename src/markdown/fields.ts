@@ -37,21 +37,58 @@ export function editDistance(left: string, right: string): number {
   return previous[right.length] ?? 0;
 }
 
-/** The known word that `word` is a near miss of: another case, a plural, or a typo or two. */
+/**
+ * The known word that `word` is a near miss of: another case, a plural, or a typo. A four-letter
+ * word allows one edit, so `Then` is not taken for `Tier`; a longer one allows two.
+ */
 export function nearMiss<T extends string>(word: string, known: readonly T[]): T | undefined {
   const lower = word.trim().toLowerCase();
   return known.find((candidate) => {
     const target = candidate.toLowerCase();
-    return lower === target || (target.length > 3 && editDistance(lower, target) <= 2);
+    if (lower === target || target.length <= 3) {
+      return lower === target;
+    }
+    return editDistance(lower, target) <= (target.length <= 4 ? 1 : 2);
   });
 }
 
 /** A heading or title as a slug: `Round once, at the total` is `round-once-at-the-total`. */
-export function slugOf(text: string): string {
+function slugOf(text: string): string {
   return text
     .toLowerCase()
     .replaceAll(/[^a-z0-9]+/g, '-')
     .replaceAll(/^-+|-+$/g, '');
+}
+
+/**
+ * A decision's ID: the slug of its title, starting with a letter as the spec schema requires, so a
+ * title such as `2FA for admins` is `d-2fa-for-admins`. `Rests on:` names it the same way.
+ */
+export function decisionIdOf(title: string): string {
+  const slug = slugOf(title);
+  return /^[a-z]/.test(slug) ? slug : `d-${slug}`.replace(/-$/, '');
+}
+
+const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
+
+/**
+ * Marks the lines of fenced code blocks, fences included. CommonMark shows them as code, so none of
+ * them is a heading, a field or a table row: an example `## Usage` must not end the rules.
+ */
+export function markCode<T extends { text: string; code?: boolean }>(lines: readonly T[]): T[] {
+  let open: string | undefined;
+  return lines.map((line) => {
+    const fence = FENCE.exec(line.text)?.[1];
+    if (open === undefined) {
+      open = fence;
+      return fence ? { ...line, code: true } : line;
+    }
+    const closes = fence !== undefined && fence[0] === open[0] && fence.length >= open.length;
+    if (closes && line.text.trim() === fence) {
+      open = undefined;
+    }
+    return { ...line, code: true };
+  });
 }
 
 /** A field line, such as `Proof: tests/x.py > test_y`, split into its name and value. */

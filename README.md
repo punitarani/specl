@@ -216,13 +216,14 @@ Out of scope: payment collection and tax filing.
 
 The invoice SHALL round its total to cents once, after summing unrounded line items.
 
-| lines                                                                                    | total |
-| ---------------------------------------------------------------------------------------- | ----- |
-| 0.004, 0.004                                                                             | 0.01  |
-| Proof: tests/test_totals.py > test_rounds_once_at_the_total                              |
-| Break: src/billing/totals.py `round(sum(lines), 2)` -> `sum(round(x, 2) for x in lines)` |
-| Risk: high                                                                               |
-| Rests on: Round once, at the total                                                       |
+| lines        | total |
+| ------------ | ----- |
+| 0.004, 0.004 | 0.01  |
+
+Proof: tests/test_totals.py > test_rounds_once_at_the_total
+Break: src/billing/totals.py `round(sum(lines), 2)` -> `sum(round(x, 2) for x in lines)`
+Risk: high
+Rests on: Round once, at the total
 
 ### one-per-month: An account gets at most one invoice per month
 
@@ -239,7 +240,8 @@ Proof: planned (step 2)
 - [ ] Credit notes in the same month: separate document? Not blocking.
 ```
 
-A rule is `### <slug>: <title>`, a statement, an optional example table, and field lines: `Proof`
+A rule is `### <slug>: <title>`, a statement, an optional example table (with a blank line after
+it, or GitHub and Markdown formatters make the next lines rows of it), and field lines: `Proof`
 (`<file> > <test name>`, a `` `command` ``, or `planned (step <n>)`), `Break` (a planted bug),
 `Risk` (`low`, `medium`, `high`), `Tier`, `Labels` (comma-separated), `Rests on` (decisions,
 separated by `;`) and `Reason` (why the rule last changed). Its ID is `invoices#round-at-total`; a slug shaped like `cart-001` keeps that
@@ -275,7 +277,8 @@ assertion: an error, a crash (a `TypeError` in pytest's or Vitest's report) or a
 passes fails the rule. A Break whose old text no longer occurs exactly once, or that touches a test
 or spec file, fails the gate as `break-stale` without running anything. Only the Breaks whose spec,
 own files or linked tests changed since the drift base run; results are kept in `.specl/breaks.json`,
-bound to content, and `--breaks all` runs every one, for a nightly job.
+bound to content, and `--breaks all` runs every one, for a nightly job. A run with a Break planted
+that outlives ten minutes (`SPECL_BREAK_TIMEOUT_MS`) is stopped and does not count as caught.
 
 ## Statuses
 
