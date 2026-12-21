@@ -18,13 +18,20 @@ export interface Plan {
 
 const RISK = { low: 1, medium: 2, high: 3 } as const;
 
+/** A rule's Proofs as its spec writes them: named tests, and commands in backticks. */
+function proofsOf(verify: CriterionEntry['criterion']['verify']): string[] {
+  if (verify.kind === 'recipe') {
+    return verify.steps.map((step) => `\`${step.run}\``);
+  }
+  return 'proof' in verify ? (verify.proof ?? []) : [];
+}
+
 /** The same fields for a rule as it is now. */
 export function planOf(entry: CriterionEntry): Plan {
   const { criterion } = entry;
-  const proof = 'proof' in criterion.verify ? (criterion.verify.proof ?? []) : [];
   return {
     statement: '',
-    proofs: proof,
+    proofs: proofsOf(criterion.verify),
     breaks: criterion.breaks?.length ?? 0,
     ...(criterion.risk ? { risk: criterion.risk } : {}),
     examples: criterion.examples?.rows.length ?? 0,

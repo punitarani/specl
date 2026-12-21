@@ -49,6 +49,15 @@ export async function filesOfPatch(root: string, patchFile: string): Promise<str
   return Array.from(files).toSorted();
 }
 
+/** Throws when the patch does not apply to the files as they are now. Changes nothing. */
+export async function checkPatch(root: string, patchFile: string): Promise<void> {
+  try {
+    await run('git', ['apply', '--check', '--whitespace=nowarn', patchFile], { cwd: root });
+  } catch (cause) {
+    throw new SpeclError(`The patch does not apply: ${stderrOf(cause) || patchFile}`, { cause });
+  }
+}
+
 /** A file's bytes and times before the patch, so a restored file looks untouched. */
 interface Saved {
   bytes: Buffer;

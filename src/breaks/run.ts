@@ -49,9 +49,21 @@ async function saveBreakResults(project: Project, results: readonly BreakResult[
   await writeText(breakFile(project), toJsonText({ breaks: Array.from(merged.values()) }));
 }
 
+/** A path quoted for the shell that runs the command: cmd.exe on Windows, sh elsewhere. */
+function quoteFile(file: string, platform: NodeJS.Platform): string {
+  if (platform === 'win32') {
+    return `"${file.replaceAll('"', '""')}"`;
+  }
+  return `'${file.replaceAll("'", "'\\''")}'`;
+}
+
 /** The config's test command with `{files}` replaced by quoted test files, or removed. */
-export function testCommand(command: string, files: readonly string[]): string {
-  const quoted = files.map((file) => `'${file.replaceAll("'", "'\\''")}'`).join(' ');
+export function testCommand(
+  command: string,
+  files: readonly string[],
+  platform: NodeJS.Platform = process.platform,
+): string {
+  const quoted = files.map((file) => quoteFile(file, platform)).join(' ');
   return command.replaceAll('{files}', quoted).trim();
 }
 

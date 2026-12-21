@@ -1,8 +1,9 @@
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { messageOf } from '../errors.ts';
+import { canonicalId } from '../model/ids.ts';
 import { error, type Problem } from '../model/problem.ts';
-import { nearMiss, SECTIONS, slugOf, type Section } from './fields.ts';
+import { decisionIdOf, markCode, nearMiss, SECTIONS, type Section } from './fields.ts';
 import { parseRule, ruleIdOf, type Line } from './rules.ts';
 
 type Dictionary = Record<string, unknown>;
@@ -67,7 +68,7 @@ function sections(reader: Reader, lines: readonly Line[]) {
   const found = new Map<Section, Line[]>();
   let current: Line[] | undefined = intro;
   for (const line of lines) {
-    const heading = /^##\s+(.+?)\s*$/.exec(line.text);
+    const heading = line.code ? null : /^##\s+(.+?)\s*$/.exec(line.text);
     if (!heading) {
       current?.push(line);
       continue;
@@ -91,7 +92,7 @@ function sections(reader: Reader, lines: readonly Line[]) {
 
 /** The title, summary and out-of-scope line between the `# ` heading and the first section. */
 function introOf(reader: Reader, intro: readonly Line[]) {
-  const heading = intro.find((line) => /^#\s+\S/.test(line.text));
+  const heading = intro.find((line) => !line.code && /^#\s+\S/.test(line.text));
   if (!heading) {
     fail(reader, 'A Markdown spec starts with a "# Title" heading.');
   }
@@ -112,7 +113,7 @@ function introOf(reader: Reader, intro: readonly Line[]) {
 /** List items, each with its indented continuation lines. */
 function listItems(lines: readonly Line[], marker: RegExp): Line[] {
   const items: Line[] = [];
-  for (const line of lines) {
+  for (const line of lines.filter((candidate) => !candidate.code)) {
     if (marker.test(line.text)) {
       items.push({ ...line });
     } else if (/^\s+\S/.test(line.text) && items.length > 0) {
@@ -135,7 +136,7 @@ function decisionsOf(lines: readonly Line[]): Dictionary[] {
     const bold = /^\*\*(.+?)\*\*\s*(.*)$/.exec(rest);
     const title = (bold?.[1] ?? rest).replace(/[.:]\s*$/, '').trim();
     const text = (bold?.[2] ?? '').trim();
-    return { id: slugOf(title), title, ...(text ? { text } : {}), decided: box?.[1] !== ' ' };
+    return { id: decisionIdOf(title), title, ...(text ? { text } : {}), decided: box?.[1] !== ' ' };
   });
 }
 
@@ -160,7 +161,8 @@ function buildOrderOf(reader: Reader, specId: string, lines: readonly Line[]): D
       step: Number(step),
       title: (colon < 0 ? body : body.slice(0, colon)).trim(),
       done: box !== ' ',
-      rules: rules.map((rule) => ruleIdOf(specId, rule)),
+      // As the criterion schema writes them, so `cart-001` here is the rule `### cart-001`.
+      rules: rules.map((rule) => canonicalId(ruleIdOf(specId, rule))),
     };
   });
 }
@@ -173,7 +175,7 @@ function questionsOf(lines: readonly Line[]): Dictionary[] {
       .replace(CHECKBOX, '')
       .replace(/^[-*]\s+/, '')
       .trim();
-    const blocking = /\bblocking\b/i.test(text) && !/\bnot\s+blocking\b/i.test(text);
+    const blocking = /\bblocking\b/i.test(text) && !/\b(?:not\s+|non-?)blocking\b/i.test(text);
     return { text, resolved: box?.[1] !== undefined && box[1] !== ' ', blocking };
   });
 }
@@ -181,7 +183,7 @@ function questionsOf(lines: readonly Line[]): Dictionary[] {
 /** Every `### ` rule and its body. */
 function rulesOf(reader: Reader, specId: string, lines: readonly Line[]): Dictionary[] {
   const criteria: Dictionary[] = [];
-  const headings = lines.filter((line) => /^###\s/.test(line.text));
+  const headings = lines.filter((line) => !line.code && /^###\s/.test(line.text));
   for (const [index, heading] of headings.entries()) {
     const next = headings[index + 1]?.number ?? Number.POSITIVE_INFINITY;
     const body = lines.filter((line) => line.number > heading.number && line.number < next);
@@ -199,7 +201,8 @@ function rulesOf(reader: Reader, specId: string, lines: readonly Line[]): Dictio
 /** Gives each rule its build step: the `step-n` label, and draft while a planned step is open. */
 function placeInSteps(criteria: Dictionary[], steps: readonly Dictionary[]): Dictionary[] {
   return criteria.map((criterion) => {
-    const mine = steps.filter((step) => (step.rules as string[]).includes(String(criterion.id)));
+    const id = canonicalId(String(criterion.id));
+    const mine = steps.filter((step) => (step.rules as string[]).includes(id));
     const labels = [
       ...((criterion.labels as string[] | undefined) ?? []),
       ...mine.map((step) => `step-${step.step}`),
@@ -251,7 +254,7 @@ function sectionFields(
 export function parseMarkdownSpec(text: string, file: string): ParsedMarkdown {
   const reader: Reader = { file, problems: [] };
   const { meta, lines } = frontMatter(reader, text);
-  const { intro, found } = sections(reader, lines);
+  const { intro, found } = sections(reader, markCode(lines));
   const specId =
     typeof meta.spec === 'string'
       ? meta.spec

@@ -47,8 +47,36 @@ async function lookUp(project: Project, files: readonly string[], prefix = '') {
 const wantsDiff = ({ flags, args }: Pick<Invocation, 'flags' | 'args'>): boolean =>
   flags.changed === true || args.length === 0;
 
+/** Every rule of a project with its status: the data of `context --all`. */
+async function everyRule(project: Project) {
+  const contract = await requireContract(project);
+  const rules = contract.criteria.map((entry) => ({
+    id: entry.id,
+    status: entry.criterion.status,
+    title: entry.criterion.title,
+  }));
+  return { rules, text: allRules(contract) };
+}
+
+/** `context --all` at a workspace root: every rule of every project, project by project. */
+async function workspaceRules({ workspace, report }: WorkspaceInvocation) {
+  const projects = [];
+  const sections: string[] = [];
+  for (const member of workspace.members) {
+    const { rules, text } = await everyRule(member.project);
+    projects.push({ dir: member.dir, rules });
+    sections.push(`== ${member.dir} ==\n${text}`);
+  }
+  report({ projects }, sections.join('\n\n') || 'No projects.');
+  return 0;
+}
+
 /** At a workspace root: each file is looked up in the deepest project that holds it. */
-async function workspaceContext({ workspace, flags, args, report }: WorkspaceInvocation) {
+async function workspaceContext(invocation: WorkspaceInvocation) {
+  if (invocation.flags.all === true) {
+    return workspaceRules(invocation);
+  }
+  const { workspace, flags, args, report } = invocation;
   const files = wantsDiff({ flags, args })
     ? await changedFiles(workspace.root, stringFlag(flags, 'base'))
     : args;
@@ -84,13 +112,8 @@ export const contextCommand: Command = {
   options: { changed: { type: 'boolean' }, base: { type: 'string' }, all: { type: 'boolean' } },
   async run({ project, args, flags, report }) {
     if (flags.all === true) {
-      const contract = await requireContract(project);
-      const rules = contract.criteria.map((entry) => ({
-        id: entry.id,
-        status: entry.criterion.status,
-        title: entry.criterion.title,
-      }));
-      report({ rules }, allRules(contract));
+      const { rules, text } = await everyRule(project);
+      report({ rules }, text);
       return 0;
     }
     const files = wantsDiff({ flags, args })

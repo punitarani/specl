@@ -162,6 +162,18 @@ describe('crashes in JUnit reports', () => {
       '<failure message="Failed">calc_test.go:9: got 1, want 2</failure>',
       false,
     ],
+    [
+      'RSpec, an expectation',
+      '<failure type="RSpec::Expectations::ExpectationNotMetError" message="x"/>',
+      false,
+    ],
+    ['PHPUnit, an expectation', '<failure type="PHPUnit\\ExpectationFailedException"/>', false],
+    ['xUnit, an assert', '<failure type="Xunit.Sdk.EqualException" message="x"/>', false],
+    [
+      'Jest, a TypeError without type',
+      '<failure>TypeError: x is undefined\n at a.js:1</failure>',
+      true,
+    ],
   ])('%s', (_, body, crash) => {
     const [test] = parseJUnit(`<testsuite><testcase name="t">${body}</testcase></testsuite>`);
     expect(test?.crash === true).toBe(crash);

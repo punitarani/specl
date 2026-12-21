@@ -2,7 +2,7 @@ import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { compileContract } from '../../compile/contract.ts';
 import { SpeclError } from '../../errors.ts';
-import { readTextIfExists, writeText } from '../../fs.ts';
+import { globMatcher, readTextIfExists, writeText } from '../../fs.ts';
 import type { Project } from '../../project.ts';
 import { specToMarkdown } from './from-specl.ts';
 
@@ -26,6 +26,8 @@ export async function importSpecl(project: Project, only: readonly string[]): Pr
     throw new SpeclError('The specs have errors. Fix them first: specl compile');
   }
   const result: SpeclImport = { converted: [], kept: [] };
+  const isSpec = globMatcher(project.config.specs);
+  const isIgnored = globMatcher([...project.config.ignore, `${project.config.outDir}/**`]);
   for (const spec of compiled.contract.specs) {
     const source = spec.source ?? '';
     if (source.endsWith('.md') || (only.length > 0 && !only.includes(source))) {
@@ -35,6 +37,9 @@ export async function importSpecl(project: Project, only: readonly string[]): Pr
     const converted = specToMarkdown(spec, source);
     if ('reason' in converted) {
       result.kept.push({ source, reason: converted.reason });
+    } else if (!isSpec(target) || isIgnored(target)) {
+      const reason = `${target} would not be read: add .md to the "specs" globs in the config`;
+      result.kept.push({ source, reason });
     } else if ((await readTextIfExists(path.join(project.root, target))) !== undefined) {
       result.kept.push({ source, reason: `${target} already exists` });
     } else {

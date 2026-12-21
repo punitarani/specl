@@ -2,11 +2,11 @@ import { DECLARED_CRITERION_ID } from '../model/ids.ts';
 import { error, type Problem } from '../model/problem.ts';
 import { PROOF_REF } from '../model/spec.ts';
 import {
+  decisionIdOf,
   fieldOf,
   isDividerRow,
   nearMiss,
   RULE_FIELDS,
-  slugOf,
   tableCells,
   type RuleField,
 } from './fields.ts';
@@ -15,6 +15,8 @@ import {
 export interface Line {
   text: string;
   number: number;
+  /** Inside a fenced code block: part of the statement, never a heading, field or table row. */
+  code?: boolean;
 }
 
 type Dictionary = Record<string, unknown>;
@@ -78,21 +80,41 @@ function readField(parts: RuleParts, name: RuleField, value: string): string | u
   return undefined;
 }
 
+/** A field line with the known field it names, or is a near miss of. */
+function knownField(text: string): { name: string; value: string; known: RuleField } | undefined {
+  const field = fieldOf(text);
+  const known = field ? nearMiss(field.name, RULE_FIELDS) : undefined;
+  return field && known ? { ...field, known } : undefined;
+}
+
+/**
+ * The field a table row holds alone, such as `| Proof: x > y |`. GitHub shows a line right under a
+ * table as one more row, and Markdown formatters write it that way, so the field is in the table.
+ */
+function fieldInTable(cells: readonly string[]): RuleField | undefined {
+  const [first = '', ...rest] = cells;
+  const field = knownField(first);
+  return field && rest.every((cell) => cell === '') ? field.known : undefined;
+}
+
 /** Reads one line of a rule body into the parts. Returns a problem message, if any. */
 function readLine(parts: RuleParts, text: string): string | undefined {
   const cells = tableCells(text);
   if (cells) {
+    const inTable = fieldInTable(cells);
+    if (inTable) {
+      return `"${inTable}:" is a row of the table above it, so the line is lost. Leave a blank line between the table and the field lines.`;
+    }
     if (!isDividerRow(cells)) {
       parts.table.push(cells);
     }
     return undefined;
   }
-  const field = fieldOf(text);
-  const known = field ? nearMiss(field.name, RULE_FIELDS) : undefined;
-  if (field && known) {
-    return field.name === known
-      ? readField(parts, known, field.value)
-      : `"${field.name}:" looks like "${known}:". Write it exactly, or the line is lost.`;
+  const field = knownField(text);
+  if (field) {
+    return field.name === field.known
+      ? readField(parts, field.known, field.value)
+      : `"${field.name}:" looks like "${field.known}:". Write it exactly, or the line is lost.`;
   }
   parts.statement.push(text.trim());
   return undefined;
@@ -141,7 +163,7 @@ function criterionOf(id: string, title: string, parts: RuleParts): Dictionary {
     ...(examples ? { examples } : {}),
     ...(parts.fields.Labels ? { labels: list(parts.fields.Labels) } : {}),
     ...(parts.fields['Rests on']
-      ? { restsOn: list(parts.fields['Rests on'], ';')?.map(slugOf) }
+      ? { restsOn: list(parts.fields['Rests on'], ';')?.map(decisionIdOf) }
       : {}),
     ...(parts.planned === undefined ? {} : { planned: { step: parts.planned } }),
     ...(parts.fields.Reason ? { changeReason: parts.fields.Reason } : {}),
@@ -152,6 +174,20 @@ function criterionOf(id: string, title: string, parts: RuleParts): Dictionary {
 export interface ParsedRule {
   criterion: Dictionary;
   problems: Problem[];
+}
+
+/** Reads a rule's lines into the parts: a fenced code line is statement text, as it is shown. */
+function readBody(parts: RuleParts, body: readonly Line[], file: string): Problem[] {
+  const problems: Problem[] = [];
+  for (const line of body) {
+    const message = line.code ? undefined : readLine(parts, line.text);
+    if (line.code) {
+      parts.statement.push(line.text.trim());
+    } else if (message) {
+      problems.push(error('spec-invalid', message, { file, line: line.number }));
+    }
+  }
+  return problems;
 }
 
 /** Reads a `### slug: Title` heading and the lines under it. */
@@ -176,13 +212,7 @@ export function parseRule(
     breaks: [],
     fields: {},
   };
-  const problems: Problem[] = [];
-  for (const line of body) {
-    const message = readLine(parts, line.text);
-    if (message) {
-      problems.push(error('spec-invalid', message, { file, line: line.number }));
-    }
-  }
+  const problems = readBody(parts, body, file);
   if (parts.statement.every((line) => !line)) {
     problems.push(
       error('spec-invalid', `Rule ${slug} needs a statement under its heading.`, {
@@ -190,6 +220,11 @@ export function parseRule(
         line: heading.number,
       }),
     );
+  }
+  if (parts.commands.length > 0 && parts.tests.length > 0) {
+    // A rule with a command is a recipe, which holds no tests: they would be dropped unseen.
+    const message = `Rule ${slug} names both tests and commands as its Proof. Prove it one way, or split it into two rules.`;
+    problems.push(error('spec-invalid', message, { file, line: heading.number }));
   }
   const id = ruleIdOf(specId, slug);
   return { criterion: criterionOf(id, (match[2] ?? '').trim(), parts), problems };

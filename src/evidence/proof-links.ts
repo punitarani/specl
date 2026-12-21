@@ -52,11 +52,19 @@ function goMatch(suite: string, file: string): { prefix?: string } | undefined {
     : undefined;
 }
 
+/**
+ * A dotted suite that names the file: the module itself (`tests.test_totals`), or the class a
+ * Java or Kotlin file holds, whose package is the end of its path: `com.acme.CartTest` for
+ * `src/test/java/com/acme/CartTest.java`.
+ */
+const namesModule = (suite: string, module: string): boolean =>
+  suite === module || (suite.includes('.') && module.endsWith(`.${suite}`));
+
 /** The file as a path (Vitest, Bun) or a dotted module (pytest), or a class name (Surefire). */
 function pathMatch(test: TestCase, file: string): { prefix?: string } | undefined {
   const suite = test.suite ?? '';
   const module = dottedModule(file);
-  if (suite === file || suite === module || suite.endsWith(`.${file}`)) {
+  if (suite === file || namesModule(suite, module) || suite.endsWith(`.${file}`)) {
     return {};
   }
   if (suite.startsWith(`${module}.`)) {
@@ -113,9 +121,13 @@ function closestTest(ref: ProofRef, tests: readonly TestCase[]): string | undefi
 export const sourceName = (ref: ProofRef): string =>
   withoutParameters(normalized(ref.name).split(' > ').at(-1) ?? ref.name);
 
+/** The first Proof that no result in `all` matches, or `undefined` when each one has a result. */
+const firstMissed = (entry: CriterionEntry, all: readonly TestCase[]): ProofRef | undefined =>
+  proofRefs(entry).find((ref) => !all.some((test) => matchesProof(test, ref)));
+
 /** Why a Proof found no test: the first Proof that matches nothing, and the nearest test name. */
 export function proofMiss(entry: CriterionEntry, all: readonly TestCase[]): string | undefined {
-  const [ref] = proofRefs(entry);
+  const ref = firstMissed(entry, all);
   if (!ref) {
     return undefined;
   }
@@ -124,14 +136,17 @@ export function proofMiss(entry: CriterionEntry, all: readonly TestCase[]): stri
   return `No test matches Proof "${ref.file} > ${ref.name}".${hint}`;
 }
 
-/** A Proof whose test is in the source but has no result among the reports: name the closest. */
+/**
+ * A Proof that has no result among the reports leaves its rule unproven, even when another Proof
+ * of the rule passed: each named test must have run. Names the closest test.
+ */
 export function unmatchedProof(
   entry: CriterionEntry,
   all: readonly TestCase[],
-  tests: readonly TestCase[],
 ): { status: 'linked'; reason: string } | undefined {
-  if (tests.length > 0 || all.length === 0 || proofRefs(entry).length === 0) {
+  if (all.length === 0) {
     return undefined;
   }
-  return { status: 'linked', reason: proofMiss(entry, all) ?? '' };
+  const reason = proofMiss(entry, all);
+  return reason === undefined ? undefined : { status: 'linked', reason };
 }

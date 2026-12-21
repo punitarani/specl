@@ -134,18 +134,30 @@ function unproven(links: readonly Link[], tests: readonly TestCase[]): Verdict {
     : { status: 'linked', reason: 'A test names it. No test result was supplied.' };
 }
 
+/** Why the rule's tests cannot be judged: nothing links them, or a Proof names no result. */
+function linkProblem(
+  entry: CriterionEntry,
+  inputs: VerdictInputs,
+  tests: readonly TestCase[],
+  links: readonly Link[],
+): Verdict | undefined {
+  // A Proof may name a test by its class (`com.acme.CartTest > adds`, ADR-029): no file holds
+  // that name, but the JUnit case it names is the test, so it counts as linked.
+  if (links.length === 0 && testsForProof(entry, inputs.tests).length === 0) {
+    return unlinked(entry, tests, inputs.tests);
+  }
+  return unmatchedProof(entry, inputs.tests);
+}
+
 function judgeTests(
   entry: CriterionEntry,
   inputs: VerdictInputs,
   tests: readonly TestCase[],
 ): Verdict {
   const links = inputs.links.get(entry.id) ?? [];
-  if (links.length === 0) {
-    return unlinked(entry, tests, inputs.tests);
-  }
-  const missed = unmatchedProof(entry, inputs.tests, tests);
-  if (missed) {
-    return missed;
+  const problem = linkProblem(entry, inputs, tests, links);
+  if (problem) {
+    return problem;
   }
   const failed = tests.filter((test) => test.status === 'failed');
   if (failed.length > 0) {
