@@ -41,12 +41,42 @@ function startCase(attributes: Record<string, string>, suite: Suite | undefined)
   };
 }
 
-function applyOutcome(testCase: TestCase, tag: string, attributes: Record<string, string>): void {
+/** An exception class named at the start of a message, such as `TypeError: boom`. */
+const NAMED = /^([A-Za-z_][\w.$]*(?:Error|Exception))\b/;
+/** The exception pytest names on the last line of a failure: `tests/x.py:4: TypeError`. */
+const TRAILING = /:\d+:\s*([\w.$]*(?:Error|Exception))\s*$/;
+
+/**
+ * Whether a failure is a crash rather than a failed assertion (ADR-031): an `<error>`, or a
+ * `<failure>` whose type, or the exception its message or text names, is not an assertion error.
+ * Go and cargo name no exception; there a panic that does not mention an assertion is a crash.
+ */
+function isCrash(tag: string, attributes: Record<string, string>, text: string): boolean {
+  if (tag === 'error') {
+    return true;
+  }
+  const named =
+    attributes.type ||
+    NAMED.exec(attributes.message ?? '')?.[1] ||
+    TRAILING.exec(text.trim().split('\n').at(-1) ?? '')?.[1];
+  if (named) {
+    return !/assert/i.test(named);
+  }
+  return /\bpanic:|panicked at/.test(text) && !/assert/i.test(text);
+}
+
+function applyOutcome(
+  testCase: TestCase,
+  tag: string,
+  attributes: Record<string, string>,
+  text: string,
+): void {
   if (tag === 'skipped') {
     testCase.status = 'skipped';
   } else {
     testCase.status = 'failed';
     testCase.message = attributes.message ?? testCase.message ?? tag;
+    testCase.crash = (testCase.crash ?? true) && isCrash(tag, attributes, text);
   }
 }
 
@@ -94,9 +124,15 @@ function readCaseTag(scan: Scan, tag: Tag): void {
  * This is a small scanner for that format, not a general XML parser.
  */
 export function parseJUnit(xml: string): TestCase[] {
-  const body = xml.replaceAll(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->/g, '');
+  // CDATA is kept as escaped text, so a failure's text can be read, and comments are dropped.
+  const body = xml
+    .replaceAll(/<!--[\s\S]*?-->/g, '')
+    .replaceAll(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, text: string) =>
+      text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+    );
   const scan: Scan = { cases: [], suites: [] };
-  for (const [, slash, name = '', attributeSource = '', selfClosing] of body.matchAll(TAG)) {
+  for (const match of body.matchAll(TAG)) {
+    const [whole, slash, name = '', attributeSource = '', selfClosing] = match;
     const tag: Tag = {
       name,
       closing: slash === '/',
@@ -108,7 +144,14 @@ export function parseJUnit(xml: string): TestCase[] {
     } else if (name === 'testcase') {
       readCaseTag(scan, tag);
     } else if (scan.current && !tag.closing && OUTCOME_TAGS.has(name)) {
-      applyOutcome(scan.current, name, tag.attributes);
+      const start = (match.index ?? 0) + whole.length;
+      const end = tag.selfClosing ? start : body.indexOf(`</${name}>`, start);
+      applyOutcome(
+        scan.current,
+        name,
+        tag.attributes,
+        unescape(body.slice(start, Math.max(start, end))),
+      );
     }
   }
   return scan.cases;

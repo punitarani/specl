@@ -141,7 +141,8 @@ describe('Markdown specs', () => {
   it('a slug shaped like a 0.x ID keeps that ID, so a test that carries it stays linked', async () => {
     const spec = INVOICES.replace('### round-at-total:', '### cart-001:')
       .replace('1. [x] Totals: round-at-total', '1. [x] Totals: cart-001')
-      .replace(/Proof: test\/totals.*\n/, '');
+      .replace(/Proof: test\/totals.*\n/, '')
+      .replace(/Break: .*\n/, '');
     const project = await createProject({
       ...files(spec),
       'specl.config.json': JSON.stringify({ junit: ['junit.xml'] }),

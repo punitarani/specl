@@ -17,7 +17,8 @@ The `specl-*` skills hold the full workflows for setup, writing specs, implement
 ## Working on specl itself
 
 - Use pnpm. `pnpm check` runs everything CI runs and must pass before you finish.
-- `pnpm test` writes the JUnit report the gate reads. Run it before `pnpm gate`.
+- `pnpm gate` runs the tests itself (the config's `test`), then each Break, and judges the report.
+  `pnpm test` alone is for a quick run while you work.
 - `pnpm build` must run before `pnpm gate`, because one recipe starts the built CLI.
 - After changing a file in `src/model/`, run `pnpm schema` and include `schema/` in the change.
 - Code style is enforced by oxlint and oxfmt: small functions, no `any`, no non-null assertions,

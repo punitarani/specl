@@ -19,6 +19,7 @@ const GATE_OPTIONS = {
   junit: { type: 'string', multiple: true },
   base: { type: 'string' },
   run: { type: 'boolean' },
+  breaks: { type: 'string' },
   'allow-spec-change': { type: 'boolean' },
   tier: { type: 'string' },
   label: { type: 'string', multiple: true },
@@ -33,7 +34,12 @@ function gateOptions({ flags, project }: Pick<Invocation, 'flags' | 'project'>):
     throw new SpeclError(`Unknown tier "${tier}". Tiers in the config: ${known}.`);
   }
   const labels = listFlag(flags, 'label');
+  const breaks = stringFlag(flags, 'breaks');
+  if (breaks !== undefined && breaks !== 'all') {
+    throw new SpeclError(`Unknown --breaks "${breaks}". Use --breaks all to run every Break.`);
+  }
   return {
+    allBreaks: breaks === 'all',
     ...(tier ? { tier } : {}),
     ...(labels.length > 0 ? { labels } : {}),
     strict: flags.strict === true,
@@ -63,7 +69,7 @@ export const gateCommand: Command = {
   name: 'gate',
   summary: 'Run every check and fail unless each criterion is proven. The command CI runs.',
   usage:
-    '[--strict] [--run] [--tier <name>] [--label <name>]... [--junit <glob>]... [--base <ref>] [--allow-spec-change] [--project <dir>]...',
+    '[--strict] [--run] [--breaks all] [--tier <name>] [--label <name>]... [--junit <glob>]... [--base <ref>] [--allow-spec-change] [--project <dir>]...',
   options: GATE_OPTIONS,
   async run(invocation) {
     const { project, report } = invocation;

@@ -157,6 +157,14 @@ function changedSpecDrift(inputs: DriftInputs, code: string[]): DriftFinding[] {
 const sameScope = (left: readonly string[], right: readonly string[]): boolean =>
   left.length === right.length && left.toSorted().join('\n') === right.toSorted().join('\n');
 
+/**
+ * Whether the scope is unchanged, or, for a rule of a Markdown plan, only widened: a plan names more
+ * code as its steps are built, and governing more code never weakens a rule (ADR-035).
+ */
+const keptScope = (before: BaseCriterion, now: CriterionEntry): boolean =>
+  sameScope(before.scope, now.scope) ||
+  (now.source.endsWith('.md') && before.scope.every((glob) => now.scope.includes(glob)));
+
 /** Labels the criterion carried at the base and carries no more: a label gate would now skip it. */
 function lostLabels(before: BaseCriterion, now: CriterionEntry): string[] {
   const lost = (before.labels ?? []).filter((label) => !now.labels.includes(label));
@@ -169,7 +177,7 @@ function amendments(before: BaseCriterion, now: CriterionEntry): string[] {
     ...(now.criterion.status === 'active' ? [] : [`made ${now.criterion.status}`]),
     ...(now.fingerprint === before.fingerprint ? [] : ['reworded']),
     ...lostLabels(before, now),
-    ...(sameScope(before.scope, now.scope)
+    ...(keptScope(before, now)
       ? []
       : [
           `rescoped from ${before.scope.join(', ') || 'nothing'} to ${now.scope.join(', ') || 'nothing'}`,

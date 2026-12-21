@@ -5,6 +5,7 @@
   "summary": "A spec is a plan written before the code and proven after it: one Markdown file per capability holds what is built, how, and what is still open (ADR-027 to ADR-037).",
   "scope": [
     "src/markdown/**",
+    "src/breaks/**",
     "src/compile/load.ts",
     "src/model/spec.ts",
     "src/model/ids.ts"
@@ -69,10 +70,11 @@
     {
       "step": 4,
       "title": "Breaks in the gate",
-      "done": false,
+      "done": true,
       "rules": [
         "planning#break-caught",
-        "planning#break-stale"
+        "planning#break-stale",
+        "planning#breaks-scoped"
       ]
     },
     {
@@ -141,6 +143,7 @@
       ],
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -171,6 +174,7 @@
       ],
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -195,6 +199,7 @@
       ],
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -225,6 +230,7 @@
       ],
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -246,6 +252,7 @@
       ],
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -268,6 +275,7 @@
       ],
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -292,6 +300,7 @@
       ],
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -300,20 +309,56 @@
     {
       "id": "planning#break-caught",
       "title": "A Break counts only when a linked test fails on it",
-      "status": "draft",
+      "status": "active",
       "text": "The gate with `--run` SHALL apply each Break of a changed rule, run the linked tests, restore every byte, and count the Break as caught only when a linked test fails with an assertion, not an error or a crash.",
       "verify": {
-        "kind": "test"
+        "kind": "test",
+        "proof": [
+          "test/breaks.test.ts > Breaks in the gate > a Break the linked test catches passes, and every byte is restored",
+          "test/breaks.test.ts > Breaks in the gate > a test that still passes with the bug planted fails its rule",
+          "test/breaks.test.ts > Breaks in the gate > a bug that only crashes the tests is not caught",
+          "test/breaks.test.ts > crashes in JUnit reports > pytest, a TypeError",
+          "test/breaks.test.ts > crashes in JUnit reports > Vitest, a TypeError type"
+        ]
       },
       "labels": [
         "step-4"
       ],
       "risk": "high",
-      "planned": {
-        "step": 4
-      },
+      "breaks": [
+        {
+          "file": "src/breaks/run.ts",
+          "from": "test.status === 'failed' && test.crash !== true",
+          "to": "test.status === 'failed'"
+        }
+      ],
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#breaks-scoped",
+      "title": "Only the Breaks of changed rules run",
+      "status": "active",
+      "text": "A Break SHALL run only when its spec, its own files or its rule's linked tests changed since the drift base and no stored result matches their content, or with `--breaks all`; a result that does not match the current content SHALL leave its rule unverified.",
+      "verify": {
+        "kind": "test",
+        "proof": [
+          "test/breaks.test.ts > Breaks in the gate > a result is reused while its inputs hold, and a changed test needs a run",
+          "test/breaks.test.ts > Breaks in the gate > a rule unchanged since the base keeps its verdict without running",
+          "test/breaks.test.ts > Breaks in the gate > --breaks all runs a Break whose stored result still holds"
+        ]
+      },
+      "labels": [
+        "step-4"
+      ],
+      "scope": [
+        "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -322,19 +367,21 @@
     {
       "id": "planning#break-stale",
       "title": "A Break whose text no longer occurs fails the gate",
-      "status": "draft",
+      "status": "active",
       "text": "A Break whose old text does not occur exactly once in its file, or that touches a test or spec file, SHALL fail the gate until it is updated, without running anything.",
       "verify": {
-        "kind": "test"
+        "kind": "test",
+        "proof": [
+          "test/breaks.test.ts > Breaks in the gate > a Break whose text is gone fails as break-stale without running",
+          "test/breaks.test.ts > Breaks in the gate > a Break that plants its bug in a test file is refused"
+        ]
       },
       "labels": [
         "step-4"
       ],
-      "planned": {
-        "step": 4
-      },
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -356,6 +403,7 @@
       },
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -380,6 +428,7 @@
       },
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -401,6 +450,7 @@
       },
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -422,6 +472,7 @@
       },
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"

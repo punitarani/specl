@@ -8,7 +8,7 @@ A spec is a plan written before the code and proven after it: one Markdown file 
 | --- | --- |
 | Spec | `planning` |
 | Source | [specs/planning.specl.md](../planning.specl.md) |
-| Scope | `src/markdown/**`, `src/compile/load.ts`, `src/model/spec.ts`, `src/model/ids.ts` |
+| Scope | `src/markdown/**`, `src/breaks/**`, `src/compile/load.ts`, `src/model/spec.ts`, `src/model/ids.ts` |
 | Out of scope | generating code from specs; a model call inside the gate. |
 
 ## Criteria
@@ -22,8 +22,9 @@ A spec is a plan written before the code and proven after it: one Markdown file 
 | planning#proof-miss-names-closest | A Proof that matches no test names the closest one | test | active |
 | planning#three-states | Every result is planned, unproven or proven | test | active |
 | planning#ready-check | specl ready checks a plan without running tests | test | active |
-| planning#break-caught | A Break counts only when a linked test fails on it | test | draft |
-| planning#break-stale | A Break whose text no longer occurs fails the gate | test | draft |
+| planning#break-caught | A Break counts only when a linked test fails on it | test | active |
+| planning#breaks-scoped | Only the Breaks of changed rules run | test | active |
+| planning#break-stale | A Break whose text no longer occurs fails the gate | test | active |
 | planning#no-generated-files | Nothing is generated into the repository by default | test | draft |
 | planning#brief-shows-weakening | brief shows every weakening with old and new | test | draft |
 | planning#context-rules | context gives the rules for a file and nothing else | test | draft |
@@ -85,7 +86,7 @@ Verified by a test whose name contains `planning#ready-check`.
 
 Labels: `step-3`
 
-### planning#break-caught · A Break counts only when a linked test fails on it (draft)
+### planning#break-caught · A Break counts only when a linked test fails on it
 
 The gate with `--run` SHALL apply each Break of a changed rule, run the linked tests, restore every byte, and count the Break as caught only when a linked test fails with an assertion, not an error or a crash.
 
@@ -93,7 +94,15 @@ Verified by a test whose name contains `planning#break-caught`.
 
 Labels: `step-4`
 
-### planning#break-stale · A Break whose text no longer occurs fails the gate (draft)
+### planning#breaks-scoped · Only the Breaks of changed rules run
+
+A Break SHALL run only when its spec, its own files or its rule's linked tests changed since the drift base and no stored result matches their content, or with `--breaks all`; a result that does not match the current content SHALL leave its rule unverified.
+
+Verified by a test whose name contains `planning#breaks-scoped`.
+
+Labels: `step-4`
+
+### planning#break-stale · A Break whose text no longer occurs fails the gate
 
 A Break whose old text does not occur exactly once in its file, or that touches a test or spec file, SHALL fail the gate until it is updated, without running anything.
 

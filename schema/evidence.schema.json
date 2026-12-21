@@ -170,6 +170,10 @@
                 "message": {
                   "type": "string"
                 },
+                "crash": {
+                  "description": "True when the failure is an error or a crash, not a failed assertion.",
+                  "type": "boolean"
+                },
                 "report": {
                   "description": "The JUnit report this result was read from.",
                   "type": "string"

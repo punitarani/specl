@@ -117,6 +117,13 @@ export const configSchema = z.strictObject({
     .array(z.string())
     .default(['zod', 'valibot', 'arktype', 'typebox', '@sinclair/typebox', 'xstate'])
     .describe('Packages a spec file may import, besides specl and relative files.'),
+  test: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      'The command that runs the tests and writes the JUnit reports, such as "pytest --junitxml=.specl/junit.xml {files}". gate --run runs it, then once per Break with {files} replaced by the linked test files.',
+    ),
   checkFreshness: z
     .boolean()
     .default(true)

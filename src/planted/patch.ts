@@ -194,3 +194,30 @@ export async function keepingFiles<T>(
   };
   return restoring(restoreNow, body);
 }
+
+/**
+ * Replaces the one occurrence of `from` with `to` in a root-relative file, runs `body`, and puts
+ * the file back byte for byte, also when `body` throws or the process is interrupted.
+ */
+export async function withReplacement<T>(
+  root: string,
+  edit: { file: string; from: string; to: string },
+  body: () => Promise<T>,
+): Promise<T> {
+  const saved = await snapshot(root, [edit.file]);
+  const before = saved.get(edit.file);
+  const text = before?.bytes.toString('utf8') ?? '';
+  if (!before || text.split(edit.from).length !== 2) {
+    throw new SpeclError(`The text of the Break does not occur exactly once in ${edit.file}.`);
+  }
+  return restoring(
+    () => restore(root, saved),
+    async () => {
+      await writeFile(
+        path.join(root, edit.file),
+        text.replace(edit.from, () => edit.to),
+      );
+      return body();
+    },
+  );
+}

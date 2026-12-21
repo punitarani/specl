@@ -55,7 +55,7 @@
     "publint": "publint",
     "specl": "node dist/cli.mjs",
     "gate": "node dist/cli.mjs gate --strict --run",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm schema:check && pnpm test && pnpm build && pnpm knip && pnpm publint && pnpm gate",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm schema:check && pnpm build && pnpm knip && pnpm publint && pnpm gate",
     "prepublishOnly": "pnpm check"
   },
   "dependencies": {

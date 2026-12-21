@@ -1,7 +1,7 @@
 ---
 spec: planning
 owners: [punitarani]
-code: [src/markdown/**, src/compile/load.ts, src/model/spec.ts, src/model/ids.ts]
+code: [src/markdown/**, src/breaks/**, src/compile/load.ts, src/model/spec.ts, src/model/ids.ts]
 ---
 
 # Spec-first planning
@@ -81,14 +81,29 @@ Proof: test/ready.test.ts > the gate fails on a step that names an unknown rule,
 The gate with `--run` SHALL apply each Break of a changed rule, run the linked tests, restore every
 byte, and count the Break as caught only when a linked test fails with an assertion, not an error
 or a crash.
-Proof: planned (step 4)
+Proof: test/breaks.test.ts > Breaks in the gate > a Break the linked test catches passes, and every byte is restored
+Proof: test/breaks.test.ts > Breaks in the gate > a test that still passes with the bug planted fails its rule
+Proof: test/breaks.test.ts > Breaks in the gate > a bug that only crashes the tests is not caught
+Proof: test/breaks.test.ts > crashes in JUnit reports > pytest, a TypeError
+Proof: test/breaks.test.ts > crashes in JUnit reports > Vitest, a TypeError type
+Break: src/breaks/run.ts `test.status === 'failed' && test.crash !== true` -> `test.status === 'failed'`
 Risk: high
+
+### breaks-scoped: Only the Breaks of changed rules run
+
+A Break SHALL run only when its spec, its own files or its rule's linked tests changed since the
+drift base and no stored result matches their content, or with `--breaks all`; a result that does
+not match the current content SHALL leave its rule unverified.
+Proof: test/breaks.test.ts > Breaks in the gate > a result is reused while its inputs hold, and a changed test needs a run
+Proof: test/breaks.test.ts > Breaks in the gate > a rule unchanged since the base keeps its verdict without running
+Proof: test/breaks.test.ts > Breaks in the gate > --breaks all runs a Break whose stored result still holds
 
 ### break-stale: A Break whose text no longer occurs fails the gate
 
 A Break whose old text does not occur exactly once in its file, or that touches a test or spec
 file, SHALL fail the gate until it is updated, without running anything.
-Proof: planned (step 4)
+Proof: test/breaks.test.ts > Breaks in the gate > a Break whose text is gone fails as break-stale without running
+Proof: test/breaks.test.ts > Breaks in the gate > a Break that plants its bug in a test file is refused
 
 ### no-generated-files: Nothing is generated into the repository by default
 
@@ -121,7 +136,7 @@ Proof: planned (step 8)
 1. [x] Markdown format: markdown-compiles, near-miss-field, rule-ids
 2. [x] Proof links and states: proof-links, proof-miss-names-closest, three-states
 3. [x] Ready check: ready-check
-4. [ ] Breaks in the gate: break-caught, break-stale
+4. [x] Breaks in the gate: break-caught, break-stale, breaks-scoped
 5. [ ] No generated files: no-generated-files
 6. [ ] Weakening goes to a person: brief-shows-weakening
 7. [ ] Context for agents: context-rules
