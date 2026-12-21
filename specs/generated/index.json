@@ -1167,7 +1167,7 @@
         {
           "id": "PROOF-007",
           "title": "A tier run leaves a record that later gates age",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/gate.ts",

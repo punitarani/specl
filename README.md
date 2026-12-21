@@ -156,7 +156,12 @@ by a `changeReason` on the set that is new in the diff. See ADR-020.
 
 Proof that only runs nightly, before a release, or against real paid services names a tier from
 the config: `verify: { kind: 'test', tier: 'nightly' }`. The pull request gate reports it as
-`deferred`, which does not fail, and `specl gate --strict --tier nightly` judges it.
+`deferred`, which does not fail, and `specl gate --strict --tier nightly` judges it. That tier run
+writes `.specl/tiers/nightly.json`, a record of each criterion it judged. Keep it as a CI artifact
+and download it before the pull request gate (or point `tierRecords` at it): a deferred criterion
+that no record shows passing as worded now is reported as `tier-unproven`, and one whose newest
+passing record is older than `tierMaxAgeDays` (default 7) as `tier-overdue`. Both are warnings
+unless `deferredProof` is `error`; the status stays `deferred` either way. See ADR-021.
 
 Labels group criteria across specs, such as a milestone or a feature: `labels: [checkout]` on a
 spec applies to each of its criteria, and a criterion can add its own. `specl gate --label checkout`
@@ -374,6 +379,9 @@ Three rules keep the verdict honest, and the skills repeat them:
 | `guardSpecs`      | `false`                                          | Make the Claude Code hook refuse edits to spec sources too.                                                                                                                           |
 | `command`         | `npx specl`                                      | How this repository runs specl, such as `pnpm exec specl`, `bunx specl` or a task-runner target. Used in AGENTS.md, the skills, the hook, the CI workflow and printed advice.         |
 | `tiers`           | `[]`                                             | Slower test tiers, fastest first, such as `["nightly", "release"]`. A criterion with `verify.tier` is `deferred` until `gate --tier` reaches it.                                      |
+| `tierRecords`     | `["<evidenceDir>/tiers/*.json"]`                 | Globs of the records `gate --tier` writes, such as a nightly artifact downloaded before the gate.                                                                                     |
+| `tierMaxAgeDays`  | `7`                                              | How old a tier's newest passing record may be, in days, or one number per tier, before its deferred criteria are `tier-overdue`.                                                      |
+| `deferredProof`   | `"warn"`                                         | Severity of `tier-unproven` and `tier-overdue`: `off`, `warn` or `error`.                                                                                                             |
 | `caseSets`        | `{}`                                             | Named case lists for `verify.caseSet`: a list, `{ cases, changeReason }`, or `{ file, key, changeReason }` read from JSON, YAML or text.                                              |
 | `weakProof`       | `warn`                                           | Report a linked test with no assertion that can fail, a property criterion with no property test, or a model criterion whose tests name none of its events. `off`, `warn` or `error`. |
 | `drift`           | `amended` `error`, every other rule `warn`       | `base`, and `scope`, `criterion`, `specWithCode`, `amended`, `retitled` as `off`, `warn` or `error`.                                                                                  |

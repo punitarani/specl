@@ -155,7 +155,7 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | PROOF-004 | A planted bug must be planted in the code | test | draft |
 | PROOF-005 | A planted bug counts as caught only against a passing baseline | test | draft |
 | PROOF-006 | A label gate judges only labeled criteria and keeps every other check | test | active |
-| PROOF-007 | A tier run leaves a record that later gates age | test | draft |
+| PROOF-007 | A tier run leaves a record that later gates age | test | active |
 | PROOF-008 | Every case of a named case set needs a result | test | active |
 
 ## Workspaces
