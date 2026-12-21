@@ -1,6 +1,6 @@
 ---
 name: specl-review
-description: Review a change in a specl repository against its specs. Use when asked to review a pull request, a branch or a diff, or before approving work another agent did, in a repository with specs/generated/INDEX.md.
+description: Review a change in a specl repository against its specs. Use when asked to review a pull request, a branch or a diff, or before approving work another agent did, in a repository with specl specs.
 ---
 
 # Review a change against the specs

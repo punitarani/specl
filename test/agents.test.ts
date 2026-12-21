@@ -120,7 +120,7 @@ describe('specl init', () => {
       '.github/workflows/specl.yml',
       '.claude/settings.json',
       '.claude/skills/specl-setup/SKILL.md',
-      '.agents/skills/specl-verify/SKILL.md',
+      '.agents/skills/specl/SKILL.md',
     ]) {
       expect(await project.exists(file), file).toBe(true);
     }
@@ -141,8 +141,8 @@ describe('specl init', () => {
         'AGENTS.md',
         '.claude/settings.json',
         '.github/workflows/specl.yml',
-        '.claude/skills/specl-verify/SKILL.md',
-        '.agents/skills/specl-implement/SKILL.md',
+        '.claude/skills/specl/SKILL.md',
+        '.agents/skills/specl-setup/SKILL.md',
       ].map((file) => project.read(file)),
     );
 
@@ -216,13 +216,7 @@ describe('specl init', () => {
 
   it('AGENT-004: every bundled skill says what it is and when to use it', async () => {
     const skills = await readdir(path.join(REPOSITORY, 'skills'));
-    expect(skills.toSorted()).toEqual([
-      'specl-implement',
-      'specl-review',
-      'specl-setup',
-      'specl-spec',
-      'specl-verify',
-    ]);
+    expect(skills.toSorted()).toEqual(['specl', 'specl-review', 'specl-setup']);
     for (const skill of skills) {
       const text = await readFile(path.join(REPOSITORY, 'skills', skill, 'SKILL.md'), 'utf8');
       const frontMatter = parseYaml(text.split('---')[1] ?? '') as Record<string, string>;
@@ -232,8 +226,8 @@ describe('specl init', () => {
     }
     const project = await createProject();
     const result = await project.specl('skills', '--dir', 'tools/skills');
-    expect(result.stdout).toContain('installed tools/skills/specl-spec');
-    expect(await project.exists('tools/skills/specl-spec/reference.md')).toBe(true);
+    expect(result.stdout).toContain('installed tools/skills/specl\n');
+    expect(await project.exists('tools/skills/specl/reference.md')).toBe(true);
   });
 
   it('AGENT-005: the guard hook refuses edits to generated files and attestations', async () => {

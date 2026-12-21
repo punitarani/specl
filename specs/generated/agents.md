@@ -18,7 +18,7 @@ One-command setup, context lookup, importers and skills for coding agents.
 | AGENT-001 | Context lists the criteria that govern a file | test | active |
 | AGENT-002 | Init leaves a repository that passes the gate | test | active |
 | AGENT-003 | Init never overwrites what a person wrote | test | active |
-| AGENT-004 | The package ships five skills that say when to use them | test | active |
+| AGENT-004 | The package ships three skills that say when to use them | test | active |
 | AGENT-005 | The edit hook refuses generated files and attestations | test | active |
 | AGENT-006 | An OpenSpec import keeps IDs when it runs again | test | active |
 | AGENT-007 | A Spec Kit import keeps the numbers of the source | test | active |
@@ -62,9 +62,9 @@ Verified by a test whose name contains `AGENT-002`.
 
 Verified by a test whose name contains `AGENT-003`.
 
-### AGENT-004 · The package ships five skills that say when to use them
+### AGENT-004 · The package ships three skills that say when to use them
 
-The package shall ship the skills specl-setup, specl-spec, specl-implement, specl-verify and specl-review, each with a name, a description that states when to use it, and fewer than 200 lines.
+The package shall ship the skills specl, specl-setup and specl-review, each with a name, a description that states when to use it, and fewer than 200 lines.
 
 Verified by a test whose name contains `AGENT-004`.
 

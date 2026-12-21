@@ -13,7 +13,7 @@ export interface ParsedMarkdown {
   problems: Problem[];
 }
 
-const FRONT_MATTER_KEYS = new Set(['spec', 'title', 'owners', 'code', 'labels']);
+const FRONT_MATTER_KEYS = new Set(['spec', 'title', 'owners', 'code', 'labels', 'links', 'intent']);
 
 interface Reader {
   file: string;
@@ -52,7 +52,11 @@ function frontMatter(reader: Reader, text: string): { meta: Dictionary; lines: L
   }
   const values = typeof meta === 'object' && meta !== null ? (meta as Dictionary) : {};
   for (const key of Object.keys(values).filter((name) => !FRONT_MATTER_KEYS.has(name))) {
-    fail(reader, `Unknown front matter key "${key}". Use spec, title, owners, code or labels.`, 1);
+    fail(
+      reader,
+      `Unknown front matter key "${key}". Use spec, title, owners, code, labels, links or intent.`,
+      1,
+    );
   }
   return { meta: values, lines: all.slice(end + 1) };
 }
@@ -218,6 +222,9 @@ function metaFields(meta: Dictionary): Dictionary {
     ...listed('code', 'scope'),
     ...listed('labels', 'labels'),
     ...listed('owners', 'owners'),
+    // The same shape as in YAML: { adr: [ADR-007], prd: [...], other: [...] }.
+    ...(meta.links === undefined ? {} : { links: meta.links }),
+    ...(meta.intent === undefined ? {} : { intent: meta.intent }),
   };
 }
 

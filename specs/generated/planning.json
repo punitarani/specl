@@ -105,7 +105,7 @@
     {
       "step": 8,
       "title": "Import from 0.x",
-      "done": false,
+      "done": true,
       "rules": [
         "planning#import-keeps-ids"
       ]
@@ -494,17 +494,17 @@
     {
       "id": "planning#import-keeps-ids",
       "title": "import converts a 0.x spec to Markdown and keeps its IDs",
-      "status": "draft",
+      "status": "active",
       "text": "`specl import specl` SHALL write a Markdown spec for each TypeScript, YAML or JSON spec that compiles to the same criteria IDs and the same verdicts.",
       "verify": {
-        "kind": "test"
+        "kind": "test",
+        "proof": [
+          "test/import-specl.test.ts > import from 0.x > converts a spec to Markdown with the same IDs and verdicts, and no amended drift"
+        ]
       },
       "labels": [
         "step-8"
       ],
-      "planned": {
-        "step": 8
-      },
       "scope": [
         "src/markdown/**",
         "src/breaks/**",

@@ -146,7 +146,7 @@ Proof: test/context-rules.test.ts > context for a file > --all lists every rule 
 
 `specl import specl` SHALL write a Markdown spec for each TypeScript, YAML or JSON spec that
 compiles to the same criteria IDs and the same verdicts.
-Proof: planned (step 8)
+Proof: test/import-specl.test.ts > import from 0.x > converts a spec to Markdown with the same IDs and verdicts, and no amended drift
 
 ## Build order
 
@@ -157,7 +157,7 @@ Proof: planned (step 8)
 5. [x] No generated files: no-generated-files
 6. [x] Weakening goes to a person: brief-shows-weakening
 7. [x] Context for agents: context-rules
-8. [ ] Import from 0.x: import-keeps-ids
+8. [x] Import from 0.x: import-keeps-ids
 
 ## Open questions
 

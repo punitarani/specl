@@ -20,18 +20,11 @@
       "id": "WORK-001",
       "title": "A criterion or spec ID declared in two projects is an error",
       "status": "active",
-      "given": [
-        "a specl.workspace.json that lists two projects"
-      ],
-      "when": [
-        "both declare the same criterion ID or spec ID, and either project compiles or gates on its own"
-      ],
-      "then": [
-        "it fails with \"workspace-duplicate-id\", naming the other project"
-      ],
+      "text": "Given a specl.workspace.json that lists two projects, when both declare the same criterion ID or spec ID, and either project compiles or gates on its own, then it fails with \"workspace-duplicate-id\", naming the other project.",
       "verify": {
         "kind": "test"
       },
+      "changeReason": "converted from specs/workspace.specl.ts by specl import, wording unchanged.",
       "scope": [
         "src/workspace/**",
         "src/model/workspace.ts"
@@ -41,17 +34,11 @@
       "id": "WORK-002",
       "title": "Compiling at the root compiles every project and writes a root index",
       "status": "active",
-      "when": [
-        "specl compile runs in the directory that holds specl.workspace.json"
-      ],
-      "then": [
-        "each listed project is compiled into its own generated directory",
-        "the workspace index lists every criterion with the project that owns it",
-        "a listed directory without a specl config or specs is skipped with a warning"
-      ],
+      "text": "When specl compile runs in the directory that holds specl.workspace.json, then each listed project is compiled into its own generated directory, and the workspace index lists every criterion with the project that owns it, and a listed directory without a specl config or specs is skipped with a warning.",
       "verify": {
         "kind": "test"
       },
+      "changeReason": "converted from specs/workspace.specl.ts by specl import, wording unchanged.",
       "scope": [
         "src/workspace/**",
         "src/model/workspace.ts"
@@ -61,16 +48,11 @@
       "id": "WORK-003",
       "title": "The root gate passes only when every gated project passes",
       "status": "active",
-      "when": [
-        "specl gate runs at the workspace root"
-      ],
-      "then": [
-        "each project is gated with the same flags and base, and the gate fails if any project fails",
-        "with --project only those projects are gated, the others are reported as not gated, and IDs are still checked across all of them"
-      ],
+      "text": "When specl gate runs at the workspace root, then each project is gated with the same flags and base, and the gate fails if any project fails, and with --project only those projects are gated, the others are reported as not gated, and IDs are still checked across all of them.",
       "verify": {
         "kind": "test"
       },
+      "changeReason": "converted from specs/workspace.specl.ts by specl import, wording unchanged.",
       "scope": [
         "src/workspace/**",
         "src/model/workspace.ts"
@@ -80,21 +62,16 @@
       "id": "WORK-004",
       "title": "Context and brief at the root route files to their project",
       "status": "active",
-      "when": [
-        "specl context or specl brief runs at the workspace root"
-      ],
-      "then": [
-        "each file is looked up in the deepest project that holds it",
-        "files that no project holds are listed as such"
-      ],
+      "text": "When specl context or specl brief runs at the workspace root, then each file is looked up in the deepest project that holds it, and files that no project holds are listed as such.",
       "verify": {
         "kind": "test"
       },
+      "changeReason": "converted from specs/workspace.specl.ts by specl import, wording unchanged.",
       "scope": [
         "src/workspace/**",
         "src/model/workspace.ts"
       ]
     }
   ],
-  "source": "specs/workspace.specl.ts"
+  "source": "specs/workspace.specl.md"
 }
