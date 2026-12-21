@@ -1,5 +1,6 @@
 import { formatEvidence, formatProblem, renderReport } from '../evidence/report.ts';
 import { saveEvidence } from '../evidence/store.ts';
+import { saveTierRecord } from '../evidence/tier-records.ts';
 import { SpeclError } from '../errors.ts';
 import { runGate, type GateOptions } from '../gate.ts';
 import { hasErrors, type Problem } from '../model/problem.ts';
@@ -76,11 +77,15 @@ export async function gateWorkspace(
   const sections: string[] = [];
   const unknownIn: Problem[][] = [];
   for (const member of gated) {
-    const evidence = await runGate(member.project, options(member.project));
+    const gateOptions = options(member.project);
+    const evidence = await runGate(member.project, gateOptions);
     unknownIn.push(evidence.problems.filter((problem) => problem.code === 'label-unknown'));
     const saved = save
       ? await saveEvidence(member.project, evidence, renderReport(evidence))
       : undefined;
+    if (save && gateOptions.tier) {
+      await saveTierRecord(member.project, gateOptions.tier, evidence);
+    }
     const evidenceFile = saved ? `${member.dir}/${saved.evidenceFile}` : undefined;
     projects.push({
       dir: member.dir,

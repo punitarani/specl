@@ -8,6 +8,7 @@ import { selectByLabels } from './evidence/labels.ts';
 import { currentInputs, latestChanges, modifiedAt } from './evidence/freshness.ts';
 import { parseJUnit } from './evidence/junit.ts';
 import { weakProofProblems } from './evidence/signals.ts';
+import { deferredProofProblems } from './evidence/tier-records.ts';
 import { runRecipe } from './evidence/recipes.ts';
 import { readAttestations, readRecipeResults, saveRecipeResults } from './evidence/store.ts';
 import { failingStatuses, isDeferred, judgeContract, summarize } from './evidence/verdict.ts';
@@ -230,6 +231,7 @@ export async function runGate(project: Project, options: GateOptions = {}): Prom
     ...stale,
     ...proof.problems,
     ...(await weakProofProblems(project, contract, trace.links)),
+    ...(await deferredProofProblems(project, contract, results)),
     ...drifted.problems,
   ];
   const failing = failingStatuses(strict);

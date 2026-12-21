@@ -1,6 +1,7 @@
 import { SpeclError } from '../../errors.ts';
 import { formatEvidence, renderReport } from '../../evidence/report.ts';
 import { saveEvidence } from '../../evidence/store.ts';
+import { saveTierRecord } from '../../evidence/tier-records.ts';
 import { runGate, type GateOptions } from '../../gate.ts';
 import type { Evidence } from '../../model/evidence.ts';
 import type { Project } from '../../project.ts';
@@ -66,12 +67,16 @@ export const gateCommand: Command = {
   options: GATE_OPTIONS,
   async run(invocation) {
     const { project, report } = invocation;
-    const evidence = await judge(invocation, gateOptions(invocation));
+    const options = gateOptions(invocation);
+    const evidence = await judge(invocation, options);
     const { evidenceFile, reportFile } = await saveEvidence(
       project,
       evidence,
       renderReport(evidence),
     );
+    if (options.tier) {
+      await saveTierRecord(project, options.tier, evidence);
+    }
     const verdict = evidence.ok ? 'Gate passed.' : 'Gate failed.';
     const text = `${formatEvidence(evidence)}\n\n${verdict} Evidence: ${evidenceFile}. Report: ${reportFile}.`;
     report(evidence, text);

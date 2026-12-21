@@ -86,7 +86,6 @@ export default defineSpec({
     {
       id: 'PROOF-007',
       title: 'A tier run leaves a record that later gates age',
-      status: 'draft',
       given: 'tiers in the config',
       when: 'the gate runs with --tier, and later a gate runs that defers criteria of that tier',
       then: [

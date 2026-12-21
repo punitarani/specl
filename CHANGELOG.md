@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Tier records.** `specl gate --tier <name>` writes `<evidenceDir>/tiers/<name>.json` with each
+  criterion it judged, its status and fingerprint. Every gate reads the records (config
+  `tierRecords`) and reports a deferred criterion as `tier-unproven` when no record of its tier, or
+  a slower one, shows it passing as worded now, and as `tier-overdue` when that record is older
+  than `tierMaxAgeDays` (default 7). Severity `deferredProof`, default `warn`. The status stays
+  `deferred`, so a record can never pass a pull request. See ADR-021.
 - **Labels.** `labels` on a spec or a criterion group criteria; a criterion carries its own and its
   spec's, in the index and the generated views. `specl gate --label <name>` (repeatable, also on
   `status` and at a workspace root) judges only the labeled criteria and names the labels in the
