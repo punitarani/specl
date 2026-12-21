@@ -17,6 +17,7 @@ import { hookCommand } from './commands/hook.ts';
 import { importCommand } from './commands/import.ts';
 import { initCommand } from './commands/init.ts';
 import { pathsCommand } from './commands/paths.ts';
+import { readyCommand } from './commands/ready.ts';
 import { plantedCommand } from './commands/planted.ts';
 import { recordCommand } from './commands/record.ts';
 import { runCommand } from './commands/run.ts';
@@ -36,6 +37,7 @@ const USAGE_ERROR = 2;
 const COMMANDS: readonly Command[] = [
   initCommand,
   compileCommand,
+  readyCommand,
   gateCommand,
   statusCommand,
   traceCommand,

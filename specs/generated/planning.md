@@ -21,7 +21,7 @@ A spec is a plan written before the code and proven after it: one Markdown file 
 | planning#proof-links | A Proof names a test by file and name | test | active |
 | planning#proof-miss-names-closest | A Proof that matches no test names the closest one | test | active |
 | planning#three-states | Every result is planned, unproven or proven | test | active |
-| planning#ready-check | specl ready checks a plan without running tests | test | draft |
+| planning#ready-check | specl ready checks a plan without running tests | test | active |
 | planning#break-caught | A Break counts only when a linked test fails on it | test | draft |
 | planning#break-stale | A Break whose text no longer occurs fails the gate | test | draft |
 | planning#no-generated-files | Nothing is generated into the repository by default | test | draft |
@@ -77,7 +77,7 @@ Verified by a test whose name contains `planning#three-states`.
 
 Labels: `step-2`
 
-### planning#ready-check · specl ready checks a plan without running tests (draft)
+### planning#ready-check · specl ready checks a plan without running tests
 
 `specl ready` SHALL fail on a spec that does not parse, a rule without a statement or Proof, a high-risk rule without a Break, a rule resting on an open decision, a blocking open question, a planned rule in no step, or a spec over 300 lines or 30 rules, and SHALL only warn on vague words.
 

@@ -34,6 +34,7 @@ A line whose field name is a near miss of a known field or section, such as `pro
 `## Rule`, SHALL fail the compile and name the field it looks like.
 Proof: test/markdown.test.ts > a near miss of a field fails the compile
 Proof: test/markdown.test.ts > a near miss of a section name fails the compile
+Break: src/markdown/rules.ts `nearMiss(field.name, RULE_FIELDS)` -> `RULE_FIELDS.find((name) => name === field.name)`
 Risk: high
 
 ### rule-ids: Rule IDs are scoped slugs, and 0.x IDs are kept
@@ -49,6 +50,7 @@ A rule SHALL be proven by the JUnit results of the tests its Proof lines name, m
 name the way pytest, Vitest and Bun write them, with no ID in the test name.
 Proof: test/proof-links.test.ts > a Proof proves its rule from the JUnit each runner writes
 Proof: test/proof-links.test.ts > a test of the same name in another file does not count
+Break: src/evidence/proof-links.ts `name === wanted` -> `name !== wanted`
 Risk: high
 
 ### proof-miss-names-closest: A Proof that matches no test names the closest one
@@ -69,7 +71,10 @@ Proof: test/proof-links.test.ts > a ticked step whose rule is still planned is u
 `specl ready` SHALL fail on a spec that does not parse, a rule without a statement or Proof, a
 high-risk rule without a Break, a rule resting on an open decision, a blocking open question, a
 planned rule in no step, or a spec over 300 lines or 30 rules, and SHALL only warn on vague words.
-Proof: planned (step 3)
+Proof: test/ready.test.ts > passes a spec that is ready to build, without running any test
+Proof: test/ready.test.ts > fails on a spec over 30 rules, which should be split
+Proof: test/ready.test.ts > only warns on vague words, which are often wrong
+Proof: test/ready.test.ts > the gate fails on a step that names an unknown rule, as the compile does
 
 ### break-caught: A Break counts only when a linked test fails on it
 
@@ -115,7 +120,7 @@ Proof: planned (step 8)
 
 1. [x] Markdown format: markdown-compiles, near-miss-field, rule-ids
 2. [x] Proof links and states: proof-links, proof-miss-names-closest, three-states
-3. [ ] Ready check: ready-check
+3. [x] Ready check: ready-check
 4. [ ] Breaks in the gate: break-caught, break-stale
 5. [ ] No generated files: no-generated-files
 6. [ ] Weakening goes to a person: brief-shows-weakening

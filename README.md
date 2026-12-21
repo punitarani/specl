@@ -253,6 +253,12 @@ suites), or the name alone. `test_p` covers every `test_p[...]` case. A Proof th
 leaves its rule unproven and names the closest test. A Markdown spec's results show three states:
 `proven`, `planned` (its step is open) and `unproven`; the evidence keeps the detailed status too.
 
+`specl ready` checks a plan before any code, and runs no tests: every rule has a statement and a
+Proof (a test, a command or a planned step), every `Risk: high` rule has a Break, no rule rests on
+an undecided decision (`- [ ] **...**`), no open question says it is blocking, every planned rule
+is in a build step, and a spec stays under 300 lines and 30 rules. Vague words such as "fast" or
+"gracefully" only warn. Run it on a plan PR that changes specs only.
+
 ## Statuses
 
 | Status       | Meaning                                                  | Fails the gate  |

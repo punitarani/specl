@@ -61,7 +61,7 @@
     {
       "step": 3,
       "title": "Ready check",
-      "done": false,
+      "done": true,
       "rules": [
         "planning#ready-check"
       ]
@@ -162,6 +162,13 @@
         "step-1"
       ],
       "risk": "high",
+      "breaks": [
+        {
+          "file": "src/markdown/rules.ts",
+          "from": "nearMiss(field.name, RULE_FIELDS)",
+          "to": "RULE_FIELDS.find((name) => name === field.name)"
+        }
+      ],
       "scope": [
         "src/markdown/**",
         "src/compile/load.ts",
@@ -209,6 +216,13 @@
         "step-2"
       ],
       "risk": "high",
+      "breaks": [
+        {
+          "file": "src/evidence/proof-links.ts",
+          "from": "name === wanted",
+          "to": "name !== wanted"
+        }
+      ],
       "scope": [
         "src/markdown/**",
         "src/compile/load.ts",
@@ -262,17 +276,20 @@
     {
       "id": "planning#ready-check",
       "title": "specl ready checks a plan without running tests",
-      "status": "draft",
+      "status": "active",
       "text": "`specl ready` SHALL fail on a spec that does not parse, a rule without a statement or Proof, a high-risk rule without a Break, a rule resting on an open decision, a blocking open question, a planned rule in no step, or a spec over 300 lines or 30 rules, and SHALL only warn on vague words.",
       "verify": {
-        "kind": "test"
+        "kind": "test",
+        "proof": [
+          "test/ready.test.ts > passes a spec that is ready to build, without running any test",
+          "test/ready.test.ts > fails on a spec over 30 rules, which should be split",
+          "test/ready.test.ts > only warns on vague words, which are often wrong",
+          "test/ready.test.ts > the gate fails on a step that names an unknown rule, as the compile does"
+        ]
       },
       "labels": [
         "step-3"
       ],
-      "planned": {
-        "step": 3
-      },
       "scope": [
         "src/markdown/**",
         "src/compile/load.ts",

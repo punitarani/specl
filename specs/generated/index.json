@@ -1192,7 +1192,7 @@
         {
           "id": "planning#ready-check",
           "title": "specl ready checks a plan without running tests",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/markdown/**",
@@ -1200,7 +1200,7 @@
             "src/model/spec.ts",
             "src/model/ids.ts"
           ],
-          "fingerprint": "2d9ac9f83825",
+          "fingerprint": "4bdbb36d46d2",
           "labels": [
             "step-3"
           ]
