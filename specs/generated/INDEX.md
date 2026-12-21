@@ -89,8 +89,8 @@ Flags places where code, criteria and tests moved apart in a change.
 | DRIFT-012 | A new title is reported without making evidence stale | test | active |
 | DRIFT-013 | A case removed from a case set is an amendment | test | active |
 | DRIFT-014 | Removing a label from an active criterion is an amendment | test | active |
-| DRIFT-015 | A written reason excuses an amendment that lands with its code | test | draft |
-| DRIFT-016 | A waiver is visible in the evidence | test | draft |
+| DRIFT-015 | A written reason excuses an amendment that lands with its code | test | active |
+| DRIFT-016 | A waiver is visible in the evidence | test | active |
 
 ## Results bound to content
 

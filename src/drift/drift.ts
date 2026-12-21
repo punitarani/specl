@@ -84,6 +84,24 @@ interface Weakened {
   governed: string[];
 }
 
+type BaseCriterion = ContractIndex['specs'][number]['criteria'][number];
+
+/** A reason excuses an amendment only when it is new in this diff. */
+const hasNewReason = (before: BaseCriterion, now: CriterionEntry): boolean =>
+  now.criterion.changeReason !== undefined && now.criterion.changeReason !== before.changeReason;
+
+/**
+ * Whether an active criterion was reworded, removed or made inactive. A new written reason is the
+ * exception, and it is in the diff for a reviewer to read.
+ */
+function weakened(before: BaseCriterion, now: CriterionEntry | undefined): boolean {
+  if (!now) {
+    return true;
+  }
+  const unchanged = now.criterion.status === 'active' && now.fingerprint === before.fingerprint;
+  return !unchanged && !hasNewReason(before, now);
+}
+
 /**
  * Active criteria of the base that were reworded, removed or made inactive, where code they govern
  * changed too. Adding a criterion or making a draft active is not listed: that asks for more.
@@ -93,9 +111,7 @@ function weakenedCriteria(index: ContractIndex, inputs: DriftInputs, code: strin
   return index.specs.flatMap((spec) =>
     spec.criteria.flatMap((before) => {
       const now = current.get(before.id);
-      const unchanged =
-        now?.criterion.status === 'active' && now.fingerprint === before.fingerprint;
-      if (before.status !== 'active' || unchanged) {
+      if (before.status !== 'active' || !weakened(before, now)) {
         return [];
       }
       const governed = code.filter(globMatcher([...before.scope, ...(now?.scope ?? [])]));
@@ -138,8 +154,6 @@ function changedSpecDrift(inputs: DriftInputs, code: string[]): DriftFinding[] {
   });
 }
 
-type BaseCriterion = ContractIndex['specs'][number]['criteria'][number];
-
 const sameScope = (left: readonly string[], right: readonly string[]): boolean =>
   left.length === right.length && left.toSorted().join('\n') === right.toSorted().join('\n');
 
@@ -162,10 +176,6 @@ function amendments(before: BaseCriterion, now: CriterionEntry): string[] {
         ]),
   ];
 }
-
-/** A reason excuses an amendment only when it is new in this diff. */
-const hasNewReason = (before: BaseCriterion, now: CriterionEntry): boolean =>
-  now.criterion.changeReason !== undefined && now.criterion.changeReason !== before.changeReason;
 
 function amendedCriterion(
   before: BaseCriterion,

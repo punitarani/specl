@@ -703,7 +703,7 @@
         {
           "id": "DRIFT-015",
           "title": "A written reason excuses an amendment that lands with its code",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/drift/**"
@@ -713,7 +713,7 @@
         {
           "id": "DRIFT-016",
           "title": "A waiver is visible in the evidence",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/drift/**"

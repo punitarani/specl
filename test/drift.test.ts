@@ -137,6 +137,53 @@ describe('drift', () => {
     expect((await drift(project, '--allow-spec-change')).drift).toEqual([]);
   });
 
+  it('DRIFT-015: a new changeReason excuses a criterion that changes with its code', async () => {
+    const project = await committedProject(ONLY_0_1_RULES);
+    const change = {
+      'src/cart/add.ts': 'export const add = (count: number) => count + 2;\n',
+      'test/cart.test.ts': `${CART_TEST}// asserts the price too\n`,
+    };
+    await project.write({
+      ...change,
+      'specs/cart.specl.yaml': `${REWORDED}\n    changeReason: The cart shows prices now.`,
+    });
+    await project.specl('compile');
+    expect((await drift(project)).drift).toEqual([]);
+
+    await project.write({
+      'specs/cart.specl.yaml': `${cartSpec()}\n    changeReason: The cart shows prices now.`,
+    });
+    await project.specl('compile');
+    await project.commitAll();
+    // The same reason as at the base is not new, so it excuses nothing.
+    await project.write({
+      'src/cart/add.ts': 'export const add = (count: number) => count + 3;\n',
+      'test/cart.test.ts': `${CART_TEST}// asserts the price and the count\n`,
+      'specs/cart.specl.yaml': `${REWORDED}\n    changeReason: The cart shows prices now.`,
+    });
+    await project.specl('compile');
+    expect((await drift(project, '--base', 'HEAD')).rules).toEqual(['spec-with-code']);
+  });
+
+  it('DRIFT-016: --allow-spec-change leaves a waiver-used warning in the evidence and report', async () => {
+    const project = await committedProject(ONLY_0_1_RULES);
+    await project.write({
+      'specs/cart.specl.yaml': REWORDED,
+      'src/cart/add.ts': 'export const add = (count: number) => count + 2;\n',
+      'test/cart.test.ts': `${CART_TEST}// asserts the price too\n`,
+    });
+    await project.specl('compile');
+    const evidence = await project.json<Evidence>('gate', '--allow-spec-change');
+    expect(evidence.drift).toEqual([]);
+    expect(evidence.problems).toContainEqual(
+      expect.objectContaining({ code: 'waiver-used', severity: 'warning' }),
+    );
+    expect(await project.read('.specl/report.md')).toContain('--allow-spec-change turned off');
+    expect((await drift(project, '--allow-spec-change')).problems.map((p) => p.code)).toEqual([
+      'waiver-used',
+    ]);
+  });
+
   it('DRIFT-004: removing or deactivating a criterion with its code is flagged too', async () => {
     for (const after of [cartSpec([CART_001]), cartSpec([CART_001, asStatus('deprecated')])]) {
       const project = await committedProject(

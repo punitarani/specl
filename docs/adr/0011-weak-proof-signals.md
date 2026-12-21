@@ -31,3 +31,13 @@ test, and must not call a model (principle 1).
 The check is per file, not per test block, because block boundaries differ per language. It catches
 the empty test and the wrong kind of test, not a weak assertion. Adequacy records (proposed in
 ADR-014) are the place for judgment.
+
+## Ready for acceptance
+
+Prepared for the 0.3.0 release. The status stays `proposed` until the maintainer accepts it.
+
+- **Shipped in:** 0.2.0.
+- **Proven by:** PROOF-003 (`test/weak-proof.test.ts`), default `warn`.
+- **Since then:** 0.3.0 adds planted bugs (ADR-023, PROOF-004 and PROOF-005), which prove a test catches a real bug where the heuristic can only guess.
+- **Open points:** The check is per file and table-driven per language; a language without a row gets no claim. That is the intended behaviour, not a gap.
+- **Recommendation:** accept as written.

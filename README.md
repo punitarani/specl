@@ -324,7 +324,7 @@ packages a change touches, and a CI template for anything but npm.
 | `specl init [--ci] [--guard]`                                           | Set up specl in a repository. Safe to run again.                                          |
 | `specl compile [--check]`                                               | Validate the specs and write `specs/generated/`. `--check` fails when it is out of date.  |
 | `specl gate [--strict] [--run] [--junit <glob>] [--base <ref>]`         | Run every check and write the evidence. Exit 1 unless every criterion holds.              |
-| `specl gate --allow-spec-change`                                        | The same, without the `spec-with-code` rule. It does not waive `amended`.                 |
+| `specl gate --allow-spec-change`                                        | Deprecated. Turns `spec-with-code` off and says so with a `waiver-used` warning.          |
 | `specl gate --strict --tier <name>`                                     | Also gate criteria proven in that tier and every faster one, such as a nightly run.       |
 | `specl gate --label <name>`                                             | Judge only criteria with this label (repeatable). Every other check still runs.           |
 | `specl planted <patch> [--criterion <id>] -- <cmd>`                     | Check that the tests catch a known bug: baseline must pass, the patched run must fail.    |
@@ -376,7 +376,9 @@ Three rules keep the verdict honest, and the skills repeat them:
 - A change to an active criterion lands on its own, where a person reviews it. The `spec-with-code`
   rule flags an active criterion that changes in the same diff as code it governs. Adding a
   criterion, or making a draft active, together with its code is the normal way to work and is not
-  flagged. A scope that matches no file is reported when compiling.
+  flagged. A criterion with a new `changeReason` is not flagged either: the written reason is the
+  exception, and it is in the diff for the reviewer. A scope that matches no file is reported when
+  compiling.
 
 ## Configuration
 

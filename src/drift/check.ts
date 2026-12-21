@@ -44,6 +44,13 @@ async function sourcesAt(
   return existing;
 }
 
+/** `--allow-spec-change` turns a rule off for the whole run, so every run that uses it says so. */
+const waiverUsed = () =>
+  warning(
+    'waiver-used',
+    '--allow-spec-change turned off the spec-with-code rule for this run. It is deprecated and goes away in 1.0: write a new changeReason on the criterion instead.',
+  );
+
 /** Compares the working tree with the base commit and applies the drift rules. */
 export async function checkDrift(
   project: Project,
@@ -72,5 +79,5 @@ export async function checkDrift(
     isTestFile: (file) => testFiles.has(file),
     rules: options.allowSpecChange ? { ...config.drift, specWithCode: 'off' } : config.drift,
   });
-  return { drift, problems: [] };
+  return { drift, problems: options.allowSpecChange ? [waiverUsed()] : [] };
 }
