@@ -74,7 +74,7 @@ const labelsSchema = z
   .optional();
 
 /** A test named by file and name, such as `tests/test_totals.py > test_rounds_once`. */
-const PROOF_REF = /^\S.*?\s>\s\S/;
+export const PROOF_REF = /^\S.*?\s>\s\S/;
 
 /** Tests named by the spec. A test linked this way needs no criterion ID in its name. */
 const proofSchema = z

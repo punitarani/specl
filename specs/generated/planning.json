@@ -1,0 +1,411 @@
+{
+  "specVersion": 1,
+  "id": "planning",
+  "title": "Spec-first planning",
+  "summary": "A spec is a plan written before the code and proven after it: one Markdown file per capability holds what is built, how, and what is still open (ADR-027 to ADR-037).",
+  "scope": [
+    "src/markdown/**",
+    "src/compile/load.ts",
+    "src/model/spec.ts",
+    "src/model/ids.ts"
+  ],
+  "outOfScope": [
+    "generating code from specs; a model call inside the gate."
+  ],
+  "models": {},
+  "machines": {},
+  "owners": [
+    "punitarani"
+  ],
+  "decisions": [
+    {
+      "id": "line-based-grammar-no-parser-dependency",
+      "title": "Line-based grammar, no parser dependency",
+      "text": "ADR-027. Rejected: a CommonMark AST, which adds a dependency and still needs the same field rules.",
+      "decided": true
+    },
+    {
+      "id": "slugs-scoped-by-spec",
+      "title": "Slugs scoped by spec",
+      "text": "ADR-028. Rejected: numbered IDs, which two branches pick twice.",
+      "decided": true
+    },
+    {
+      "id": "a-reason-records-a-weakening-the-owner-approves-it",
+      "title": "A reason records a weakening, the owner approves it",
+      "text": "ADR-035.",
+      "decided": true
+    }
+  ],
+  "buildOrder": [
+    {
+      "step": 1,
+      "title": "Markdown format",
+      "done": false,
+      "rules": [
+        "planning#markdown-compiles",
+        "planning#near-miss-field",
+        "planning#rule-ids"
+      ]
+    },
+    {
+      "step": 2,
+      "title": "Proof links and states",
+      "done": false,
+      "rules": [
+        "planning#proof-links",
+        "planning#proof-miss-names-closest",
+        "planning#three-states"
+      ]
+    },
+    {
+      "step": 3,
+      "title": "Ready check",
+      "done": false,
+      "rules": [
+        "planning#ready-check"
+      ]
+    },
+    {
+      "step": 4,
+      "title": "Breaks in the gate",
+      "done": false,
+      "rules": [
+        "planning#break-caught",
+        "planning#break-stale"
+      ]
+    },
+    {
+      "step": 5,
+      "title": "No generated files",
+      "done": false,
+      "rules": [
+        "planning#no-generated-files"
+      ]
+    },
+    {
+      "step": 6,
+      "title": "Weakening goes to a person",
+      "done": false,
+      "rules": [
+        "planning#brief-shows-weakening"
+      ]
+    },
+    {
+      "step": 7,
+      "title": "Context for agents",
+      "done": false,
+      "rules": [
+        "planning#context-rules"
+      ]
+    },
+    {
+      "step": 8,
+      "title": "Import from 0.x",
+      "done": false,
+      "rules": [
+        "planning#import-keeps-ids"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "text": "Breaks on high-risk rules only, or on every rule? Not blocking: the ready check requires them on high-risk rules and allows them anywhere.",
+      "resolved": false,
+      "blocking": false
+    },
+    {
+      "text": "Markdown as the only authoring format in 1.0? Not blocking for 0.4.0.",
+      "resolved": false,
+      "blocking": false
+    }
+  ],
+  "criteria": [
+    {
+      "id": "planning#markdown-compiles",
+      "title": "A Markdown spec compiles into the same contract",
+      "status": "draft",
+      "text": "A `*.specl.md` file SHALL compile into the contract that TypeScript, YAML and JSON specs compile into, with its title, summary, out of scope, scope, decisions, build order, open questions and rules, each rule with its statement, Proof, Break, Risk, Tier, labels and example table.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-1"
+      ],
+      "restsOn": [
+        "line-based-grammar-no-parser-dependency"
+      ],
+      "planned": {
+        "step": 1
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#near-miss-field",
+      "title": "A mistyped field is an error, never a lost line",
+      "status": "draft",
+      "text": "A line whose field name is a near miss of a known field or section, such as `proof:` or `## Rule`, SHALL fail the compile and name the field it looks like.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-1"
+      ],
+      "risk": "high",
+      "planned": {
+        "step": 1
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#rule-ids",
+      "title": "Rule IDs are scoped slugs, and 0.x IDs are kept",
+      "status": "draft",
+      "text": "A rule heading `### slug: Title` SHALL have the ID `<spec>#<slug>`, and a slug shaped like a 0.x ID SHALL keep that ID, so tests that carry it stay linked.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-1"
+      ],
+      "restsOn": [
+        "slugs-scoped-by-spec"
+      ],
+      "planned": {
+        "step": 1
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#proof-links",
+      "title": "A Proof names a test by file and name",
+      "status": "draft",
+      "text": "A rule SHALL be proven by the JUnit results of the tests its Proof lines name, matched by file and name the way pytest, Vitest, Bun and Surefire write them, with no ID in the test name.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-2"
+      ],
+      "risk": "high",
+      "planned": {
+        "step": 2
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#proof-miss-names-closest",
+      "title": "A Proof that matches no test names the closest one",
+      "status": "draft",
+      "text": "A Proof that matches no test result SHALL leave its rule unproven and name the closest test name in the same file.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-2"
+      ],
+      "planned": {
+        "step": 2
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#three-states",
+      "title": "Every result is planned, unproven or proven",
+      "status": "draft",
+      "text": "Every result SHALL carry a state: proven when it passed, planned when its build step is open, and unproven otherwise, also when its step is ticked but its Proof still says planned.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-2"
+      ],
+      "planned": {
+        "step": 2
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#ready-check",
+      "title": "specl ready checks a plan without running tests",
+      "status": "draft",
+      "text": "`specl ready` SHALL fail on a spec that does not parse, a rule without a statement or Proof, a high-risk rule without a Break, a rule resting on an open decision, a blocking open question, a planned rule in no step, or a spec over 300 lines or 30 rules, and SHALL only warn on vague words.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-3"
+      ],
+      "planned": {
+        "step": 3
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#break-caught",
+      "title": "A Break counts only when a linked test fails on it",
+      "status": "draft",
+      "text": "The gate with `--run` SHALL apply each Break of a changed rule, run the linked tests, restore every byte, and count the Break as caught only when a linked test fails with an assertion, not an error or a crash.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-4"
+      ],
+      "risk": "high",
+      "planned": {
+        "step": 4
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#break-stale",
+      "title": "A Break whose text no longer occurs fails the gate",
+      "status": "draft",
+      "text": "A Break whose old text does not occur exactly once in its file, or that touches a test or spec file, SHALL fail the gate until it is updated, without running anything.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-4"
+      ],
+      "planned": {
+        "step": 4
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#no-generated-files",
+      "title": "Nothing is generated into the repository by default",
+      "status": "draft",
+      "text": "The gate SHALL check generated output only in a project that keeps it, and `specl init` SHALL not write it.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-5"
+      ],
+      "planned": {
+        "step": 5
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#brief-shows-weakening",
+      "title": "brief shows every weakening with old and new",
+      "status": "draft",
+      "text": "`specl brief` SHALL show each touched rule's old and new wording, and every removed rule, Proof, Break or example row and every lowered Risk, and the gate SHALL warn on each such weakening even when a reason is given.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-6"
+      ],
+      "restsOn": [
+        "a-reason-records-a-weakening-the-owner-approves-it"
+      ],
+      "planned": {
+        "step": 6
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#context-rules",
+      "title": "context gives the rules for a file and nothing else",
+      "status": "draft",
+      "text": "`specl context <file>` SHALL print the ID, statement, Proof and Break of each rule that governs the file, with the decisions it rests on and the open questions of its spec.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-7"
+      ],
+      "planned": {
+        "step": 7
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    },
+    {
+      "id": "planning#import-keeps-ids",
+      "title": "import converts a 0.x spec to Markdown and keeps its IDs",
+      "status": "draft",
+      "text": "`specl import specl` SHALL write a Markdown spec for each TypeScript, YAML or JSON spec that compiles to the same criteria IDs and the same verdicts.",
+      "verify": {
+        "kind": "test"
+      },
+      "labels": [
+        "step-8"
+      ],
+      "planned": {
+        "step": 8
+      },
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ]
+    }
+  ],
+  "source": "specs/planning.specl.md"
+}

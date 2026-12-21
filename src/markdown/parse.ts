@@ -1,0 +1,263 @@
+import path from 'node:path';
+import { parse as parseYaml } from 'yaml';
+import { messageOf } from '../errors.ts';
+import { error, type Problem } from '../model/problem.ts';
+import { nearMiss, SECTIONS, slugOf, type Section } from './fields.ts';
+import { parseRule, ruleIdOf, type Line } from './rules.ts';
+
+type Dictionary = Record<string, unknown>;
+
+/** A raw spec read from Markdown, for the spec schema to validate, and what was wrong on the way. */
+export interface ParsedMarkdown {
+  raw?: Dictionary;
+  problems: Problem[];
+}
+
+const FRONT_MATTER_KEYS = new Set(['spec', 'title', 'owners', 'code', 'labels']);
+
+interface Reader {
+  file: string;
+  problems: Problem[];
+}
+
+const fail = (reader: Reader, message: string, line?: number): void => {
+  reader.problems.push(
+    error('spec-invalid', message, { file: reader.file, ...(line ? { line } : {}) }),
+  );
+};
+
+/** Splits off the `---` front matter. Returns its values and the remaining lines. */
+function frontMatter(reader: Reader, text: string): { meta: Dictionary; lines: Line[] } {
+  const all = text.split(/\r?\n/).map((line, index) => ({ text: line, number: index + 1 }));
+  if (all[0]?.text.trim() !== '---') {
+    return { meta: {}, lines: all };
+  }
+  const end = all.findIndex((line, index) => index > 0 && line.text.trim() === '---');
+  if (end < 0) {
+    fail(reader, 'The front matter starts with --- but never ends with ---.', 1);
+    return { meta: {}, lines: [] };
+  }
+  let meta: unknown;
+  try {
+    meta =
+      parseYaml(
+        all
+          .slice(1, end)
+          .map((line) => line.text)
+          .join('\n'),
+      ) ?? {};
+  } catch (cause) {
+    fail(reader, `The front matter is not YAML: ${messageOf(cause)}`, 1);
+    return { meta: {}, lines: all.slice(end + 1) };
+  }
+  const values = typeof meta === 'object' && meta !== null ? (meta as Dictionary) : {};
+  for (const key of Object.keys(values).filter((name) => !FRONT_MATTER_KEYS.has(name))) {
+    fail(reader, `Unknown front matter key "${key}". Use spec, title, owners, code or labels.`, 1);
+  }
+  return { meta: values, lines: all.slice(end + 1) };
+}
+
+/** The lines under each `## ` heading, and the lines before the first one. */
+function sections(reader: Reader, lines: readonly Line[]) {
+  const intro: Line[] = [];
+  const found = new Map<Section, Line[]>();
+  let current: Line[] | undefined = intro;
+  for (const line of lines) {
+    const heading = /^##\s+(.+?)\s*$/.exec(line.text);
+    if (!heading) {
+      current?.push(line);
+      continue;
+    }
+    const name = heading[1] ?? '';
+    const known = nearMiss(name, SECTIONS);
+    if (known && known.toLowerCase() !== name.toLowerCase()) {
+      fail(
+        reader,
+        `"## ${name}" looks like "## ${known}". Write it exactly, or the section is lost.`,
+        line.number,
+      );
+    }
+    current = known && known.toLowerCase() === name.toLowerCase() ? [] : undefined;
+    if (current && known) {
+      found.set(known, current);
+    }
+  }
+  return { intro, found };
+}
+
+/** The title, summary and out-of-scope line between the `# ` heading and the first section. */
+function introOf(reader: Reader, intro: readonly Line[]) {
+  const heading = intro.find((line) => /^#\s+\S/.test(line.text));
+  if (!heading) {
+    fail(reader, 'A Markdown spec starts with a "# Title" heading.');
+  }
+  const after = intro.filter((line) => heading && line.number > heading.number);
+  const outOfScope = after.flatMap((line) => /^Out of scope:\s*(.+)$/i.exec(line.text)?.[1] ?? []);
+  const summary = after
+    .filter((line) => !/^Out of scope:/i.test(line.text))
+    .map((line) => line.text.trim())
+    .filter(Boolean)
+    .join(' ');
+  return {
+    title: heading?.text.replace(/^#\s+/, '').trim(),
+    ...(summary ? { summary } : {}),
+    ...(outOfScope.length > 0 ? { outOfScope } : {}),
+  };
+}
+
+/** List items, each with its indented continuation lines. */
+function listItems(lines: readonly Line[], marker: RegExp): Line[] {
+  const items: Line[] = [];
+  for (const line of lines) {
+    if (marker.test(line.text)) {
+      items.push({ ...line });
+    } else if (/^\s+\S/.test(line.text) && items.length > 0) {
+      const last = items.at(-1);
+      if (last) {
+        last.text = `${last.text} ${line.text.trim()}`;
+      }
+    }
+  }
+  return items;
+}
+
+const CHECKBOX = /^\s*(?:[-*]|\d+\.)\s+\[([ xX])\]\s+/;
+
+/** `- **Title.** text`, decided unless it is an unticked checkbox. */
+function decisionsOf(lines: readonly Line[]): Dictionary[] {
+  return listItems(lines, /^[-*]\s+/).map((item) => {
+    const box = CHECKBOX.exec(item.text);
+    const rest = item.text.replace(CHECKBOX, '').replace(/^[-*]\s+/, '');
+    const bold = /^\*\*(.+?)\*\*\s*(.*)$/.exec(rest);
+    const title = (bold?.[1] ?? rest).replace(/[.:]\s*$/, '').trim();
+    const text = (bold?.[2] ?? '').trim();
+    return { id: slugOf(title), title, ...(text ? { text } : {}), decided: box?.[1] !== ' ' };
+  });
+}
+
+/** `1. [x] Title: rule-a, rule-b`. */
+function buildOrderOf(reader: Reader, specId: string, lines: readonly Line[]): Dictionary[] {
+  return listItems(lines, /^\d+\.\s+/).map((item) => {
+    const match = /^(\d+)\.\s+\[([ xX])\]\s+(.+)$/.exec(item.text);
+    if (!match) {
+      fail(reader, 'A build order step is "1. [ ] Title: rule-a, rule-b".', item.number);
+    }
+    const [, step = '0', box = ' ', body = item.text] = match ?? [];
+    const colon = body.lastIndexOf(':');
+    const rules =
+      colon < 0
+        ? []
+        : body
+            .slice(colon + 1)
+            .split(',')
+            .map((rule) => rule.trim())
+            .filter(Boolean);
+    return {
+      step: Number(step),
+      title: (colon < 0 ? body : body.slice(0, colon)).trim(),
+      done: box !== ' ',
+      rules: rules.map((rule) => ruleIdOf(specId, rule)),
+    };
+  });
+}
+
+/** `- [ ] Question? Blocking.` A question is blocking when it says so, and not "not blocking". */
+function questionsOf(lines: readonly Line[]): Dictionary[] {
+  return listItems(lines, /^[-*]\s+/).map((item) => {
+    const box = CHECKBOX.exec(item.text);
+    const text = item.text
+      .replace(CHECKBOX, '')
+      .replace(/^[-*]\s+/, '')
+      .trim();
+    const blocking = /\bblocking\b/i.test(text) && !/\bnot\s+blocking\b/i.test(text);
+    return { text, resolved: box?.[1] !== undefined && box[1] !== ' ', blocking };
+  });
+}
+
+/** Every `### ` rule and its body. */
+function rulesOf(reader: Reader, specId: string, lines: readonly Line[]): Dictionary[] {
+  const criteria: Dictionary[] = [];
+  const headings = lines.filter((line) => /^###\s/.test(line.text));
+  for (const [index, heading] of headings.entries()) {
+    const next = headings[index + 1]?.number ?? Number.POSITIVE_INFINITY;
+    const body = lines.filter((line) => line.number > heading.number && line.number < next);
+    const parsed = parseRule(specId, heading, body, reader.file);
+    if ('problems' in parsed) {
+      criteria.push(parsed.criterion);
+      reader.problems.push(...parsed.problems);
+    } else {
+      reader.problems.push(parsed);
+    }
+  }
+  return criteria;
+}
+
+/** Gives each rule its build step: the `step-n` label, and draft while a planned step is open. */
+function placeInSteps(criteria: Dictionary[], steps: readonly Dictionary[]): Dictionary[] {
+  return criteria.map((criterion) => {
+    const mine = steps.filter((step) => (step.rules as string[]).includes(String(criterion.id)));
+    const labels = [
+      ...((criterion.labels as string[] | undefined) ?? []),
+      ...mine.map((step) => `step-${step.step}`),
+    ];
+    const planned = criterion.planned as { step: number } | undefined;
+    const open = planned && !steps.some((step) => step.step === planned.step && step.done);
+    return {
+      ...criterion,
+      ...(labels.length > 0 ? { labels } : {}),
+      ...(open ? { status: 'draft' } : {}),
+    };
+  });
+}
+
+/** The spec fields that come from the front matter. */
+function metaFields(meta: Dictionary): Dictionary {
+  const listed = (key: string, target: string): Dictionary =>
+    meta[key] === undefined ? {} : { [target]: [meta[key]].flat() };
+  return {
+    ...listed('code', 'scope'),
+    ...listed('labels', 'labels'),
+    ...listed('owners', 'owners'),
+  };
+}
+
+/** The spec fields that come from the planning sections. */
+function sectionFields(
+  found: ReadonlyMap<Section, Line[]>,
+  steps: readonly Dictionary[],
+): Dictionary {
+  const interfaces = (found.get('Interfaces') ?? [])
+    .map((line) => line.text)
+    .join('\n')
+    .trim();
+  const decisions = found.get('Decisions');
+  const questions = found.get('Open questions');
+  return {
+    ...(decisions ? { decisions: decisionsOf(decisions) } : {}),
+    ...(interfaces ? { interfaces } : {}),
+    ...(steps.length > 0 ? { buildOrder: steps } : {}),
+    ...(questions ? { questions: questionsOf(questions) } : {}),
+  };
+}
+
+/** Reads a Markdown spec into the raw object the spec schema validates. */
+export function parseMarkdownSpec(text: string, file: string): ParsedMarkdown {
+  const reader: Reader = { file, problems: [] };
+  const { meta, lines } = frontMatter(reader, text);
+  const { intro, found } = sections(reader, lines);
+  const specId =
+    typeof meta.spec === 'string'
+      ? meta.spec
+      : path.posix.basename(file).replace(/\.specl\.md$/, '');
+  const steps = buildOrderOf(reader, specId, found.get('Build order') ?? []);
+  const { title, ...introRest } = introOf(reader, intro);
+  const raw: Dictionary = {
+    id: specId,
+    title: typeof meta.title === 'string' ? meta.title : title,
+    ...introRest,
+    ...metaFields(meta),
+    ...sectionFields(found, steps),
+    criteria: placeInSteps(rulesOf(reader, specId, found.get('Rules') ?? []), steps),
+  };
+  return { raw, problems: reader.problems };
+}

@@ -2,8 +2,9 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { messageOf } from '../errors.ts';
-import { error, type Problem } from '../model/problem.ts';
+import { error, hasErrors, type Problem } from '../model/problem.ts';
 import { specSchema, type Spec } from '../model/spec.ts';
+import { parseMarkdownSpec } from '../markdown/parse.ts';
 import { importDefault } from '../module-loader.ts';
 import type { Project } from '../project.ts';
 import { importProblems } from './imports.ts';
@@ -103,8 +104,41 @@ function finalize(spec: Spec, file: string): Spec {
   };
 }
 
+/** Validates a raw spec read from any format, giving each issue its path in the spec. */
+function validate(raw: Dictionary, file: string, earlier: readonly Problem[]): LoadedSpec {
+  const parsed = specSchema.safeParse(raw);
+  if (!parsed.success) {
+    const invalid = parsed.error.issues.map((issue) =>
+      error('spec-invalid', `${issuePath(issue.path) || 'spec'}: ${issue.message}`, { file }),
+    );
+    return { problems: [...earlier, ...invalid] };
+  }
+  return hasErrors(earlier)
+    ? { problems: [...earlier] }
+    : { spec: finalize(parsed.data, file), problems: [...earlier] };
+}
+
+/** Reads a Markdown spec (ADR-027). */
+async function loadMarkdown(project: Project, file: string): Promise<LoadedSpec> {
+  let text: string;
+  try {
+    text = await readFile(path.join(project.root, file), 'utf8');
+  } catch (cause) {
+    return {
+      problems: [
+        error('spec-load-failed', `Could not load the spec: ${messageOf(cause)}`, { file }),
+      ],
+    };
+  }
+  const { raw = {}, problems } = parseMarkdownSpec(text, file);
+  return validate(raw, file, problems);
+}
+
 /** Loads and validates one spec source file. Never throws: every failure becomes a problem. */
 export async function loadSpec(project: Project, file: string): Promise<LoadedSpec> {
+  if (file.endsWith('.md')) {
+    return loadMarkdown(project, file);
+  }
   const problems = isCode(file) ? await importProblems(project, file) : [];
   if (problems.length > 0) {
     return { problems };
@@ -126,12 +160,5 @@ export async function loadSpec(project: Project, file: string): Promise<LoadedSp
     return { problems: [error('spec-missing', `No spec found. ${hint}`, { file })] };
   }
   const resolved = resolveModels(source, file);
-  const parsed = specSchema.safeParse(resolved.raw);
-  if (!parsed.success) {
-    const invalid = parsed.error.issues.map((issue) =>
-      error('spec-invalid', `${issuePath(issue.path) || 'spec'}: ${issue.message}`, { file }),
-    );
-    return { problems: [...resolved.problems, ...invalid] };
-  }
-  return { spec: finalize(parsed.data, file), problems: resolved.problems };
+  return validate(resolved.raw, file, resolved.problems);
 }

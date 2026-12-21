@@ -140,6 +140,29 @@ Decides, from sources only, whether every active criterion is proven on this com
 | GATE-024 | An ID in lowercase links when it names a known criterion | test | active |
 | GATE-017 | The built command line starts | recipe | active |
 
+## Spec-first planning
+
+A spec is a plan written before the code and proven after it: one Markdown file per capability holds what is built, how, and what is still open (ADR-027 to ADR-037).
+
+- Spec `planning`: [readable view](planning.md), [contract](planning.json), source `specs/planning.specl.md`
+- Governs: `src/markdown/**`, `src/compile/load.ts`, `src/model/spec.ts`, `src/model/ids.ts`
+
+| ID | Criterion | Verified by | Status |
+| --- | --- | --- | --- |
+| planning#markdown-compiles | A Markdown spec compiles into the same contract | test | draft |
+| planning#near-miss-field | A mistyped field is an error, never a lost line | test | draft |
+| planning#rule-ids | Rule IDs are scoped slugs, and 0.x IDs are kept | test | draft |
+| planning#proof-links | A Proof names a test by file and name | test | draft |
+| planning#proof-miss-names-closest | A Proof that matches no test names the closest one | test | draft |
+| planning#three-states | Every result is planned, unproven or proven | test | draft |
+| planning#ready-check | specl ready checks a plan without running tests | test | draft |
+| planning#break-caught | A Break counts only when a linked test fails on it | test | draft |
+| planning#break-stale | A Break whose text no longer occurs fails the gate | test | draft |
+| planning#no-generated-files | Nothing is generated into the repository by default | test | draft |
+| planning#brief-shows-weakening | brief shows every weakening with old and new | test | draft |
+| planning#context-rules | context gives the rules for a file and nothing else | test | draft |
+| planning#import-keeps-ids | import converts a 0.x spec to Markdown and keeps its IDs | test | draft |
+
 ## Strength of proof
 
 Makes the proof match what a criterion demands: every case, the right tier, the right kind of test.

@@ -188,6 +188,64 @@ reviewed and merged before the code. `deprecated` criteria are ignored and keep 
 
 The full format is in [skills/specl-spec/reference.md](skills/specl-spec/reference.md).
 
+## Markdown specs
+
+A spec can also be one Markdown file, `specs/<name>.specl.md`, that holds the plan as well as the
+rules: what is built, how, and what is still open (ADR-027).
+
+```markdown
+---
+spec: invoices
+owners: [alice]
+code: [src/billing/**]
+---
+
+# Invoices
+
+Turns metered usage into one invoice per account per month.
+Out of scope: payment collection and tax filing.
+
+## Decisions
+
+- **Round once, at the total.** Line items keep full precision.
+
+## Rules
+
+### round-at-total: Only the total is rounded
+
+The invoice SHALL round its total to cents once, after summing unrounded line items.
+
+| lines                                                                                    | total |
+| ---------------------------------------------------------------------------------------- | ----- |
+| 0.004, 0.004                                                                             | 0.01  |
+| Proof: tests/test_totals.py > test_rounds_once_at_the_total                              |
+| Break: src/billing/totals.py `round(sum(lines), 2)` -> `sum(round(x, 2) for x in lines)` |
+| Risk: high                                                                               |
+| Rests on: Round once, at the total                                                       |
+
+### one-per-month: An account gets at most one invoice per month
+
+The system SHALL issue at most one invoice per account per month.
+Proof: planned (step 2)
+
+## Build order
+
+1. [x] Totals: round-at-total
+2. [ ] Monthly run: one-per-month
+
+## Open questions
+
+- [ ] Credit notes in the same month: separate document? Not blocking.
+```
+
+A rule is `### <slug>: <title>`, a statement, an optional example table, and field lines: `Proof`
+(`<file> > <test name>`, a `` `command` ``, or `planned (step <n>)`), `Break` (a planted bug),
+`Risk` (`low`, `medium`, `high`), `Tier`, `Labels` (comma-separated) and `Rests on` (decisions,
+separated by `;`). Its ID is `invoices#round-at-total`; a slug shaped like `cart-001` keeps that
+0.x ID. A mistyped field such as `proof:` or `## Rule` fails the compile instead of being dropped.
+Each build step labels its rules `step-<n>`, and a planned rule is not gated until its step is
+ticked.
+
 ## Statuses
 
 | Status       | Meaning                                                  | Fails the gate  |
