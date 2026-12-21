@@ -1,7 +1,7 @@
 import { defineConfig } from 'specl';
 
 export default defineConfig({
-  specs: ['specs/**/*.specl.ts'],
+  specs: ['specs/**/*.specl.{ts,md}'],
   tests: ['test/**/*.test.ts'],
   // Written by `pnpm test`. See vitest.config.ts.
   junit: ['.specl/junit.xml'],

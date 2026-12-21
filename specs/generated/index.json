@@ -1083,6 +1083,227 @@
       ]
     },
     {
+      "id": "planning",
+      "title": "Spec-first planning",
+      "source": "specs/planning.specl.md",
+      "scope": [
+        "src/markdown/**",
+        "src/compile/load.ts",
+        "src/model/spec.ts",
+        "src/model/ids.ts"
+      ],
+      "criteria": [
+        {
+          "id": "planning#markdown-compiles",
+          "title": "A Markdown spec compiles into the same contract",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "ba985608e4e6",
+          "labels": [
+            "step-1"
+          ]
+        },
+        {
+          "id": "planning#near-miss-field",
+          "title": "A mistyped field is an error, never a lost line",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "a02b1483a193",
+          "labels": [
+            "step-1"
+          ]
+        },
+        {
+          "id": "planning#rule-ids",
+          "title": "Rule IDs are scoped slugs, and 0.x IDs are kept",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "17f6dda89026",
+          "labels": [
+            "step-1"
+          ]
+        },
+        {
+          "id": "planning#proof-links",
+          "title": "A Proof names a test by file and name",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "c57455a4b4b9",
+          "labels": [
+            "step-2"
+          ]
+        },
+        {
+          "id": "planning#proof-miss-names-closest",
+          "title": "A Proof that matches no test names the closest one",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "21c99ad57687",
+          "labels": [
+            "step-2"
+          ]
+        },
+        {
+          "id": "planning#three-states",
+          "title": "Every result is planned, unproven or proven",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "e1e124ad97d9",
+          "labels": [
+            "step-2"
+          ]
+        },
+        {
+          "id": "planning#ready-check",
+          "title": "specl ready checks a plan without running tests",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "2d9ac9f83825",
+          "labels": [
+            "step-3"
+          ]
+        },
+        {
+          "id": "planning#break-caught",
+          "title": "A Break counts only when a linked test fails on it",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "842699cf92f6",
+          "labels": [
+            "step-4"
+          ]
+        },
+        {
+          "id": "planning#break-stale",
+          "title": "A Break whose text no longer occurs fails the gate",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "08096a38cc2a",
+          "labels": [
+            "step-4"
+          ]
+        },
+        {
+          "id": "planning#no-generated-files",
+          "title": "Nothing is generated into the repository by default",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "b2520f52e380",
+          "labels": [
+            "step-5"
+          ]
+        },
+        {
+          "id": "planning#brief-shows-weakening",
+          "title": "brief shows every weakening with old and new",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "22f0ebdd9e7b",
+          "labels": [
+            "step-6"
+          ]
+        },
+        {
+          "id": "planning#context-rules",
+          "title": "context gives the rules for a file and nothing else",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "19156909c623",
+          "labels": [
+            "step-7"
+          ]
+        },
+        {
+          "id": "planning#import-keeps-ids",
+          "title": "import converts a 0.x spec to Markdown and keeps its IDs",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "017a4cca34f6",
+          "labels": [
+            "step-8"
+          ]
+        }
+      ]
+    },
+    {
       "id": "proof",
       "title": "Strength of proof",
       "source": "specs/proof.specl.ts",
