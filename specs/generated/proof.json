@@ -105,6 +105,139 @@
         "src/evidence/**",
         "src/trace/**"
       ]
+    },
+    {
+      "id": "PROOF-004",
+      "title": "A planted bug must be planted in the code",
+      "status": "draft",
+      "if": "the patch given to specl planted touches a test file or a spec source, or with --criterion touches nothing in its scope",
+      "shall": "specl planted shall refuse it without running anything",
+      "verify": {
+        "kind": "test"
+      },
+      "links": {
+        "adr": [
+          "ADR-023"
+        ]
+      },
+      "scope": [
+        "src/gate.ts",
+        "src/evidence/**",
+        "src/trace/**"
+      ]
+    },
+    {
+      "id": "PROOF-005",
+      "title": "A planted bug counts as caught only against a passing baseline",
+      "status": "draft",
+      "when": [
+        "specl planted runs a test command"
+      ],
+      "then": [
+        "it runs the command without the patch first, and fails unless that run passes",
+        "it exits 0 and prints \"planted bug caught\" only when the run with the patch fails",
+        "every file the patch touched is restored byte for byte afterwards"
+      ],
+      "verify": {
+        "kind": "test"
+      },
+      "links": {
+        "adr": [
+          "ADR-023"
+        ]
+      },
+      "scope": [
+        "src/gate.ts",
+        "src/evidence/**",
+        "src/trace/**"
+      ]
+    },
+    {
+      "id": "PROOF-006",
+      "title": "A label gate judges only labeled criteria and keeps every other check",
+      "status": "draft",
+      "given": [
+        "criteria with labels, on the criterion or on its spec"
+      ],
+      "when": [
+        "the gate runs with --label"
+      ],
+      "then": [
+        "only criteria with one of the labels are judged and reported, and the evidence names the labels",
+        "compile errors, stale generated files and drift errors still fail it",
+        "a label no criterion carries is a usage error"
+      ],
+      "verify": {
+        "kind": "test"
+      },
+      "links": {
+        "adr": [
+          "ADR-022"
+        ]
+      },
+      "scope": [
+        "src/gate.ts",
+        "src/evidence/**",
+        "src/trace/**"
+      ]
+    },
+    {
+      "id": "PROOF-007",
+      "title": "A tier run leaves a record that later gates age",
+      "status": "draft",
+      "given": [
+        "tiers in the config"
+      ],
+      "when": [
+        "the gate runs with --tier, and later a gate runs that defers criteria of that tier"
+      ],
+      "then": [
+        "the tier run writes a record of each criterion it judged, its status and fingerprint",
+        "a deferred criterion that no record shows passed with its current fingerprint is reported as \"tier-unproven\"",
+        "a deferred criterion whose newest record is older than tierMaxAgeDays is reported as \"tier-overdue\"",
+        "both are warnings by default (deferredProof), and the status stays \"deferred\""
+      ],
+      "verify": {
+        "kind": "test"
+      },
+      "links": {
+        "adr": [
+          "ADR-021"
+        ]
+      },
+      "scope": [
+        "src/gate.ts",
+        "src/evidence/**",
+        "src/trace/**"
+      ]
+    },
+    {
+      "id": "PROOF-008",
+      "title": "Every case of a named case set needs a result",
+      "status": "draft",
+      "given": [
+        "a case set in the config and a criterion whose verify names it"
+      ],
+      "when": [
+        "the gate runs"
+      ],
+      "then": [
+        "each case of the set needs its own passing result, as if it were listed in cases",
+        "a case added to the set leaves the criterion without proof until a result for it exists"
+      ],
+      "verify": {
+        "kind": "test"
+      },
+      "links": {
+        "adr": [
+          "ADR-020"
+        ]
+      },
+      "scope": [
+        "src/gate.ts",
+        "src/evidence/**",
+        "src/trace/**"
+      ]
     }
   ],
   "source": "specs/proof.specl.ts"

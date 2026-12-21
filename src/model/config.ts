@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CASE_NAME, LABEL } from './spec.ts';
 
 const severity = z.enum(['off', 'warn', 'error']);
 
@@ -54,6 +55,33 @@ const driftSchema = z.strictObject({
     .describe('The title of an active criterion changed. Evidence stays valid.'),
 });
 
+const changeReason = z
+  .string()
+  .min(1)
+  .optional()
+  .describe('Why a case was last removed from this set. Removing one needs a new reason.');
+
+const caseList = z.array(z.string().regex(CASE_NAME)).min(1);
+
+/** A case set: a list, a list with the reason it last shrank, or a list read from a file. */
+const caseSetSchema = z.union([
+  caseList,
+  z.strictObject({ cases: caseList, changeReason }),
+  z.strictObject({
+    file: z.string().min(1).describe('A JSON, YAML or text file that holds the list.'),
+    key: z
+      .string()
+      .min(1)
+      .optional()
+      .describe(
+        'Dotted path to the list inside a JSON or YAML file, such as jobs.test.strategy.matrix.python.',
+      ),
+    changeReason,
+  }),
+]);
+
+const maxAgeDays = z.number().positive();
+
 export const configSchema = z.strictObject({
   specs: z
     .array(z.string())
@@ -106,6 +134,29 @@ export const configSchema = z.strictObject({
     .default([])
     .describe(
       'Slower test tiers, fastest first, such as ["nightly", "release"]. A criterion in a tier is deferred until the gate runs with --tier at or above it.',
+    ),
+  caseSets: z
+    .record(z.string().regex(LABEL), caseSetSchema)
+    .default({})
+    .describe(
+      'Named case lists that criteria reference with verify.caseSet, declared here or read from a file the repository already keeps.',
+    ),
+  tierRecords: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'Globs of tier records written by gate --tier, such as a nightly run downloaded as an artifact. Defaults to the tiers directory in evidenceDir.',
+    ),
+  tierMaxAgeDays: z
+    .union([maxAgeDays, z.record(z.string(), maxAgeDays)])
+    .default(7)
+    .describe(
+      'How old the newest record of a tier may be before its deferred criteria are reported as overdue: days, or days per tier.',
+    ),
+  deferredProof: severity
+    .default('warn')
+    .describe(
+      'A deferred criterion whose tier never passed it with its current wording, or whose newest tier record is overdue.',
     ),
   weakProof: severity
     .default('warn')

@@ -61,6 +61,10 @@ Specs are typed data with stable criterion IDs, compiled to JSON and readable Ma
 | SPEC-015 | A project without specs is an error | test | active |
 | SPEC-016 | A scope that matches no file is reported | test | active |
 | SPEC-017 | Criterion IDs may be declared in lowercase or with underscores | test | active |
+| SPEC-018 | A case set can be read from a file the repository already keeps | test | draft |
+| SPEC-019 | A broken case set is a compile error | test | draft |
+| SPEC-020 | Labels on a spec apply to each of its criteria | test | draft |
+| SPEC-021 | Compiling writes a schema per spec with its own machine names | test | draft |
 
 ## Drift check
 
@@ -83,6 +87,24 @@ Flags places where code, criteria and tests moved apart in a change.
 | DRIFT-010 | Amending an active criterion needs a new reason in the spec | test | active |
 | DRIFT-011 | A new changeReason in the spec excuses the amendment | test | active |
 | DRIFT-012 | A new title is reported without making evidence stale | test | active |
+| DRIFT-013 | A case removed from a case set is an amendment | test | draft |
+| DRIFT-014 | Removing a label from an active criterion is an amendment | test | draft |
+| DRIFT-015 | A written reason excuses an amendment that lands with its code | test | draft |
+| DRIFT-016 | A waiver is visible in the evidence | test | draft |
+
+## Results bound to content
+
+A test or recipe result counts for the content it ran on, not for file times.
+
+- Spec `freshness`: [readable view](freshness.md), [contract](freshness.json), source `specs/freshness.specl.ts`
+- Governs: `src/evidence/freshness.ts`, `src/evidence/digest.ts`, `src/cli/commands/record.ts`
+
+| ID | Criterion | Verified by | Status |
+| --- | --- | --- | --- |
+| FRESH-001 | A recorded result survives a checkout that keeps the bytes | test | draft |
+| FRESH-002 | A recorded result is stale when what it ran on changed, whatever the file times say | test | draft |
+| FRESH-003 | specl record binds a test run to the content it started on | test | draft |
+| FRESH-004 | A recipe result is judged by the digest of its scope | test | draft |
 
 ## Traceability gate
 
@@ -130,3 +152,22 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | PROOF-001 | Each required case needs its own passing result | test | active |
 | PROOF-002 | A criterion in a slower tier is deferred until that tier runs | test | active |
 | PROOF-003 | Proof that looks weaker than the criterion is reported | test | active |
+| PROOF-004 | A planted bug must be planted in the code | test | draft |
+| PROOF-005 | A planted bug counts as caught only against a passing baseline | test | draft |
+| PROOF-006 | A label gate judges only labeled criteria and keeps every other check | test | draft |
+| PROOF-007 | A tier run leaves a record that later gates age | test | draft |
+| PROOF-008 | Every case of a named case set needs a result | test | draft |
+
+## Workspaces
+
+Several specl projects in one repository, with one index, one gate and unique IDs.
+
+- Spec `workspace`: [readable view](workspace.md), [contract](workspace.json), source `specs/workspace.specl.ts`
+- Governs: `src/workspace/**`, `src/model/workspace.ts`
+
+| ID | Criterion | Verified by | Status |
+| --- | --- | --- | --- |
+| WORK-001 | A criterion or spec ID declared in two projects is an error | test | draft |
+| WORK-002 | Compiling at the root compiles every project and writes a root index | test | draft |
+| WORK-003 | The root gate passes only when every gated project passes | test | draft |
+| WORK-004 | Context and brief at the root route files to their project | test | draft |

@@ -60,6 +60,15 @@
       "additionalProperties": false,
       "description": "Links up to the documents that explain why this exists."
     },
+    "labels": {
+      "description": "Labels every criterion of this spec carries.",
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+      }
+    },
     "scope": {
       "default": [],
       "description": "Globs of the code this spec governs.",
@@ -273,6 +282,11 @@
                           "pattern": "^[A-Za-z0-9][\\w.:-]*$"
                         }
                       },
+                      "caseSet": {
+                        "description": "The name of a case set in the config. Every case of the set needs a passing result.",
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                      },
                       "tier": {
                         "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
                         "type": "string",
@@ -303,6 +317,11 @@
                           "type": "string",
                           "pattern": "^[A-Za-z0-9][\\w.:-]*$"
                         }
+                      },
+                      "caseSet": {
+                        "description": "The name of a case set in the config. Every case of the set needs a passing result.",
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._-]*$"
                       },
                       "tier": {
                         "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
@@ -355,6 +374,11 @@
                           "type": "string",
                           "pattern": "^[A-Za-z0-9][\\w.:-]*$"
                         }
+                      },
+                      "caseSet": {
+                        "description": "The name of a case set in the config. Every case of the set needs a passing result.",
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._-]*$"
                       },
                       "tier": {
                         "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
@@ -513,6 +537,15 @@
             },
             "additionalProperties": false,
             "description": "Links up to the documents that explain why this exists."
+          },
+          "labels": {
+            "description": "Names that group this criterion, such as a milestone.",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*$"
+            }
           },
           "rationale": {
             "description": "Why this must hold: the risk or the decision behind it, for people and reviewers.",

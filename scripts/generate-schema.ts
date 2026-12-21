@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { configSchema } from '../src/model/config.ts';
 import { evidenceSchema } from '../src/model/evidence.ts';
 import { specSchema, VERIFY_SHORTHANDS, verifySchema } from '../src/model/spec.ts';
+import { workspaceSchema } from '../src/model/workspace.ts';
 
 const SCHEMA_DIR = path.join(import.meta.dirname, '..', 'schema');
 const BASE_URL = 'https://unpkg.com/@punitarani/specl/schema';
@@ -42,6 +43,13 @@ const PUBLISHED: Published[] = [
     title: 'specl config',
     description: 'The contents of specl.config.json.',
     schema: configSchema,
+    io: 'input',
+  },
+  {
+    file: 'workspace.schema.json',
+    title: 'specl workspace',
+    description: 'The contents of specl.workspace.json: the specl projects of one repository.',
+    schema: workspaceSchema,
     io: 'input',
   },
   {

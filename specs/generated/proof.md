@@ -19,6 +19,11 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | PROOF-001 | Each required case needs its own passing result | test | active |
 | PROOF-002 | A criterion in a slower tier is deferred until that tier runs | test | active |
 | PROOF-003 | Proof that looks weaker than the criterion is reported | test | active |
+| PROOF-004 | A planted bug must be planted in the code | test | draft |
+| PROOF-005 | A planted bug counts as caught only against a passing baseline | test | draft |
+| PROOF-006 | A label gate judges only labeled criteria and keeps every other check | test | draft |
+| PROOF-007 | A tier run leaves a record that later gates age | test | draft |
+| PROOF-008 | Every case of a named case set needs a result | test | draft |
 
 ### PROOF-001 · Each required case needs its own passing result
 
@@ -55,3 +60,58 @@ ADR: [ADR-010](../../docs/adr/0010-tiers.md) (proposed)
 Verified by a test whose name contains `PROOF-003`.
 
 ADR: [ADR-011](../../docs/adr/0011-weak-proof-signals.md) (proposed)
+
+### PROOF-004 · A planted bug must be planted in the code (draft)
+
+**If** the patch given to specl planted touches a test file or a spec source, or with --criterion touches nothing in its scope, specl planted shall refuse it without running anything.
+
+Verified by a test whose name contains `PROOF-004`.
+
+ADR: [ADR-023](../../docs/adr/0023-planted-bugs.md) (proposed)
+
+### PROOF-005 · A planted bug counts as caught only against a passing baseline (draft)
+
+- **When** specl planted runs a test command
+- **Then** it runs the command without the patch first, and fails unless that run passes
+- **And** it exits 0 and prints "planted bug caught" only when the run with the patch fails
+- **And** every file the patch touched is restored byte for byte afterwards
+
+Verified by a test whose name contains `PROOF-005`.
+
+ADR: [ADR-023](../../docs/adr/0023-planted-bugs.md) (proposed)
+
+### PROOF-006 · A label gate judges only labeled criteria and keeps every other check (draft)
+
+- **Given** criteria with labels, on the criterion or on its spec
+- **When** the gate runs with --label
+- **Then** only criteria with one of the labels are judged and reported, and the evidence names the labels
+- **And** compile errors, stale generated files and drift errors still fail it
+- **And** a label no criterion carries is a usage error
+
+Verified by a test whose name contains `PROOF-006`.
+
+ADR: [ADR-022](../../docs/adr/0022-labels.md) (proposed)
+
+### PROOF-007 · A tier run leaves a record that later gates age (draft)
+
+- **Given** tiers in the config
+- **When** the gate runs with --tier, and later a gate runs that defers criteria of that tier
+- **Then** the tier run writes a record of each criterion it judged, its status and fingerprint
+- **And** a deferred criterion that no record shows passed with its current fingerprint is reported as "tier-unproven"
+- **And** a deferred criterion whose newest record is older than tierMaxAgeDays is reported as "tier-overdue"
+- **And** both are warnings by default (deferredProof), and the status stays "deferred"
+
+Verified by a test whose name contains `PROOF-007`.
+
+ADR: [ADR-021](../../docs/adr/0021-tier-records.md) (proposed)
+
+### PROOF-008 · Every case of a named case set needs a result (draft)
+
+- **Given** a case set in the config and a criterion whose verify names it
+- **When** the gate runs
+- **Then** each case of the set needs its own passing result, as if it were listed in cases
+- **And** a case added to the set leaves the criterion without proof until a result for it exists
+
+Verified by a test whose name contains `PROOF-008`.
+
+ADR: [ADR-020](../../docs/adr/0020-case-sets.md) (proposed)

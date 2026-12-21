@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Contract for 0.3.0.** New optional fields, all valid alongside every 0.2.0 spec and config:
+  `labels` on a criterion and on a spec, `verify.caseSet`; config keys `caseSets`, `tierRecords`,
+  `tierMaxAgeDays` and `deferredProof`; `inputs` on a recipe result; `labels` on the evidence; and
+  `specl.workspace.json` with its published schema. The decisions are ADR-018 to ADR-026. Each
+  field takes effect in the change that implements it.
 - **Declare IDs in lowercase or with underscores.** A spec may write `cart-001`, `cart_001` or
   `CART_001`; all are the criterion `CART-001`, which is what the compiled contract, evidence and
   attestation files hold. `specl attest cart_001` and `specl run cart_001` work too. Spec IDs and
