@@ -1489,7 +1489,8 @@
             "src/module-loader.ts",
             "scripts/verdict-parity.mjs"
           ],
-          "fingerprint": "249ef612c34f"
+          "fingerprint": "b2c1882dc82d",
+          "changeReason": "init now writes a Markdown starter, so the YAML starter project is kept as a fixture."
         }
       ]
     },

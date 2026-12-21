@@ -81,7 +81,7 @@
           },
           {
             "name": "gate the starter YAML project",
-            "run": "bin=\"$PWD/.specl/specl-standalone\" && dir=$(mktemp -d) && mkdir \"$dir/specs\" && cp templates/example.specl.yaml templates/example.md \"$dir/specs/\" && echo \"{}\" > \"$dir/specl.config.json\" && cd \"$dir\" && \"$bin\" compile && \"$bin\" gate",
+            "run": "bin=\"$PWD/.specl/specl-standalone\" && dir=$(mktemp -d) && cp -R test/fixtures/yaml-starter/. \"$dir/\" && cd \"$dir\" && \"$bin\" compile && \"$bin\" gate",
             "timeoutMs": 60000,
             "expect": {
               "exitCode": 0,
@@ -93,6 +93,7 @@
         ],
         "tier": "bun"
       },
+      "changeReason": "init now writes a Markdown starter, so the YAML starter project is kept as a fixture.",
       "scope": [
         "src/module-loader.ts",
         "scripts/verdict-parity.mjs"

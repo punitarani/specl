@@ -38,4 +38,4 @@ Verified by a recipe. Run it with `specl run RUNTIME-002`:
 
 1. build the executable: `bun build --compile dist/cli.mjs --outfile .specl/specl-standalone` (expects exit code 0)
 2. print the version: `.specl/specl-standalone --version` (expects exit code 0, output matches `^\d+\.\d+\.\d+`)
-3. gate the starter YAML project: `bin="$PWD/.specl/specl-standalone" && dir=$(mktemp -d) && mkdir "$dir/specs" && cp templates/example.specl.yaml templates/example.md "$dir/specs/" && echo "{}" > "$dir/specl.config.json" && cd "$dir" && "$bin" compile && "$bin" gate` (expects exit code 0, output includes `Gate passed.`)
+3. gate the starter YAML project: `bin="$PWD/.specl/specl-standalone" && dir=$(mktemp -d) && cp -R test/fixtures/yaml-starter/. "$dir/" && cd "$dir" && "$bin" compile && "$bin" gate` (expects exit code 0, output includes `Gate passed.`)
