@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/@punitarani/specl/schema/workspace.schema.json",
+  "title": "specl workspace",
+  "description": "The contents of specl.workspace.json: the specl projects of one repository.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "projects": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Project directories relative to this file, globs allowed, such as packages/*. Each has its own specl config or specs."
+    },
+    "outDir": {
+      "default": "specs/workspace",
+      "description": "Where the workspace index is written. Commit this directory.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "projects"
+  ],
+  "additionalProperties": false
+}

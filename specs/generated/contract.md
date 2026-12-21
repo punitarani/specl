@@ -33,6 +33,10 @@ Specs are typed data with stable criterion IDs, compiled to JSON and readable Ma
 | SPEC-015 | A project without specs is an error | test | active |
 | SPEC-016 | A scope that matches no file is reported | test | active |
 | SPEC-017 | Criterion IDs may be declared in lowercase or with underscores | test | active |
+| SPEC-018 | A case set can be read from a file the repository already keeps | test | draft |
+| SPEC-019 | A broken case set is a compile error | test | draft |
+| SPEC-020 | Labels on a spec apply to each of its criteria | test | draft |
+| SPEC-021 | Compiling writes a schema per spec with its own machine names | test | draft |
 
 ### SPEC-001 · Every source language compiles to the same contract
 
@@ -166,3 +170,41 @@ ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md) (proposed)
 Verified by a test whose name contains `SPEC-017`.
 
 ADR: [ADR-008](../../docs/adr/0008-lowercase-ids.md) (proposed)
+
+### SPEC-018 · A case set can be read from a file the repository already keeps (draft)
+
+- **Given** a case set that names a JSON, YAML or text file, and for JSON or YAML a dotted key
+- **When** the specs are compiled
+- **Then** the criterion requires the cases read from that file, in the contract and the generated views
+- **And** a YAML value such as 3.10 stays the text 3.10
+
+Verified by a test whose name contains `SPEC-018`.
+
+ADR: [ADR-020](../../docs/adr/0020-case-sets.md) (proposed)
+
+### SPEC-019 · A broken case set is a compile error (draft)
+
+**If** a criterion names an unknown case set, both cases and a caseSet, or a set whose file, key or values are missing or not a list, compiling shall fail with an error that names the criterion or the set.
+
+Verified by a test whose name contains `SPEC-019`.
+
+ADR: [ADR-020](../../docs/adr/0020-case-sets.md) (proposed)
+
+### SPEC-020 · Labels on a spec apply to each of its criteria (draft)
+
+- **When** a spec or a criterion has labels
+- **Then** each criterion carries its own labels and its spec labels, in the contract, the index and the generated views
+
+Verified by a test whose name contains `SPEC-020`.
+
+ADR: [ADR-022](../../docs/adr/0022-labels.md) (proposed)
+
+### SPEC-021 · Compiling writes a schema per spec with its own machine names (draft)
+
+- **When** a spec with machines is compiled
+- **Then** a JSON Schema for that spec is written under the generated directory
+- **And** it limits a model criterion machine, transition states and events, and machine targets to the names the spec declares
+
+Verified by a test whose name contains `SPEC-021`.
+
+ADR: [ADR-025](../../docs/adr/0025-per-spec-schemas.md) (proposed)

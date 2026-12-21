@@ -492,6 +492,62 @@
             "scripts/generate-schema.ts"
           ],
           "fingerprint": "fdf9ed206e4c"
+        },
+        {
+          "id": "SPEC-018",
+          "title": "A case set can be read from a file the repository already keeps",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "a17112d30e3f"
+        },
+        {
+          "id": "SPEC-019",
+          "title": "A broken case set is a compile error",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "9ee82b8f468f"
+        },
+        {
+          "id": "SPEC-020",
+          "title": "Labels on a spec apply to each of its criteria",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "87662240602a"
+        },
+        {
+          "id": "SPEC-021",
+          "title": "Compiling writes a schema per spec with its own machine names",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "d96c2a1eda1f"
         }
       ]
     },
@@ -623,6 +679,106 @@
             "src/drift/**"
           ],
           "fingerprint": "e49797784f22"
+        },
+        {
+          "id": "DRIFT-013",
+          "title": "A case removed from a case set is an amendment",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "ff297e2eb933"
+        },
+        {
+          "id": "DRIFT-014",
+          "title": "Removing a label from an active criterion is an amendment",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "c4be5d13c5a6"
+        },
+        {
+          "id": "DRIFT-015",
+          "title": "A written reason excuses an amendment that lands with its code",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "15fc165bce02"
+        },
+        {
+          "id": "DRIFT-016",
+          "title": "A waiver is visible in the evidence",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/drift/**"
+          ],
+          "fingerprint": "e4493596d6d5"
+        }
+      ]
+    },
+    {
+      "id": "freshness",
+      "title": "Results bound to content",
+      "source": "specs/freshness.specl.ts",
+      "scope": [
+        "src/evidence/freshness.ts",
+        "src/evidence/digest.ts",
+        "src/cli/commands/record.ts"
+      ],
+      "criteria": [
+        {
+          "id": "FRESH-001",
+          "title": "A recorded result survives a checkout that keeps the bytes",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/evidence/freshness.ts",
+            "src/evidence/digest.ts",
+            "src/cli/commands/record.ts"
+          ],
+          "fingerprint": "36356a4ce2a5"
+        },
+        {
+          "id": "FRESH-002",
+          "title": "A recorded result is stale when what it ran on changed, whatever the file times say",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/evidence/freshness.ts",
+            "src/evidence/digest.ts",
+            "src/cli/commands/record.ts"
+          ],
+          "fingerprint": "1d6540a67d35"
+        },
+        {
+          "id": "FRESH-003",
+          "title": "specl record binds a test run to the content it started on",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/evidence/freshness.ts",
+            "src/evidence/digest.ts",
+            "src/cli/commands/record.ts"
+          ],
+          "fingerprint": "5c8f622cad81"
+        },
+        {
+          "id": "FRESH-004",
+          "title": "A recipe result is judged by the digest of its scope",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/evidence/freshness.ts",
+            "src/evidence/digest.ts",
+            "src/cli/commands/record.ts"
+          ],
+          "fingerprint": "094b707e7ed4"
         }
       ]
     },
@@ -971,6 +1127,121 @@
             "src/trace/**"
           ],
           "fingerprint": "2a1bad2fd18f"
+        },
+        {
+          "id": "PROOF-004",
+          "title": "A planted bug must be planted in the code",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/evidence/**",
+            "src/trace/**"
+          ],
+          "fingerprint": "e07732422588"
+        },
+        {
+          "id": "PROOF-005",
+          "title": "A planted bug counts as caught only against a passing baseline",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/evidence/**",
+            "src/trace/**"
+          ],
+          "fingerprint": "48791090e3a1"
+        },
+        {
+          "id": "PROOF-006",
+          "title": "A label gate judges only labeled criteria and keeps every other check",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/evidence/**",
+            "src/trace/**"
+          ],
+          "fingerprint": "d233483d86aa"
+        },
+        {
+          "id": "PROOF-007",
+          "title": "A tier run leaves a record that later gates age",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/evidence/**",
+            "src/trace/**"
+          ],
+          "fingerprint": "28428e932b06"
+        },
+        {
+          "id": "PROOF-008",
+          "title": "Every case of a named case set needs a result",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/gate.ts",
+            "src/evidence/**",
+            "src/trace/**"
+          ],
+          "fingerprint": "b2422ef3de44"
+        }
+      ]
+    },
+    {
+      "id": "workspace",
+      "title": "Workspaces",
+      "source": "specs/workspace.specl.ts",
+      "scope": [
+        "src/workspace/**",
+        "src/model/workspace.ts"
+      ],
+      "criteria": [
+        {
+          "id": "WORK-001",
+          "title": "A criterion or spec ID declared in two projects is an error",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/workspace/**",
+            "src/model/workspace.ts"
+          ],
+          "fingerprint": "7de281ec47bd"
+        },
+        {
+          "id": "WORK-002",
+          "title": "Compiling at the root compiles every project and writes a root index",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/workspace/**",
+            "src/model/workspace.ts"
+          ],
+          "fingerprint": "b180c2314ff4"
+        },
+        {
+          "id": "WORK-003",
+          "title": "The root gate passes only when every gated project passes",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/workspace/**",
+            "src/model/workspace.ts"
+          ],
+          "fingerprint": "3dff999cc8d5"
+        },
+        {
+          "id": "WORK-004",
+          "title": "Context and brief at the root route files to their project",
+          "status": "draft",
+          "kind": "test",
+          "scope": [
+            "src/workspace/**",
+            "src/model/workspace.ts"
+          ],
+          "fingerprint": "549322c66fb6"
         }
       ]
     }

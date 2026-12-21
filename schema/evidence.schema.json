@@ -42,6 +42,13 @@
     "strict": {
       "type": "boolean"
     },
+    "labels": {
+      "description": "Set when the gate judged only the criteria with these labels.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "ok": {
       "type": "boolean"
     },
@@ -242,6 +249,16 @@
                     "stderr"
                   ],
                   "additionalProperties": false
+                }
+              },
+              "inputs": {
+                "description": "The digest of each file in the criterion scope when the recipe ran.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
                 }
               }
             },

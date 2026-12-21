@@ -64,6 +64,9 @@ const stepResultSchema = z.strictObject({
   stderr: z.string().describe('The end of standard error.'),
 });
 
+/** File digests by root-relative path. */
+const digestsSchema = z.record(z.string(), z.string());
+
 export const recipeResultSchema = z.strictObject({
   criterion: z.string(),
   fingerprint: z.string(),
@@ -71,6 +74,9 @@ export const recipeResultSchema = z.strictObject({
   commit: z.string().nullable(),
   ranAt: z.string(),
   steps: z.array(stepResultSchema),
+  inputs: digestsSchema
+    .optional()
+    .describe('The digest of each file in the criterion scope when the recipe ran.'),
 });
 
 export const attestationSchema = z.strictObject({
@@ -127,6 +133,10 @@ export const evidenceSchema = z.strictObject({
   dirty: z.boolean().describe('True when the working tree had uncommitted changes.'),
   createdAt: z.string(),
   strict: z.boolean(),
+  labels: z
+    .array(z.string())
+    .optional()
+    .describe('Set when the gate judged only the criteria with these labels.'),
   ok: z.boolean(),
   summary: z.record(z.string(), z.number().int()),
   results: z.array(criterionResultSchema),

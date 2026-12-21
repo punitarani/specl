@@ -43,9 +43,15 @@ const tierSchema = z
     'The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.',
   );
 
+/** A case name, such as `sqlite`, `0.26.0` or `linux-arm64`. */
+export const CASE_NAME = /^[A-Za-z0-9][\w.:-]*$/;
+
+/** A case set or label name, such as `adapters`, `release-1.2` or `step_3`. */
+export const LABEL = /^[a-z0-9][a-z0-9._-]*$/;
+
 /** Variants that each need their own passing result, such as drivers, adapters or platforms. */
 const casesSchema = z
-  .array(z.string().regex(/^[A-Za-z0-9][\w.:-]*$/, 'Use letters, digits, ".", ":", "_" or "-".'))
+  .array(z.string().regex(CASE_NAME, 'Use letters, digits, ".", ":", "_" or "-".'))
   .min(1)
   .refine((cases) => new Set(cases).size === cases.length, 'Each case is listed once.')
   .optional()
@@ -53,10 +59,25 @@ const casesSchema = z
     'Variants that each need a passing test whose name holds both the criterion ID and the case.',
   );
 
+/** A case list declared once in the config and named here, instead of listed in `cases`. */
+const caseSetSchema = z
+  .string()
+  .regex(LABEL, 'Use lowercase letters, digits, ".", "_" or "-".')
+  .optional()
+  .describe('The name of a case set in the config. Every case of the set needs a passing result.');
+
+/** Names that group criteria, such as a milestone. Gated alone with `specl gate --label`. */
+const labelsSchema = z
+  .array(z.string().regex(LABEL, 'Use lowercase letters, digits, ".", "_" or "-".'))
+  .min(1)
+  .refine((labels) => new Set(labels).size === labels.length, 'Each label is listed once.')
+  .optional();
+
 const testVerify = z.strictObject({
   kind: z.literal('test'),
   level: z.enum(['unit', 'integration', 'e2e']).optional(),
   cases: casesSchema,
+  caseSet: caseSetSchema,
   tier: tierSchema,
 });
 
@@ -64,6 +85,7 @@ const propertyVerify = z.strictObject({
   kind: z.literal('property'),
   invariant: z.string().optional().describe('The property that must hold for all inputs.'),
   cases: casesSchema,
+  caseSet: caseSetSchema,
   tier: tierSchema,
 });
 
@@ -75,6 +97,7 @@ const modelVerify = z.strictObject({
     .min(1)
     .describe('The transitions a test tagged with this criterion must drive.'),
   cases: casesSchema,
+  caseSet: caseSetSchema,
   tier: tierSchema,
 });
 
@@ -133,6 +156,15 @@ function statementProblem(criterion: {
   return undefined;
 }
 
+/** A criterion names its cases one way: listed in `cases`, or by a set in `caseSet`. */
+function casesProblem(verify: unknown): string | undefined {
+  const both =
+    typeof verify === 'object' && verify !== null && 'cases' in verify && 'caseSet' in verify;
+  return both && verify.cases !== undefined && verify.caseSet !== undefined
+    ? 'List "cases" or name a "caseSet", not both.'
+    : undefined;
+}
+
 /**
  * A criterion ID in any case, with hyphens or underscores. The compiled contract holds its
  * canonical form, so `cart_001` and `CART-001` are the same criterion everywhere after compiling.
@@ -168,6 +200,7 @@ const criterionSchema = z
       .optional()
       .describe('Globs of the code this criterion governs. Defaults to the spec scope.'),
     links: linksSchema.optional(),
+    labels: labelsSchema.describe('Names that group this criterion, such as a milestone.'),
     rationale: z
       .string()
       .optional()
@@ -188,6 +221,10 @@ const criterionSchema = z
     if (message) {
       context.addIssue({ code: 'custom', message });
     }
+    const cases = casesProblem(criterion.verify);
+    if (cases) {
+      context.addIssue({ code: 'custom', message: cases, path: ['verify'] });
+    }
   });
 
 /**
@@ -207,6 +244,7 @@ export const specSchema = z.strictObject({
   intent: z.string().optional().describe('Path to the Markdown that explains why this exists.'),
   source: z.string().optional().describe('Set by the compiler: the file this spec came from.'),
   links: linksSchema.optional(),
+  labels: labelsSchema.describe('Labels every criterion of this spec carries.'),
   scope: z.array(z.string()).default([]).describe('Globs of the code this spec governs.'),
   outOfScope: stringList
     .optional()

@@ -123,6 +123,110 @@
         "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
       }
     },
+    "caseSets": {
+      "default": {},
+      "description": "Named case lists that criteria reference with verify.caseSet, declared here or read from a file the repository already keeps.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][\\w.:-]*$"
+            }
+          },
+          {
+            "type": "object",
+            "properties": {
+              "cases": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][\\w.:-]*$"
+                }
+              },
+              "changeReason": {
+                "description": "Why a case was last removed from this set. Removing one needs a new reason.",
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "cases"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A JSON, YAML or text file that holds the list."
+              },
+              "key": {
+                "description": "Dotted path to the list inside a JSON or YAML file, such as jobs.test.strategy.matrix.python.",
+                "type": "string",
+                "minLength": 1
+              },
+              "changeReason": {
+                "description": "Why a case was last removed from this set. Removing one needs a new reason.",
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "file"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "tierRecords": {
+      "description": "Globs of tier records written by gate --tier, such as a nightly run downloaded as an artifact. Defaults to the tiers directory in evidenceDir.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tierMaxAgeDays": {
+      "default": 7,
+      "description": "How old the newest record of a tier may be before its deferred criteria are reported as overdue: days, or days per tier.",
+      "anyOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    "deferredProof": {
+      "default": "warn",
+      "description": "A deferred criterion whose tier never passed it with its current wording, or whose newest tier record is overdue.",
+      "type": "string",
+      "enum": [
+        "off",
+        "warn",
+        "error"
+      ]
+    },
     "weakProof": {
       "default": "warn",
       "description": "A linked test that looks weaker than its criterion demands: a property criterion with no property test, a model criterion whose test names none of its events, or a test with no assertion.",
