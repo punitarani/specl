@@ -280,7 +280,7 @@
     {
       "id": "DRIFT-014",
       "title": "Removing a label from an active criterion is an amendment",
-      "status": "draft",
+      "status": "active",
       "when": [
         "an active criterion of the base loses a label, its own or its spec's"
       ],

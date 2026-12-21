@@ -39,6 +39,22 @@ function selected(workspace: LoadedWorkspace, names: readonly string[]): Member[
     : workspace.members.filter((member) => wanted.includes(member.dir));
 }
 
+/** The label a `label-unknown` problem names. */
+const labelOf = (problem: Problem) => /the label "([^"]+)"/.exec(problem.message)?.[1];
+
+/**
+ * A label that no gated project carries is a mistake in the call, so the gate is refused. A label
+ * that only some projects carry is fine: the others judge none of their criteria.
+ */
+function refuseUnknownLabels(unknownIn: readonly Problem[][]): void {
+  for (const problem of unknownIn[0] ?? []) {
+    const label = labelOf(problem);
+    if (unknownIn.every((problems) => problems.some((other) => labelOf(other) === label))) {
+      throw new SpeclError(problem.message);
+    }
+  }
+}
+
 /**
  * Gates each selected project as its own gate would, with the same options, and passes only when
  * every one passes. IDs are checked across every project, gated or not.
@@ -58,8 +74,10 @@ export async function gateWorkspace(
   const gated = selected(workspace, names);
   const projects: ProjectVerdict[] = [];
   const sections: string[] = [];
+  const unknownIn: Problem[][] = [];
   for (const member of gated) {
     const evidence = await runGate(member.project, options(member.project));
+    unknownIn.push(evidence.problems.filter((problem) => problem.code === 'label-unknown'));
     const saved = save
       ? await saveEvidence(member.project, evidence, renderReport(evidence))
       : undefined;
@@ -72,6 +90,7 @@ export async function gateWorkspace(
     });
     sections.push(`== ${member.dir} ==\n${formatEvidence(evidence)}`);
   }
+  refuseUnknownLabels(unknownIn);
   const problems = await allDuplicates(workspace);
   const notGated = workspace.members.filter((m) => !gated.includes(m)).map((m) => m.dir);
   const ok = projects.every((project) => project.ok) && !hasErrors(problems);

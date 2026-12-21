@@ -132,6 +132,12 @@ function verifyText(criterion: Criterion, spec: Spec): string {
   }
 }
 
+/** The labels a criterion carries, its own and its spec's, as a line, or nothing. */
+function labelsLine(criterion: Criterion, spec: Spec): string[] {
+  const labels = Array.from(new Set([...(spec.labels ?? []), ...(criterion.labels ?? [])]));
+  return labels.length > 0 ? [`Labels: ${labels.toSorted().map(code).join(', ')}`] : [];
+}
+
 function criterionSection(criterion: Criterion, spec: Spec, context: RenderContext): string {
   const badge = criterion.status === 'active' ? '' : ` (${criterion.status})`;
   const links = linkRows(criterion.links, context).map(([label, value]) => `${label}: ${value}`);
@@ -139,6 +145,7 @@ function criterionSection(criterion: Criterion, spec: Spec, context: RenderConte
     `### ${criterion.id} · ${criterion.title}${badge}`,
     statement(criterion),
     verification(criterion, spec, context),
+    ...labelsLine(criterion, spec),
     ...(criterion.rationale ? [`**Why:** ${criterion.rationale}`] : []),
     ...(links.length > 0 ? [links.join(' · ')] : []),
     ...(criterion.notes ? [`> ${criterion.notes}`] : []),

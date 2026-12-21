@@ -4,6 +4,7 @@ import type { Contract } from './compile/types.ts';
 import { checkDrift, type DriftOptions } from './drift/check.ts';
 import { changedSince, headCommit, isDirty } from './drift/git.ts';
 import { readRunInputs, recordFileOf } from './evidence/digest.ts';
+import { selectByLabels } from './evidence/labels.ts';
 import { currentInputs, latestChanges, modifiedAt } from './evidence/freshness.ts';
 import { parseJUnit } from './evidence/junit.ts';
 import { weakProofProblems } from './evidence/signals.ts';
@@ -29,6 +30,8 @@ export interface GateOptions extends DriftOptions {
   skipGeneratedCheck?: boolean;
   /** Gate this tier and every faster one. Criteria in slower tiers are deferred. */
   tier?: string;
+  /** Judge only the criteria with one of these labels. Every project-wide check still runs. */
+  labels?: readonly string[];
 }
 
 async function generatedProblems(project: Project, contract: Contract): Promise<Problem[]> {
@@ -85,13 +88,14 @@ async function runAllRecipes(
   project: Project,
   contract: Contract,
   links: ReadonlyMap<string, Link[]>,
-  { commit, tier }: { commit: string | null; tier: string | undefined },
+  { commit, tier, only }: { commit: string | null; tier?: string; only?: ReadonlySet<string> },
 ) {
   const tiers = { tiers: project.config.tiers, gatedTier: tier };
   const recipes = contract.criteria.filter(
     (entry) =>
       entry.criterion.verify.kind === 'recipe' &&
       entry.criterion.status === 'active' &&
+      (!only || only.has(entry.id)) &&
       !isDeferred(entry, tiers),
   );
   const inputs =
@@ -155,11 +159,21 @@ async function judgeProof(
     compiledOk,
     commit,
     options,
-  }: { compiledOk: boolean; commit: string | null; options: GateOptions },
+    only,
+  }: {
+    compiledOk: boolean;
+    commit: string | null;
+    options: GateOptions;
+    only: ReadonlySet<string> | undefined;
+  },
 ) {
   const trace = await traceProject(project, contract);
   if (options.runRecipes && compiledOk) {
-    await runAllRecipes(project, contract, trace.links, { commit, tier: options.tier });
+    await runAllRecipes(project, contract, trace.links, {
+      commit,
+      ...(options.tier ? { tier: options.tier } : {}),
+      ...(only ? { only } : {}),
+    });
   }
   const junit = await readTestResults(project, options.junit ?? []);
   const attested = await readAttestations(project);
@@ -194,13 +208,24 @@ export async function runGate(project: Project, options: GateOptions = {}): Prom
   const compiled = await compileContract(project);
   const { contract } = compiled;
   const commit = await headCommit(project.root);
-  const proof = await judgeProof(project, contract, { compiledOk: compiled.ok, commit, options });
-  const { trace, results } = proof;
+  const selection = selectByLabels(contract, options.labels);
+  const only = selection.ids;
+  const proof = await judgeProof(project, contract, {
+    compiledOk: compiled.ok,
+    commit,
+    options,
+    only,
+  });
+  const { trace } = proof;
+  const results = only
+    ? proof.results.filter((result) => only.has(result.criterion))
+    : proof.results;
   const drifted = await checkDrift(project, contract, trace.links, options);
   const stale =
     options.skipGeneratedCheck || !compiled.ok ? [] : await generatedProblems(project, contract);
   const problems = [
     ...compiled.problems,
+    ...selection.problems,
     ...(await workspaceProblems(project, contract)),
     ...stale,
     ...proof.problems,
@@ -219,6 +244,7 @@ export async function runGate(project: Project, options: GateOptions = {}): Prom
     dirty: await isDirty(project.root),
     createdAt: new Date().toISOString(),
     strict,
+    ...(options.labels && options.labels.length > 0 ? { labels: [...options.labels] } : {}),
     ok,
     summary: summarize(results),
     results,

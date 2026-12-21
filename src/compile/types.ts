@@ -12,6 +12,8 @@ export interface CriterionEntry {
   /** Globs of the code it governs, after inheriting the spec scope. */
   scope: string[];
   fingerprint: string;
+  /** Its own labels and its spec's, sorted, each once. */
+  labels: string[];
   /** The cases it requires, listed in `cases` or resolved from its `caseSet`. */
   cases?: string[];
 }

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Labels.** `labels` on a spec or a criterion group criteria; a criterion carries its own and its
+  spec's, in the index and the generated views. `specl gate --label <name>` (repeatable, also on
+  `status` and at a workspace root) judges only the labeled criteria and names the labels in the
+  evidence, while compile errors, stale generated files and drift errors still fail it. A label no
+  criterion carries is a usage error. Removing a label from an active criterion is `amended`.
+  See ADR-022.
 - **Case sets.** Config `caseSets` declares a case list once, inline or read by key from a file
   the repository already keeps (a CI matrix, a supported-versions file); `verify.caseSet` names
   it. Every case of the set needs its own result, and a case added there is required everywhere
