@@ -150,6 +150,22 @@ describe('tiers', () => {
     expect(statusOf(release, 'CART-002')).toBe('linked');
   });
 
+  it('PROOF-002: a snake_case tier the spec accepts can be listed in the config', async () => {
+    const project = await tieredProject({
+      'specl.config.json': JSON.stringify({ junit: ['reports/*.xml'], tiers: ['real_provider'] }),
+    });
+    await project.write({
+      'specs/cart.specl.yaml': (await project.read('specs/cart.specl.yaml')).replace(
+        'tier: nightly',
+        'tier: real_provider',
+      ),
+    });
+    expect((await project.specl('compile')).code).toBe(0);
+    const evidence = await project.json<Evidence>('gate', '--strict');
+    expect(statusOf(evidence, 'CART-002')).toBe('deferred');
+    expect(evidence.exitCode).toBe(0);
+  });
+
   it('PROOF-002: trace checks a criterion in a slower tier for a link like any other', async () => {
     const project = await tieredProject();
     const trace = await project.specl('trace');

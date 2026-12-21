@@ -146,6 +146,23 @@ describe('recipes bound to content', () => {
     expect((await statuses(project)).reason).toContain('src/cart.ts changed after the recipe ran');
   });
 
+  it('FRESH-004: a report given with --junit is never an input of a recipe', async () => {
+    const project = await createProject({
+      'specs/cart.specl.yaml': RECIPE_SPEC.replace('scope: [src/**]', 'scope: [src/**, out/**]'),
+      'src/cart.ts': 'export const add = 1;\n',
+      'out/junit.xml': junitReport({ 'CART-001: adds': 'passed' }),
+    });
+    await project.specl('compile');
+    const evidence = await project.json<Evidence>(
+      'gate',
+      '--strict',
+      '--run',
+      '--junit',
+      'out/junit.xml',
+    );
+    expect(evidence.results[0]).toMatchObject({ criterion: 'CART-001', status: 'passed' });
+  });
+
   it('FRESH-004: a recipe that runs after another changed its scope records what it ran on', async () => {
     const writer = [
       '  - id: CART-002',

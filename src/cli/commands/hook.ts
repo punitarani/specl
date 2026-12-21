@@ -28,6 +28,9 @@ export const hookCommand: Command = {
   summary: 'Claude Code PreToolUse hook: refuses edits to generated files and attestations.',
   usage: '< hook-input.json',
   hidden: true,
+  // 2 is BLOCK: a config or workspace file that fails to load would then block every edit,
+  // the one that fixes it too. 1 lets the edit through and shows why the hook could not decide.
+  failureCode: 1,
   run: (invocation) => decide(invocation, (input) => hookRefusal(invocation.project, input)),
   workspace: (invocation) =>
     decide(invocation, (input) => workspaceHookRefusal(invocation.workspace, input)),

@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { SpeclError } from '../errors.ts';
+import { findFiles } from '../fs.ts';
 
 const run = promisify(execFile);
 
@@ -48,26 +49,44 @@ export async function filesOfPatch(root: string, patchFile: string): Promise<str
   return Array.from(files).toSorted();
 }
 
-/** The bytes of each file before the patch, or `undefined` for a file the patch creates. */
-type Snapshot = Map<string, Buffer | undefined>;
+/** A file's bytes and times before the patch, so a restored file looks untouched. */
+interface Saved {
+  bytes: Buffer;
+  atime: Date;
+  mtime: Date;
+}
+
+/** Each file before the patch, or `undefined` for a file the patch creates. */
+type Snapshot = Map<string, Saved | undefined>;
+
+async function savedFile(target: string): Promise<Saved | undefined> {
+  try {
+    const { atime, mtime } = await stat(target);
+    return { bytes: await readFile(target), atime, mtime };
+  } catch {
+    return undefined;
+  }
+}
 
 async function snapshot(root: string, files: readonly string[]): Promise<Snapshot> {
   const saved: Snapshot = new Map();
   for (const file of files) {
-    saved.set(file, await readFile(path.join(root, file)).catch(() => undefined));
+    saved.set(file, await savedFile(path.join(root, file)));
   }
   return saved;
 }
 
-/** Puts one file back as it was, or removes it when the patch created it. */
-async function restoreFile(target: string, bytes: Buffer | undefined): Promise<void> {
-  if (bytes === undefined) {
+/** Puts one file back as it was, times included, or removes it when the patch created it. */
+async function restoreFile(target: string, saved: Saved | undefined): Promise<void> {
+  if (saved === undefined) {
     await rm(target, { force: true });
     return;
   }
   // git apply removes a directory that a deleted file leaves empty.
   await mkdir(path.dirname(target), { recursive: true });
-  await writeFile(target, bytes);
+  await writeFile(target, saved.bytes);
+  // Freshness judged by file times would otherwise see every restored file as changed.
+  await utimes(target, saved.atime, saved.mtime);
 }
 
 /**
@@ -76,8 +95,8 @@ async function restoreFile(target: string, bytes: Buffer | undefined): Promise<v
  */
 async function restore(root: string, saved: Snapshot): Promise<void> {
   const failed: string[] = [];
-  for (const [file, bytes] of saved) {
-    await restoreFile(path.join(root, file), bytes).catch(() => failed.push(file));
+  for (const [file, before] of saved) {
+    await restoreFile(path.join(root, file), before).catch(() => failed.push(file));
   }
   if (failed.length > 0) {
     throw new SpeclError(`Could not restore ${failed.join(', ')}. Restore them with git.`);
@@ -114,5 +133,28 @@ export async function withPatch<T>(
       process.off('SIGINT', onSignal);
       process.off('SIGTERM', onSignal);
     }
+  }
+}
+
+/**
+ * Runs `body`, then puts the files matching `patterns` back as they were and removes any it
+ * created. `specl planted` keeps the test reports this way, so a gate never reads the run with the
+ * bug in it.
+ */
+export async function keepingFiles<T>(
+  root: string,
+  patterns: readonly string[],
+  body: () => Promise<T>,
+): Promise<T> {
+  const saved = await snapshot(root, await findFiles(root, patterns));
+  try {
+    return await body();
+  } finally {
+    for (const file of await findFiles(root, patterns)) {
+      if (!saved.has(file)) {
+        saved.set(file, undefined);
+      }
+    }
+    await restore(root, saved);
   }
 }

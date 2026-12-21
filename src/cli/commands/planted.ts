@@ -1,8 +1,9 @@
 import path from 'node:path';
 import { SpeclError } from '../../errors.ts';
 import { globMatcher, readTextIfExists } from '../../fs.ts';
+import { recordFileOf } from '../../evidence/digest.ts';
 import { canonicalId } from '../../model/ids.ts';
-import { filesOfPatch, withPatch } from '../../planted/patch.ts';
+import { filesOfPatch, keepingFiles, withPatch } from '../../planted/patch.ts';
 import type { Project } from '../../project.ts';
 import { requireContract, stringFlag, type Command } from '../command.ts';
 import { runUserCommand } from '../run-command.ts';
@@ -34,6 +35,27 @@ async function refusal(
     : `The patch touches nothing in the scope of ${criterion} (${entry.scope.join(', ') || 'none'}).`;
 }
 
+/**
+ * The test command without the patch, then with it when that passed. The JUnit reports and their
+ * records are put back afterwards, so the gate never reads a run of the planted bug.
+ */
+async function bothRuns(
+  project: Project,
+  run: { patchFile: string; files: readonly string[]; command: readonly string[] },
+): Promise<{ baseline: number; patched: number | null }> {
+  const { junit } = project.config;
+  return keepingFiles(project.root, [...junit, ...junit.map(recordFileOf)], async () => {
+    const baseline = await runUserCommand(run.command, project.root);
+    if (baseline !== 0) {
+      return { baseline, patched: null };
+    }
+    const patched = await withPatch(project.root, run.patchFile, run.files, () =>
+      runUserCommand(run.command, project.root),
+    );
+    return { baseline, patched };
+  });
+}
+
 export const plantedCommand: Command = {
   name: 'planted',
   summary: 'Check that the tests catch a known bug: apply a patch, run them, and restore the code.',
@@ -60,17 +82,14 @@ export const plantedCommand: Command = {
     if (refused) {
       throw new SpeclError(refused);
     }
-    const baseline = await runUserCommand(command, project.root);
-    if (baseline !== 0) {
+    const { baseline, patched } = await bothRuns(project, { patchFile, files, command });
+    if (patched === null) {
       report(
-        { caught: false, baseline, patched: null, files },
+        { caught: false, baseline, patched, files },
         `The tests fail without the patch (exit ${baseline}), so a failure with it proves nothing.`,
       );
       return 1;
     }
-    const patched = await withPatch(project.root, patchFile, files, () =>
-      runUserCommand(command, project.root),
-    );
     const caught = patched !== 0;
     const verdict = caught
       ? `planted bug caught: the tests fail with ${patch} applied (exit ${patched}).`

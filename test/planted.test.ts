@@ -1,3 +1,5 @@
+import { stat, utimes } from 'node:fs/promises';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createProject, packageIn } from './helpers/project.ts';
 
@@ -132,6 +134,38 @@ describe('planted bugs', () => {
     expect(await pkg.read('src/pay/pay.js')).toBe(CODE);
     expect(await pkg.read('src/pay/my notes.js')).toBe('exports.note = 1;\n');
     expect(await pkg.read('src/pay/only/gone.js')).toBe('exports.gone = 1;\n');
+  });
+
+  it('PROOF-005: the test reports and the file times are left as they were', async () => {
+    const reporting = [
+      "const fs = require('node:fs');",
+      "const { charge } = require('../src/pay/pay.js');",
+      '// PAY-001',
+      "fs.writeFileSync('reports/junit.xml', charge(5) === 5 ? 'clean run' : 'run with the bug');",
+      "fs.writeFileSync('reports/new.xml', 'written by the run');",
+      'process.exit(charge(5) === 5 ? 0 : 1);',
+      '',
+    ].join('\n');
+    const p = await payProject(reporting);
+    await p.write({
+      'specl.config.json': JSON.stringify({ junit: ['reports/*.xml'] }),
+      'reports/junit.xml': 'the report before',
+    });
+    const code = path.join(p.root, 'src/pay/pay.js');
+    const earlier = new Date(Date.now() - 60_000);
+    await utimes(code, earlier, earlier);
+    const { mtimeMs } = await stat(code);
+    const result = await p.json<{ caught: boolean }>(
+      'planted',
+      'planted/bug.patch',
+      '--',
+      'node',
+      'test/pay.test.js',
+    );
+    expect(result).toMatchObject({ caught: true, exitCode: 0 });
+    expect(await p.read('reports/junit.xml')).toBe('the report before');
+    expect(await p.exists('reports/new.xml')).toBe(false);
+    expect(Math.floor((await stat(code)).mtimeMs)).toBe(Math.floor(mtimeMs));
   });
 
   it('PROOF-004: a patch in the tests, in a spec, or outside the criterion scope is refused', async () => {

@@ -70,15 +70,30 @@ async function projectIn(root: string, dir: string): Promise<Project | undefined
   return specs.length > 0 ? project : undefined;
 }
 
+/**
+ * A project at the root that the workspace does not list is never compiled or gated by a command
+ * at the root, so a root gate would pass without judging it. That is refused.
+ */
+async function refuseUnlistedRoot(root: string, dirs: readonly string[]): Promise<void> {
+  if (dirs.includes('.') || !(await projectIn(root, '.'))) {
+    return;
+  }
+  throw new SpeclError(
+    `The root of this workspace holds a specl project that ${WORKSPACE_FILE} does not list, so no command at the root would compile or gate it. Add "." to "projects".`,
+  );
+}
+
 /** Loads the workspace whose file is in `root`. `undefined` when there is none. */
 export async function loadWorkspace(root: string): Promise<LoadedWorkspace | undefined> {
   const workspace = await readWorkspace(root);
   if (!workspace) {
     return undefined;
   }
+  const dirs = await listedDirs(root, workspace.projects);
+  await refuseUnlistedRoot(root, dirs);
   const members: Member[] = [];
   const skipped: string[] = [];
-  for (const dir of await listedDirs(root, workspace.projects)) {
+  for (const dir of dirs) {
     const project = await projectIn(root, dir);
     if (project) {
       members.push({ dir, project });

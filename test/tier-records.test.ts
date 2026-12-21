@@ -36,6 +36,8 @@ async function tiered(extra: Record<string, unknown> = {}) {
   return p;
 }
 
+const drivers = (cases: string[]) => ({ caseSets: { drivers: cases } });
+
 const codesOf = (evidence: Evidence) => evidence.problems.map((problem) => problem.code);
 
 describe('tier records', () => {
@@ -84,6 +86,29 @@ describe('tier records', () => {
     await p.write({ 'specs/cart.specl.yaml': spec('it is kept with its quantity') });
     await p.specl('compile');
     expect(codesOf(await p.json<Evidence>('gate', '--strict'))).toContain('tier-unproven');
+  });
+
+  it('PROOF-007: a case added to its case set needs a new tier run', async () => {
+    const p = await createProject({
+      'specl.config.json': config(drivers(['pg'])),
+      'specs/cart.specl.yaml': spec().replace(
+        '{ kind: test, tier: nightly }',
+        '{ kind: test, tier: nightly, caseSet: drivers }',
+      ),
+      'src/cart.ts': 'export const cart = 1;\n',
+      'test/cart.test.ts': "it('CART-001')\nit('CART-002 pg')\nit('CART-002 sqlite')\n",
+      'reports/junit.xml': junitReport({ 'CART-001': 'passed', 'CART-002 pg': 'passed' }),
+    });
+    await p.specl('compile');
+    expect((await p.specl('gate', '--strict', '--tier', 'nightly')).code).toBe(0);
+    expect(codesOf(await p.json<Evidence>('gate', '--strict'))).not.toContain('tier-unproven');
+
+    await p.write({ 'specl.config.json': config(drivers(['pg', 'sqlite'])) });
+    await p.specl('compile');
+    const grown = await p.json<Evidence>('gate', '--strict');
+    expect(grown.problems).toContainEqual(
+      expect.objectContaining({ code: 'tier-unproven', criterion: 'CART-002' }),
+    );
   });
 
   it('PROOF-007: an old tier record is overdue, and deferredProof error fails the gate', async () => {

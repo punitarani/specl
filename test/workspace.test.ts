@@ -216,6 +216,24 @@ describe('workspace gate', () => {
     expect(empty.code).toBe(2);
     expect(empty.stderr).toContain('holds no specl project');
   });
+
+  it('WORK-003: a project at the root that the workspace does not list is refused, never skipped', async () => {
+    const { repo } = await monorepo();
+    await repo.write({
+      'specl.config.json': CONFIG,
+      'specs/cart.specl.yaml': spec('cart', 'CART-001'),
+    });
+    const unlisted = await repo.specl('gate', '--strict');
+    expect(unlisted.code).toBe(2);
+    expect(unlisted.stderr).toContain('Add "." to "projects"');
+
+    await repo.write({
+      'specl.workspace.json': JSON.stringify({ projects: ['.', 'services/*', 'packages/*'] }),
+    });
+    await repo.specl('compile');
+    const listed = await repo.json<{ projects: { dir: string }[] }>('gate', '--strict');
+    expect(listed.projects.map((project) => project.dir)).toContain('.');
+  });
 });
 
 describe('workspace context and brief', () => {
@@ -271,5 +289,11 @@ describe('workspace edit hook', () => {
     expect((await edit('packages/web/src/web.ts')).code).toBe(0);
     expect((await edit('packages/web/specs/web.specl.yaml')).code).toBe(0);
     expect((await edit('README.md')).code).toBe(0);
+
+    // A workspace file that does not load must not block the edit that fixes it.
+    await repo.write({ 'specl.workspace.json': '{ "projects": [' });
+    const broken = await edit('specl.workspace.json');
+    expect(broken.code).toBe(1);
+    expect(broken.stderr).toContain('specl.workspace.json');
   });
 });

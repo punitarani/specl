@@ -14,11 +14,29 @@ const tierRecordSchema = z.strictObject({
   commit: z.string().nullable(),
   at: z.iso.datetime(),
   results: z.array(
-    z.strictObject({ criterion: z.string(), status: z.string(), fingerprint: z.string() }),
+    z.strictObject({
+      criterion: z.string(),
+      status: z.string(),
+      fingerprint: z.string(),
+      // The cases the run judged. A case set can grow without changing the fingerprint.
+      cases: z.array(z.string()).optional(),
+    }),
   ),
 });
 
 type TierRecord = z.infer<typeof tierRecordSchema>;
+
+type TierResult = TierRecord['results'][number];
+
+/** One judged criterion as a tier record keeps it. */
+function recordedResult({ criterion, status, fingerprint, cases }: CriterionResult): TierResult {
+  return {
+    criterion,
+    status,
+    fingerprint,
+    ...(cases ? { cases: cases.map((result) => result.case) } : {}),
+  };
+}
 
 /**
  * Where a tier run leaves its record. A run with `--label` judged only some criteria, so it gets a
@@ -43,7 +61,7 @@ export async function saveTierRecord(
     at: evidence.createdAt,
     results: evidence.results
       .filter((result) => result.status !== 'deferred' && result.status !== 'draft')
-      .map(({ criterion, status, fingerprint }) => ({ criterion, status, fingerprint })),
+      .map(recordedResult),
   };
   await writeText(path.join(project.root, file), toJsonText(record));
   return file;
@@ -80,6 +98,17 @@ function maxAgeDays(project: Project, tier: string): number {
   return typeof setting === 'number' ? setting : (setting[tier] ?? 7);
 }
 
+/** Whether a recorded result passed the criterion as it reads now, with every case it needs now. */
+function provesNow(result: TierResult, entry: CriterionEntry): boolean {
+  const judged = new Set(result.cases ?? []);
+  return (
+    result.criterion === entry.id &&
+    result.status === 'passed' &&
+    result.fingerprint === entry.fingerprint &&
+    (entry.cases ?? []).every((name) => judged.has(name))
+  );
+}
+
 /** When a record of this tier, or of a slower one, last showed the criterion passing as worded now. */
 function lastPassed(
   entry: CriterionEntry,
@@ -89,14 +118,7 @@ function lastPassed(
   const tier = tierOf(entry) ?? '';
   const times = records
     .filter((record) => tiers.indexOf(record.tier) >= tiers.indexOf(tier))
-    .filter((record) =>
-      record.results.some(
-        (result) =>
-          result.criterion === entry.id &&
-          result.status === 'passed' &&
-          result.fingerprint === entry.fingerprint,
-      ),
-    )
+    .filter((record) => record.results.some((result) => provesNow(result, entry)))
     .map((record) => Date.parse(record.at));
   return times.length > 0 ? Math.max(...times) : undefined;
 }

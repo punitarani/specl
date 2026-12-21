@@ -35,6 +35,8 @@ export interface Command {
   options?: NonNullable<ParseArgsConfig['options']>;
   /** Hidden commands are left out of the command list. */
   hidden?: boolean;
+  /** The exit code when the command cannot run, such as a config that does not load. Defaults to 2. */
+  failureCode?: number;
   /** Resolves to the process exit code: 0 for success, 1 for a failed check. */
   run(invocation: Invocation): Promise<number>;
   /** How the command runs at a workspace root. Commands without it run on the root as a project. */
