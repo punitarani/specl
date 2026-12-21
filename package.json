@@ -1,6 +1,6 @@
 {
   "name": "@punitarani/specl",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Typed specs with stable criterion IDs, compiled to a JSON contract, and a deterministic gate that proves every criterion has a passing test, recipe or attested check.",
   "keywords": [
     "acceptance-criteria",
