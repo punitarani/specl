@@ -165,7 +165,6 @@ export default defineSpec({
     {
       id: 'SPEC-018',
       title: 'A case set can be read from a file the repository already keeps',
-      status: 'draft',
       given: 'a case set that names a JSON, YAML or text file, and for JSON or YAML a dotted key',
       when: 'the specs are compiled',
       then: [
@@ -178,7 +177,6 @@ export default defineSpec({
     {
       id: 'SPEC-019',
       title: 'A broken case set is a compile error',
-      status: 'draft',
       if: 'a criterion names an unknown case set, both cases and a caseSet, or a set whose file, key or values are missing or not a list',
       shall: 'compiling shall fail with an error that names the criterion or the set',
       verify: 'test',

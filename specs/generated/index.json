@@ -496,7 +496,7 @@
         {
           "id": "SPEC-018",
           "title": "A case set can be read from a file the repository already keeps",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/model/**",
@@ -510,7 +510,7 @@
         {
           "id": "SPEC-019",
           "title": "A broken case set is a compile error",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/model/**",
@@ -683,7 +683,7 @@
         {
           "id": "DRIFT-013",
           "title": "A case removed from a case set is an amendment",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/drift/**"
@@ -1179,7 +1179,7 @@
         {
           "id": "PROOF-008",
           "title": "Every case of a named case set needs a result",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/gate.ts",

@@ -73,8 +73,7 @@ const CASE_VERDICT = { failed: 'failed', missing: 'linked', skipped: 'skipped' }
 
 /** Every listed case needs a passing result of its own. Undefined when no case is listed. */
 function judgeCases(entry: CriterionEntry, tests: readonly TestCase[]): Verdict | undefined {
-  const { verify } = entry.criterion;
-  const names = 'cases' in verify ? verify.cases : undefined;
+  const names = entry.cases;
   if (!names) {
     return undefined;
   }

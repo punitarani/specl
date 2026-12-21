@@ -102,7 +102,6 @@ export default defineSpec({
     {
       id: 'PROOF-008',
       title: 'Every case of a named case set needs a result',
-      status: 'draft',
       given: 'a case set in the config and a criterion whose verify names it',
       when: 'the gate runs',
       then: [

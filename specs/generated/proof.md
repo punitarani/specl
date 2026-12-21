@@ -23,7 +23,7 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | PROOF-005 | A planted bug counts as caught only against a passing baseline | test | draft |
 | PROOF-006 | A label gate judges only labeled criteria and keeps every other check | test | draft |
 | PROOF-007 | A tier run leaves a record that later gates age | test | draft |
-| PROOF-008 | Every case of a named case set needs a result | test | draft |
+| PROOF-008 | Every case of a named case set needs a result | test | active |
 
 ### PROOF-001 · Each required case needs its own passing result
 
@@ -105,7 +105,7 @@ Verified by a test whose name contains `PROOF-007`.
 
 ADR: [ADR-021](../../docs/adr/0021-tier-records.md) (proposed)
 
-### PROOF-008 · Every case of a named case set needs a result (draft)
+### PROOF-008 · Every case of a named case set needs a result
 
 - **Given** a case set in the config and a criterion whose verify names it
 - **When** the gate runs

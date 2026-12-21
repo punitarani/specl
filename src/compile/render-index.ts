@@ -1,7 +1,17 @@
 import type { Spec } from '../model/spec.ts';
 import { code, table } from './markdown.ts';
 import { kindLabel } from './render-spec.ts';
-import type { Contract } from './types.ts';
+import type { Contract, CriterionEntry } from './types.ts';
+
+/** The cases a criterion requires, and the set they come from, for drift to compare later. */
+function caseFields(entry: CriterionEntry) {
+  const { verify } = entry.criterion;
+  const set = 'caseSet' in verify ? verify.caseSet : undefined;
+  return {
+    ...(entry.cases ? { cases: entry.cases } : {}),
+    ...(set === undefined ? {} : { caseSet: set }),
+  };
+}
 
 /** The machine-readable index: every criterion with what a tool needs to act on it. */
 export function buildIndex(contract: Contract) {
@@ -22,8 +32,10 @@ export function buildIndex(contract: Contract) {
           scope: entry.scope,
           fingerprint: entry.fingerprint,
           ...(entry.criterion.changeReason ? { changeReason: entry.criterion.changeReason } : {}),
+          ...caseFields(entry),
         })),
     })),
+    ...(contract.caseSets.size > 0 ? { caseSets: Object.fromEntries(contract.caseSets) } : {}),
   };
 }
 

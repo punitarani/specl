@@ -125,6 +125,14 @@ holds both the ID and the case as a separate word, which is how pytest (`test_x[
 `it.each`, Go subtests (`TestX/sqlite`) and JUnit 5 name parameters already. A case with no result
 leaves the criterion `linked`.
 
+When many criteria share one list (every adapter of a port, every supported release), declare it
+once in the config `caseSets` and name it: `verify: { kind: test, caseSet: drivers }`. A set is a
+list, `{ cases, changeReason }`, or read from a file the repository already keeps:
+`{ file: .github/workflows/ci.yml, key: jobs.test.strategy.matrix.python }` (JSON, YAML, or text
+with one case per line; YAML values stay text, so `3.10` is `3.10`). A case added to the set is
+required by every criterion that names it. Removing a case is an amendment: the set needs a
+`changeReason` that is new in the change.
+
 `test`, `property`, `model` and `recipe` take `tier`: the slower tier, listed in the config
 `tiers`, whose run proves the criterion, such as `nightly`. The pull request gate reports it as
 `deferred`; `specl gate --tier nightly` gates it. A tier the config does not list is an error.

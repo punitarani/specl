@@ -61,8 +61,8 @@ Specs are typed data with stable criterion IDs, compiled to JSON and readable Ma
 | SPEC-015 | A project without specs is an error | test | active |
 | SPEC-016 | A scope that matches no file is reported | test | active |
 | SPEC-017 | Criterion IDs may be declared in lowercase or with underscores | test | active |
-| SPEC-018 | A case set can be read from a file the repository already keeps | test | draft |
-| SPEC-019 | A broken case set is a compile error | test | draft |
+| SPEC-018 | A case set can be read from a file the repository already keeps | test | active |
+| SPEC-019 | A broken case set is a compile error | test | active |
 | SPEC-020 | Labels on a spec apply to each of its criteria | test | draft |
 | SPEC-021 | Compiling writes a schema per spec with its own machine names | test | draft |
 
@@ -87,7 +87,7 @@ Flags places where code, criteria and tests moved apart in a change.
 | DRIFT-010 | Amending an active criterion needs a new reason in the spec | test | active |
 | DRIFT-011 | A new changeReason in the spec excuses the amendment | test | active |
 | DRIFT-012 | A new title is reported without making evidence stale | test | active |
-| DRIFT-013 | A case removed from a case set is an amendment | test | draft |
+| DRIFT-013 | A case removed from a case set is an amendment | test | active |
 | DRIFT-014 | Removing a label from an active criterion is an amendment | test | draft |
 | DRIFT-015 | A written reason excuses an amendment that lands with its code | test | draft |
 | DRIFT-016 | A waiver is visible in the evidence | test | draft |
@@ -156,7 +156,7 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | PROOF-005 | A planted bug counts as caught only against a passing baseline | test | draft |
 | PROOF-006 | A label gate judges only labeled criteria and keeps every other check | test | draft |
 | PROOF-007 | A tier run leaves a record that later gates age | test | draft |
-| PROOF-008 | Every case of a named case set needs a result | test | draft |
+| PROOF-008 | Every case of a named case set needs a result | test | active |
 
 ## Workspaces
 

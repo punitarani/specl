@@ -1,8 +1,10 @@
 import type { ContractIndex } from '../compile/render-index.ts';
 import type { Contract, CriterionEntry } from '../compile/types.ts';
 import { globMatcher } from '../fs.ts';
-import type { Config, DriftSeverity } from '../model/config.ts';
+import type { Config } from '../model/config.ts';
 import type { DriftFinding, Link } from '../model/evidence.ts';
+import { droppedCaseDrift } from './cases.ts';
+import { finding } from './finding.ts';
 
 export interface DriftInputs {
   contract: Contract;
@@ -17,17 +19,7 @@ export interface DriftInputs {
   rules: Config['drift'];
 }
 
-type Rule = DriftFinding['rule'];
-
 const AUTOMATED = new Set(['test', 'property', 'model']);
-
-function finding(
-  rule: Rule,
-  severity: DriftSeverity,
-  details: Omit<DriftFinding, 'rule' | 'severity'>,
-): DriftFinding[] {
-  return severity === 'off' ? [] : [{ rule, severity, ...details }];
-}
 
 function baseFingerprints(index: ContractIndex | undefined): Map<string, string> | undefined {
   return index
@@ -256,6 +248,8 @@ export function findDrift(inputs: DriftInputs): DriftFinding[] {
     ...(moved.get('reworded') ?? []).flatMap((entry) => rewordedFinding(entry, inputs)),
     ...scopeFindings(moved.get('still') ?? [], inputs, code),
   ];
-  const amended = inputs.baseIndex ? amendedDrift(inputs.baseIndex, inputs) : [];
+  const amended = inputs.baseIndex
+    ? [...amendedDrift(inputs.baseIndex, inputs), ...droppedCaseDrift(inputs.baseIndex, inputs)]
+    : [];
   return [...amended, ...perCriterion, ...specWithCodeDrift(inputs, code)];
 }

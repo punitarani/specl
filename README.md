@@ -138,6 +138,21 @@ and proven in one of five ways:
 
 A criterion meant for several variants lists them: `verify: { kind: 'test', cases: ['sqlite',
 'postgres'] }`. Each case then needs its own passing result whose name holds the ID and the case.
+When many criteria share a list, declare it once in the config and name it with `caseSet`:
+
+```json
+{
+  "caseSets": {
+    "drivers": ["sqlite", "postgres"],
+    "pythons": { "file": ".github/workflows/ci.yml", "key": "jobs.test.strategy.matrix.python" }
+  }
+}
+```
+
+A set read from a file stays in step with the CI matrix or the supported-versions list it comes
+from: a case added there is required by every criterion that names the set, after `specl compile`
+(until then the gate fails with `generated-stale`). Removing a case is an amendment, excused only
+by a `changeReason` on the set that is new in the diff. See ADR-020.
 
 Proof that only runs nightly, before a release, or against real paid services names a tier from
 the config: `verify: { kind: 'test', tier: 'nightly' }`. The pull request gate reports it as
@@ -351,6 +366,7 @@ Three rules keep the verdict honest, and the skills repeat them:
 | `guardSpecs`      | `false`                                          | Make the Claude Code hook refuse edits to spec sources too.                                                                                                                           |
 | `command`         | `npx specl`                                      | How this repository runs specl, such as `pnpm exec specl`, `bunx specl` or a task-runner target. Used in AGENTS.md, the skills, the hook, the CI workflow and printed advice.         |
 | `tiers`           | `[]`                                             | Slower test tiers, fastest first, such as `["nightly", "release"]`. A criterion with `verify.tier` is `deferred` until `gate --tier` reaches it.                                      |
+| `caseSets`        | `{}`                                             | Named case lists for `verify.caseSet`: a list, `{ cases, changeReason }`, or `{ file, key, changeReason }` read from JSON, YAML or text.                                              |
 | `weakProof`       | `warn`                                           | Report a linked test with no assertion that can fail, a property criterion with no property test, or a model criterion whose tests name none of its events. `off`, `warn` or `error`. |
 | `drift`           | `amended` `error`, every other rule `warn`       | `base`, and `scope`, `criterion`, `specWithCode`, `amended`, `retitled` as `off`, `warn` or `error`.                                                                                  |
 
