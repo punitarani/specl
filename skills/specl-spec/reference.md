@@ -89,6 +89,10 @@ criteria:
     verify: test
 ```
 
+Once a YAML spec declares machines, point its first line at
+`generated/schema/<spec id>.schema.json` instead: `specl compile` writes it with the spec's own
+machine, state and event names, so the editor completes and checks them.
+
 ## Spec fields
 
 | Field        | Required | Meaning                                                                                                                                                                                                     |

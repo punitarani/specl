@@ -36,7 +36,7 @@ Specs are typed data with stable criterion IDs, compiled to JSON and readable Ma
 | SPEC-018 | A case set can be read from a file the repository already keeps | test | active |
 | SPEC-019 | A broken case set is a compile error | test | active |
 | SPEC-020 | Labels on a spec apply to each of its criteria | test | active |
-| SPEC-021 | Compiling writes a schema per spec with its own machine names | test | draft |
+| SPEC-021 | Compiling writes a schema per spec with its own machine names | test | active |
 
 ### SPEC-001 · Every source language compiles to the same contract
 
@@ -199,7 +199,7 @@ Verified by a test whose name contains `SPEC-020`.
 
 ADR: [ADR-022](../../docs/adr/0022-labels.md) (proposed)
 
-### SPEC-021 · Compiling writes a schema per spec with its own machine names (draft)
+### SPEC-021 · Compiling writes a schema per spec with its own machine names
 
 - **When** a spec with machines is compiled
 - **Then** a JSON Schema for that spec is written under the generated directory

@@ -193,7 +193,6 @@ export default defineSpec({
     {
       id: 'SPEC-021',
       title: 'Compiling writes a schema per spec with its own machine names',
-      status: 'draft',
       when: 'a spec with machines is compiled',
       then: [
         'a JSON Schema for that spec is written under the generated directory',
