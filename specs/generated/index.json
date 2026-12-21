@@ -1202,7 +1202,7 @@
         {
           "id": "WORK-001",
           "title": "A criterion or spec ID declared in two projects is an error",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/workspace/**",
@@ -1213,7 +1213,7 @@
         {
           "id": "WORK-002",
           "title": "Compiling at the root compiles every project and writes a root index",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/workspace/**",

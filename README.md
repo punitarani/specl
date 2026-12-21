@@ -207,8 +207,19 @@ A monorepo, mixed languages included, can be set up in two ways:
   }
   ```
 
-- **One project per package.** Each package has its own config, generated directory and gate. Run
-  it with `specl gate --cwd services/api`. Drift then looks only at changes inside that package.
+- **One project per package, in a workspace.** Each package has its own config, generated
+  directory and gate, run with `specl gate --cwd services/api`; drift then looks only at changes
+  inside that package. A `specl.workspace.json` at the root lists the packages:
+
+  ```json
+  { "projects": ["packages/*", "services/*"] }
+  ```
+
+  Criterion and spec IDs are then unique across the repository: a package's own `compile` and
+  `gate` read the other packages' committed indexes and fail with `workspace-duplicate-id`.
+  `specl compile` at the root compiles every package and writes `specs/workspace/INDEX.md`, one
+  page for agents that links to each package's index. A listed directory with no specl config or
+  specs is skipped with a warning. See ADR-019.
 
 ### Task runners
 

@@ -11,7 +11,6 @@ export default defineSpec({
     {
       id: 'WORK-001',
       title: 'A criterion or spec ID declared in two projects is an error',
-      status: 'draft',
       given: 'a specl.workspace.json that lists two projects',
       when: 'both declare the same criterion ID or spec ID, and either project compiles or gates on its own',
       then: 'it fails with "workspace-duplicate-id", naming the other project',
@@ -20,7 +19,6 @@ export default defineSpec({
     {
       id: 'WORK-002',
       title: 'Compiling at the root compiles every project and writes a root index',
-      status: 'draft',
       when: 'specl compile runs in the directory that holds specl.workspace.json',
       then: [
         'each listed project is compiled into its own generated directory',

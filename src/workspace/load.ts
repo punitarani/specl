@@ -1,0 +1,112 @@
+import path from 'node:path';
+import { glob } from 'tinyglobby';
+import { z } from 'zod';
+import { SpeclError } from '../errors.ts';
+import { findFiles, readTextIfExists, toPosix } from '../fs.ts';
+import { workspaceSchema, type Workspace } from '../model/workspace.ts';
+import { loadProject, type Project } from '../project.ts';
+
+/** The file at a repository root that lists its specl projects. */
+const WORKSPACE_FILE = 'specl.workspace.json';
+
+/** One project of a workspace: its directory from the workspace root, and the project itself. */
+interface Member {
+  dir: string;
+  project: Project;
+}
+
+/** A workspace with its projects loaded. */
+export interface LoadedWorkspace {
+  root: string;
+  outDir: string;
+  members: Member[];
+  /** Listed directories that hold no specl project. */
+  skipped: string[];
+}
+
+async function readWorkspace(root: string): Promise<Workspace | undefined> {
+  const text = await readTextIfExists(path.join(root, WORKSPACE_FILE));
+  if (text === undefined) {
+    return undefined;
+  }
+  let raw: unknown;
+  try {
+    const { $schema: _pointer, ...rest } = JSON.parse(text) as Record<string, unknown>;
+    raw = rest;
+  } catch (cause) {
+    throw new SpeclError(`${WORKSPACE_FILE} is not valid JSON.`, { cause });
+  }
+  const parsed = workspaceSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new SpeclError(`Invalid ${WORKSPACE_FILE}:\n${z.prettifyError(parsed.error)}`);
+  }
+  return parsed.data;
+}
+
+const isRoot = (pattern: string): boolean => pattern === '.' || pattern === './';
+
+/** The directories the workspace lists, from its root, with `.` for the root itself. */
+async function listedDirs(root: string, patterns: readonly string[]): Promise<string[]> {
+  const literal = patterns.filter(isRoot);
+  const globbed = patterns.filter((pattern) => !isRoot(pattern));
+  const found = await glob(globbed, {
+    cwd: root,
+    onlyDirectories: true,
+    ignore: ['**/node_modules/**', '**/.git/**'],
+  });
+  const dirs = found.map((dir) => toPosix(dir).replace(/\/$/, ''));
+  return Array.from(new Set([...(literal.length > 0 ? ['.'] : []), ...dirs])).toSorted();
+}
+
+/** A project lives in a directory with a specl config, or with files its spec globs match. */
+async function projectIn(root: string, dir: string): Promise<Project | undefined> {
+  const project = await loadProject(path.join(root, dir));
+  if (project.configFile) {
+    return project;
+  }
+  const specs = await findFiles(project.root, project.config.specs, project.config.ignore);
+  return specs.length > 0 ? project : undefined;
+}
+
+/** Loads the workspace whose file is in `root`. `undefined` when there is none. */
+export async function loadWorkspace(root: string): Promise<LoadedWorkspace | undefined> {
+  const workspace = await readWorkspace(root);
+  if (!workspace) {
+    return undefined;
+  }
+  const members: Member[] = [];
+  const skipped: string[] = [];
+  for (const dir of await listedDirs(root, workspace.projects)) {
+    const project = await projectIn(root, dir);
+    if (project) {
+      members.push({ dir, project });
+    } else {
+      skipped.push(dir);
+    }
+  }
+  return { root, outDir: workspace.outDir, members, skipped };
+}
+
+/**
+ * The workspace that lists the project at `projectRoot`, found in it or above it, and the
+ * project's directory in it. `undefined` when no workspace lists it.
+ */
+export async function enclosingWorkspace(
+  projectRoot: string,
+): Promise<{ workspace: LoadedWorkspace; dir: string } | undefined> {
+  let current = path.resolve(projectRoot);
+  for (;;) {
+    if ((await readTextIfExists(path.join(current, WORKSPACE_FILE))) !== undefined) {
+      const workspace = await loadWorkspace(current);
+      const dir = toPosix(path.relative(current, projectRoot)) || '.';
+      if (workspace?.members.some((member) => member.dir === dir)) {
+        return { workspace, dir };
+      }
+    }
+    const parent = path.dirname(current);
+    if (parent === current) {
+      return undefined;
+    }
+    current = parent;
+  }
+}
