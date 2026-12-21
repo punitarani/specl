@@ -55,6 +55,10 @@ checks and report what they say. You do not get to decide the answer.
    can fail, no property-based test for a `property` criterion, or no event for a `model`
    criterion. Strengthen the test; do not silence the warning.
 
+   For a criterion where a weak test would be costly, show the tests catch a real bug: save the
+   bug as a patch of the code and run `specl planted <patch> --criterion <id> -- <test command>`.
+   It must print `planted bug caught`. Never put the bug in the test or the spec.
+
 4. Read the drift findings. Each is a real question, so answer it instead of silencing it.
    - `drift-scope`: code a criterion governs changed, but its tests did not. Either the tests
      should cover the change, or the change is a refactor the tests already cover. Say which.

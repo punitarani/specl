@@ -1131,7 +1131,7 @@
         {
           "id": "PROOF-004",
           "title": "A planted bug must be planted in the code",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/gate.ts",
@@ -1143,7 +1143,7 @@
         {
           "id": "PROOF-005",
           "title": "A planted bug counts as caught only against a passing baseline",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/gate.ts",

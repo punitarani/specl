@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { createProject } from './helpers/project.ts';
+
+const SPEC = [
+  'id: pay',
+  'title: Pay',
+  'scope: [src/pay/**]',
+  'criteria:',
+  '  - id: PAY-001',
+  '    title: Charges the total',
+  '    when: an order is paid',
+  '    then: the total is charged',
+  '    verify: test',
+].join('\n');
+
+const CODE = 'exports.charge = (total) => total;\n';
+const TEST = [
+  "const { charge } = require('../src/pay/pay.js');",
+  '// PAY-001',
+  'process.exit(charge(5) === 5 ? 0 : 1);',
+  '',
+].join('\n');
+
+/** A patch that breaks `file` by replacing line `from` with line `to`. */
+function patchOf(file: string, from: string, to: string): string {
+  return [`--- a/${file}`, `+++ b/${file}`, '@@ -1 +1 @@', `-${from}`, `+${to}`, ''].join('\n');
+}
+
+const BUG = patchOf('src/pay/pay.js', CODE.trim(), 'exports.charge = (total) => total + 1;');
+
+async function payProject(test = TEST) {
+  return createProject({
+    'specs/pay.specl.yaml': SPEC,
+    'src/pay/pay.js': CODE,
+    'src/other.js': 'exports.other = 1;\n',
+    'test/pay.test.js': test,
+    'planted/bug.patch': BUG,
+  });
+}
+
+describe('planted bugs', () => {
+  it('PROOF-005: a bug the tests catch passes, and the code is restored byte for byte', async () => {
+    const p = await payProject();
+    const result = await p.json<{ caught: boolean; files: string[] }>(
+      'planted',
+      'planted/bug.patch',
+      '--criterion',
+      'PAY-001',
+      '--',
+      'node',
+      'test/pay.test.js',
+    );
+    expect(result).toMatchObject({ caught: true, files: ['src/pay/pay.js'], exitCode: 0 });
+    expect(await p.read('src/pay/pay.js')).toBe(CODE);
+    const text = await p.specl('planted', 'planted/bug.patch', '--', 'node', 'test/pay.test.js');
+    expect(text.stdout).toContain('planted bug caught');
+  });
+
+  it('PROOF-005: a bug the tests miss fails, and so does a baseline that already fails', async () => {
+    const weak = await payProject('// PAY-001\nprocess.exit(0);\n');
+    const missed = await weak.specl(
+      'planted',
+      'planted/bug.patch',
+      '--',
+      'node',
+      'test/pay.test.js',
+    );
+    expect(missed.code).toBe(1);
+    expect(missed.stdout).toContain('planted bug missed');
+    expect(await weak.read('src/pay/pay.js')).toBe(CODE);
+
+    const broken = await payProject('// PAY-001\nprocess.exit(1);\n');
+    const always = await broken.specl(
+      'planted',
+      'planted/bug.patch',
+      '--',
+      'node',
+      'test/pay.test.js',
+    );
+    expect(always.code).toBe(1);
+    expect(always.stdout).toContain('fail without the patch');
+    expect(always.stdout).not.toContain('planted bug caught');
+  });
+
+  it('PROOF-004: a patch in the tests, in a spec, or outside the criterion scope is refused', async () => {
+    const p = await payProject();
+    await p.write({
+      'planted/test.patch': patchOf(
+        'test/pay.test.js',
+        'process.exit(charge(5) === 5 ? 0 : 1);',
+        'process.exit(1);',
+      ).replace('@@ -1 +1 @@', '@@ -3 +3 @@'),
+      'planted/spec.patch': patchOf('specs/pay.specl.yaml', 'id: pay', 'id: paid'),
+      'planted/other.patch': patchOf('src/other.js', 'exports.other = 1;', 'exports.other = 2;'),
+    });
+    const command = ['--', 'node', '-e', "require('fs').writeFileSync('ran.txt', '')"];
+    for (const patch of ['planted/test.patch', 'planted/spec.patch']) {
+      const refused = await p.specl('planted', patch, ...command);
+      expect(refused.code).toBe(2);
+      expect(refused.stderr).toContain('not in tests or specs');
+    }
+    const outside = await p.specl(
+      'planted',
+      'planted/other.patch',
+      '--criterion',
+      'PAY-001',
+      ...command,
+    );
+    expect(outside.code).toBe(2);
+    expect(outside.stderr).toContain('nothing in the scope of PAY-001');
+    expect(await p.exists('ran.txt')).toBe(false);
+  });
+});

@@ -152,8 +152,8 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | PROOF-001 | Each required case needs its own passing result | test | active |
 | PROOF-002 | A criterion in a slower tier is deferred until that tier runs | test | active |
 | PROOF-003 | Proof that looks weaker than the criterion is reported | test | active |
-| PROOF-004 | A planted bug must be planted in the code | test | draft |
-| PROOF-005 | A planted bug counts as caught only against a passing baseline | test | draft |
+| PROOF-004 | A planted bug must be planted in the code | test | active |
+| PROOF-005 | A planted bug counts as caught only against a passing baseline | test | active |
 | PROOF-006 | A label gate judges only labeled criteria and keeps every other check | test | active |
 | PROOF-007 | A tier run leaves a record that later gates age | test | active |
 | PROOF-008 | Every case of a named case set needs a result | test | active |

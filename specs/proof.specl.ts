@@ -51,7 +51,6 @@ export default defineSpec({
     {
       id: 'PROOF-004',
       title: 'A planted bug must be planted in the code',
-      status: 'draft',
       if: 'the patch given to specl planted touches a test file or a spec source, or with --criterion touches nothing in its scope',
       shall: 'specl planted shall refuse it without running anything',
       verify: 'test',
@@ -60,7 +59,6 @@ export default defineSpec({
     {
       id: 'PROOF-005',
       title: 'A planted bug counts as caught only against a passing baseline',
-      status: 'draft',
       when: 'specl planted runs a test command',
       then: [
         'it runs the command without the patch first, and fails unless that run passes',
