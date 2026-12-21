@@ -5,6 +5,7 @@ import type { Config } from '../model/config.ts';
 import type { DriftFinding, Link } from '../model/evidence.ts';
 import { droppedCaseDrift } from './cases.ts';
 import { finding } from './finding.ts';
+import { weakenedPlans } from './weakened.ts';
 
 export interface DriftInputs {
   contract: Contract;
@@ -174,7 +175,9 @@ function lostLabels(before: BaseCriterion, now: CriterionEntry): string[] {
 /** What changed about a criterion that was active at the base, in words. Empty when nothing did. */
 function amendments(before: BaseCriterion, now: CriterionEntry): string[] {
   return [
-    ...(now.criterion.status === 'active' ? [] : [`made ${now.criterion.status}`]),
+    ...(now.criterion.status === 'active' || (before.plan && now.criterion.planned)
+      ? []
+      : [`made ${now.criterion.status}`]),
     ...(now.fingerprint === before.fingerprint ? [] : ['reworded']),
     ...lostLabels(before, now),
     ...(keptScope(before, now)
@@ -192,11 +195,14 @@ function amendedCriterion(
 ): DriftFinding[] {
   const severity = inputs.rules.amended;
   if (!now) {
-    return finding('amended', severity, {
-      criterion: before.id,
-      message: `${before.id} was active and is gone. Deprecate it with a changeReason first, and remove it in a later change.`,
-      files: [],
-    });
+    // A Markdown rule cannot be deprecated first: its removal is a `weakened` warning (ADR-035).
+    return before.plan
+      ? []
+      : finding('amended', severity, {
+          criterion: before.id,
+          message: `${before.id} was active and is gone. Deprecate it with a changeReason first, and remove it in a later change.`,
+          files: [],
+        });
   }
   const changes = amendments(before, now);
   if (changes.length === 0 || hasNewReason(before, now)) {
@@ -243,6 +249,17 @@ function amendedDrift(index: ContractIndex, inputs: DriftInputs): DriftFinding[]
   );
 }
 
+/** Rules of Markdown specs that ask less than they did at the base (ADR-035). */
+function weakenedPlanDrift(index: ContractIndex, inputs: DriftInputs): DriftFinding[] {
+  const current = new Map(inputs.contract.criteria.map((entry) => [entry.id, entry]));
+  return index.specs.flatMap((spec) =>
+    weakenedPlans(spec.criteria, current, {
+      severity: inputs.rules.weakened,
+      source: spec.source ?? '',
+    }),
+  );
+}
+
 function specWithCodeDrift(inputs: DriftInputs, code: string[]): DriftFinding[] {
   return inputs.baseIndex
     ? weakenedDrift(inputs.baseIndex, inputs, code)
@@ -274,7 +291,11 @@ export function findDrift(inputs: DriftInputs): DriftFinding[] {
     ...scopeFindings(moved.get('still') ?? [], inputs, code),
   ];
   const amended = inputs.baseIndex
-    ? [...amendedDrift(inputs.baseIndex, inputs), ...droppedCaseDrift(inputs.baseIndex, inputs)]
+    ? [
+        ...amendedDrift(inputs.baseIndex, inputs),
+        ...droppedCaseDrift(inputs.baseIndex, inputs),
+        ...weakenedPlanDrift(inputs.baseIndex, inputs),
+      ]
     : [];
   return [...amended, ...perCriterion, ...specWithCodeDrift(inputs, code)];
 }

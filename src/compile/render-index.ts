@@ -1,4 +1,6 @@
 import type { Spec } from '../model/spec.ts';
+import { statementLines } from '../model/statement.ts';
+import { planOf } from '../drift/weakened.ts';
 import { code, table } from './markdown.ts';
 import { kindLabel } from './render-spec.ts';
 import type { Contract, CriterionEntry } from './types.ts';
@@ -11,6 +13,18 @@ function caseFields(entry: CriterionEntry) {
     ...(entry.cases ? { cases: entry.cases } : {}),
     ...(set === undefined ? {} : { caseSet: set }),
   };
+}
+
+/**
+ * What drift and the brief compare for a rule of a Markdown spec (ADR-035): its wording, Proofs,
+ * Break count, Risk, example rows and whether it is planned. Left out for other formats, so a 0.3.0
+ * index stays byte for byte the same.
+ */
+function planFields(entry: CriterionEntry) {
+  if (!entry.source.endsWith('.md')) {
+    return {};
+  }
+  return { plan: { ...planOf(entry), statement: statementLines(entry.criterion).join(' ') } };
 }
 
 /** The machine-readable index: every criterion with what a tool needs to act on it. */
@@ -34,6 +48,7 @@ export function buildIndex(contract: Contract) {
           ...(entry.criterion.changeReason ? { changeReason: entry.criterion.changeReason } : {}),
           ...(entry.labels.length > 0 ? { labels: entry.labels } : {}),
           ...caseFields(entry),
+          ...planFields(entry),
         })),
     })),
     ...(contract.caseSets.size > 0 ? { caseSets: Object.fromEntries(contract.caseSets) } : {}),

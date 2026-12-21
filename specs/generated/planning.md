@@ -26,7 +26,7 @@ A spec is a plan written before the code and proven after it: one Markdown file 
 | planning#breaks-scoped | Only the Breaks of changed rules run | test | active |
 | planning#break-stale | A Break whose text no longer occurs fails the gate | test | active |
 | planning#no-generated-files | Nothing is generated into the repository by default | test | active |
-| planning#brief-shows-weakening | brief shows every weakening with old and new | test | draft |
+| planning#brief-shows-weakening | brief shows every weakening with old and new | test | active |
 | planning#context-rules | context gives the rules for a file and nothing else | test | draft |
 | planning#import-keeps-ids | import converts a 0.x spec to Markdown and keeps its IDs | test | draft |
 
@@ -118,7 +118,7 @@ Verified by a test whose name contains `planning#no-generated-files`.
 
 Labels: `step-5`
 
-### planning#brief-shows-weakening · brief shows every weakening with old and new (draft)
+### planning#brief-shows-weakening · brief shows every weakening with old and new
 
 `specl brief` SHALL show each touched rule's old and new wording, and every removed rule, Proof, Break or example row and every lowered Risk, and the gate SHALL warn on each such weakening even when a reason is given.
 

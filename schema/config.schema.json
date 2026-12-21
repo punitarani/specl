@@ -304,6 +304,16 @@
             "warn",
             "error"
           ]
+        },
+        "weakened": {
+          "default": "warn",
+          "description": "A rule of a Markdown spec was removed, lost a Break, Proof or example row, had its Risk lowered, or was made planned again. No changeReason silences it.",
+          "type": "string",
+          "enum": [
+            "off",
+            "warn",
+            "error"
+          ]
         }
       },
       "additionalProperties": false

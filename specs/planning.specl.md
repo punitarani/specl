@@ -128,7 +128,11 @@ Break: src/compile/output.ts `onDisk.length === 0 && !writing` -> `false`
 `specl brief` SHALL show each touched rule's old and new wording, and every removed rule, Proof,
 Break or example row and every lowered Risk, and the gate SHALL warn on each such weakening even
 when a reason is given.
-Proof: planned (step 6)
+Proof: test/weakening.test.ts > weakening goes to a person > a removed Break, a lowered Risk and a removed rule are weakened warnings
+Proof: test/weakening.test.ts > weakening goes to a person > a reason is shown with the weakening and does not silence it
+Proof: test/weakening.test.ts > weakening goes to a person > brief shows the old and new wording of a reworded rule
+Proof: test/weakening.test.ts > weakening goes to a person > init --owner makes the team a code owner of the specs
+Break: src/drift/weakened.ts `now.breaks < before.breaks` -> `false`
 Rests on: A reason records a weakening, the owner approves it
 
 ### context-rules: context gives the rules for a file and nothing else
@@ -150,7 +154,7 @@ Proof: planned (step 8)
 3. [x] Ready check: ready-check
 4. [x] Breaks in the gate: break-caught, break-stale, breaks-scoped
 5. [x] No generated files: no-generated-files
-6. [ ] Weakening goes to a person: brief-shows-weakening
+6. [x] Weakening goes to a person: brief-shows-weakening
 7. [ ] Context for agents: context-rules
 8. [ ] Import from 0.x: import-keeps-ids
 

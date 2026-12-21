@@ -8,7 +8,7 @@ import { compileContract } from '../../compile/contract.ts';
 import { findFiles, readTextIfExists, writeText } from '../../fs.ts';
 import { packageRoot } from '../../package-root.ts';
 import { loadProject, type Project } from '../../project.ts';
-import type { Command } from '../command.ts';
+import { stringFlag, type Command } from '../command.ts';
 
 const template = (name: string): Promise<string> =>
   readFile(path.join(packageRoot(), 'templates', name), 'utf8');
@@ -58,6 +58,22 @@ async function writeAgentInstructions(project: Project): Promise<string[]> {
   return ['updated AGENTS.md', 'updated CLAUDE.md'];
 }
 
+/**
+ * Makes `owner` a code owner of the specs, so a change to a rule waits for their review (ADR-035).
+ * Appends to an existing CODEOWNERS file, and changes nothing when the line is there.
+ */
+async function ownSpecs(root: string, owner: string): Promise<string[]> {
+  const file = path.join(root, '.github', 'CODEOWNERS');
+  const line = `/specs/ ${owner.startsWith('@') ? owner : `@${owner}`}`;
+  const existing = (await readTextIfExists(file)) ?? '';
+  if (existing.split(/\r?\n/).some((entry) => entry.trim() === line)) {
+    return [];
+  }
+  const separator = existing === '' || existing.endsWith('\n') ? '' : '\n';
+  await writeText(file, `${existing}${separator}${line}\n`);
+  return ['updated .github/CODEOWNERS'];
+}
+
 async function ignoreEvidence(project: Project): Promise<string[]> {
   const file = path.join(project.root, '.gitignore');
   const entry = `${project.config.evidenceDir}/`;
@@ -96,9 +112,10 @@ Next:
 export const initCommand: Command = {
   name: 'init',
   summary: 'Set up specl here: config, a starter spec, agent instructions, skills and CI.',
-  usage: '[--ci] [--guard] [--skip-skills] [--skip-example]',
+  usage: '[--ci] [--guard] [--owner <@team>] [--skip-skills] [--skip-example]',
   options: {
     ci: { type: 'boolean' },
+    owner: { type: 'string' },
     guard: { type: 'boolean' },
     'skip-skills': { type: 'boolean' },
     'skip-example': { type: 'boolean' },
@@ -119,6 +136,10 @@ export const initCommand: Command = {
     if (flags.ci === true) {
       const workflow = '.github/workflows/specl.yml';
       log.push(...(await createFile(root, workflow, 'github-workflow.yml', config.command)));
+    }
+    const owner = stringFlag(flags, 'owner');
+    if (owner) {
+      log.push(...(await ownSpecs(root, owner)));
     }
     if (flags.guard === true && (await installClaudeHook(root, config.command))) {
       log.push('updated .claude/settings.json');

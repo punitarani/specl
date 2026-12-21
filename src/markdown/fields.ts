@@ -1,5 +1,13 @@
 /** The `Field: value` lines a rule may hold. */
-export const RULE_FIELDS = ['Proof', 'Break', 'Risk', 'Tier', 'Labels', 'Rests on'] as const;
+export const RULE_FIELDS = [
+  'Proof',
+  'Break',
+  'Risk',
+  'Tier',
+  'Labels',
+  'Rests on',
+  'Reason',
+] as const;
 
 /** The sections a Markdown spec may hold, besides free prose under any other heading. */
 export const SECTIONS = [

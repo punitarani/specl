@@ -127,7 +127,7 @@ const criterionResultSchema = z.strictObject({
 });
 
 const driftFindingSchema = z.strictObject({
-  rule: z.enum(['scope', 'criterion', 'spec-with-code', 'amended', 'retitled']),
+  rule: z.enum(['scope', 'criterion', 'spec-with-code', 'amended', 'retitled', 'weakened']),
   severity: z.enum(['warn', 'error']),
   message: z.string(),
   criterion: z.string().optional(),

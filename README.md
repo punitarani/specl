@@ -241,8 +241,8 @@ Proof: planned (step 2)
 
 A rule is `### <slug>: <title>`, a statement, an optional example table, and field lines: `Proof`
 (`<file> > <test name>`, a `` `command` ``, or `planned (step <n>)`), `Break` (a planted bug),
-`Risk` (`low`, `medium`, `high`), `Tier`, `Labels` (comma-separated) and `Rests on` (decisions,
-separated by `;`). Its ID is `invoices#round-at-total`; a slug shaped like `cart-001` keeps that
+`Risk` (`low`, `medium`, `high`), `Tier`, `Labels` (comma-separated), `Rests on` (decisions,
+separated by `;`) and `Reason` (why the rule last changed). Its ID is `invoices#round-at-total`; a slug shaped like `cart-001` keeps that
 0.x ID. A mistyped field such as `proof:` or `## Rule` fails the compile instead of being dropped.
 Each build step labels its rules `step-<n>`, and a planned rule is not gated until its step is
 ticked.
@@ -259,6 +259,13 @@ Proof (a test, a command or a planned step), every `Risk: high` rule has a Break
 an undecided decision (`- [ ] **...**`), no open question says it is blocking, every planned rule
 is in a build step, and a spec stays under 300 lines and 30 rules. Vague words such as "fast" or
 "gracefully" only warn. Run it on a plan PR that changes specs only.
+
+A change that asks less of the code goes to a person (ADR-035). For a Markdown spec, a removed
+rule, Break, Proof or example row, a lowered Risk and a rule made planned again are `weakened`
+drift warnings that no `Reason` silences: the reason is shown as the record. `specl brief` lists
+every changed rule with its old and new wording. `specl init --owner @team` adds `/specs/ @team` to
+`.github/CODEOWNERS`; require code-owner review on the default branch so that review is the block.
+Rewording an active rule still needs a new `Reason`, as `amended` (ADR-007).
 
 A Break is a bug the rule's tests must catch (ADR-031). Set `test` in the config to the command
 that runs the tests, such as `pytest --junitxml=.specl/junit.xml {files}`. `specl gate --run` runs
@@ -412,7 +419,7 @@ packages a change touches, and a CI template for anything but npm.
 
 | Command                                                                 | What it does                                                                              |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `specl init [--ci] [--guard]`                                           | Set up specl in a repository. Safe to run again.                                          |
+| `specl init [--ci] [--guard] [--owner <@team>]`                         | Set up specl in a repository. Safe to run again.                                          |
 | `specl compile [--check]`                                               | Validate the specs and write `specs/generated/` (optional). `--check` writes nothing.     |
 | `specl gate [--strict] [--run] [--junit <glob>] [--base <ref>]`         | Run every check and write the evidence. Exit 1 unless every criterion holds.              |
 | `specl gate --allow-spec-change`                                        | Deprecated. Turns `spec-with-code` off and says so with a `waiver-used` warning.          |
@@ -495,7 +502,7 @@ Three rules keep the verdict honest, and the skills repeat them:
 | `deferredProof`   | `"warn"`                                         | Severity of `tier-unproven` and `tier-overdue`: `off`, `warn` or `error`.                                                                                                             |
 | `caseSets`        | `{}`                                             | Named case lists for `verify.caseSet`: a list, `{ cases, changeReason }`, or `{ file, key, changeReason }` read from JSON, YAML or text.                                              |
 | `weakProof`       | `warn`                                           | Report a linked test with no assertion that can fail, a property criterion with no property test, or a model criterion whose tests name none of its events. `off`, `warn` or `error`. |
-| `drift`           | `amended` `error`, every other rule `warn`       | `base`, and `scope`, `criterion`, `specWithCode`, `amended`, `retitled` as `off`, `warn` or `error`.                                                                                  |
+| `drift`           | `amended` `error`, every other rule `warn`       | `base`, and `scope`, `criterion`, `specWithCode`, `amended`, `retitled`, `weakened` as `off`, `warn` or `error`.                                                                      |
 
 ## What specl does not do
 
