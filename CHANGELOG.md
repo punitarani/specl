@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - **Bun is supported.** specl runs on Bun 1.2 or later as well as Node 22; `engines` says so. A CI
   job judges specl's own specs under both on the same report and fails if any verdict differs
