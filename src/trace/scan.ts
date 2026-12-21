@@ -6,6 +6,7 @@ import {
   findIdTokens,
   findKnownIds,
   idCandidates,
+  isNumberedId,
   resolveId,
 } from '../model/ids.ts';
 import { error, type Problem } from '../model/problem.ts';
@@ -34,7 +35,11 @@ interface SourceFile {
  */
 function traceFiles(files: readonly SourceFile[], contract: Contract): Trace {
   const known = new Set(contract.criteria.map((entry) => entry.id));
-  const prefixes = new Set(contract.criteria.map((entry) => criterionPrefix(entry.id)));
+  const prefixes = new Set(
+    contract.criteria
+      .filter((entry) => isNumberedId(entry.id))
+      .map((entry) => criterionPrefix(entry.id)),
+  );
   const links = new Map<string, Link[]>();
   const problems: Problem[] = [];
   const readLine = (file: string, content: string, line: number): void => {
