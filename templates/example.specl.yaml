@@ -1,4 +1,6 @@
 # yaml-language-server: $schema=https://unpkg.com/@punitarani/specl/schema/spec.source.schema.json
+# Once the spec declares machines, point that line at generated/schema/<spec id>.schema.json:
+# specl compile writes it with the spec's own machine, state and event names.
 # A starter spec. Replace it with a real capability of your product, or delete it.
 # Both criteria are drafts, so the gate passes until you make them active.
 id: example

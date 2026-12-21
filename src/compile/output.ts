@@ -4,6 +4,7 @@ import { findFiles, readTextIfExists, toJsonText, writeText } from '../fs.ts';
 import type { Project } from '../project.ts';
 import { buildIndex, renderIndex } from './render-index.ts';
 import { renderSpec } from './render-spec.ts';
+import { specSchemaFor } from './spec-schema.ts';
 import type { Contract } from './types.ts';
 
 /** A generated file that does not match what the sources produce. */
@@ -24,6 +25,10 @@ export function buildOutputs(contract: Contract, outDir: string): Map<string, st
   for (const spec of contract.specs) {
     outputs.set(`${outDir}/${spec.id}.json`, toJsonText(spec));
     outputs.set(`${outDir}/${spec.id}.md`, renderSpec(spec, context));
+    const schema = specSchemaFor(spec);
+    if (schema) {
+      outputs.set(`${outDir}/schema/${spec.id}.schema.json`, toJsonText(schema));
+    }
   }
   outputs.set(`${outDir}/index.json`, toJsonText(buildIndex(contract)));
   outputs.set(`${outDir}/INDEX.md`, renderIndex(contract));
@@ -43,7 +48,10 @@ export async function staleOutputs(
       stale.push({ file, state: actual === undefined ? 'missing' : 'changed' });
     }
   }
-  const onDisk = await findFiles(root, [`${config.outDir}/*.{json,md}`]);
+  const onDisk = await findFiles(root, [
+    `${config.outDir}/*.{json,md}`,
+    `${config.outDir}/schema/*.schema.json`,
+  ]);
   const extra = onDisk.filter((file) => !outputs.has(file));
   return [...stale, ...extra.map((file) => ({ file, state: 'extra' as const }))];
 }

@@ -4,10 +4,11 @@
  */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { configSchema } from '../src/model/config.ts';
 import { evidenceSchema } from '../src/model/evidence.ts';
-import { specSchema, VERIFY_SHORTHANDS, verifySchema } from '../src/model/spec.ts';
+import { toJsonSchema } from '../src/model/source-schema.ts';
+import { specSchema } from '../src/model/spec.ts';
 import { workspaceSchema } from '../src/model/workspace.ts';
 
 const SCHEMA_DIR = path.join(import.meta.dirname, '..', 'schema');
@@ -61,27 +62,8 @@ const PUBLISHED: Published[] = [
   },
 ];
 
-/** The source form also accepts `verify: 'test'`, which Zod models as a preprocess step. */
-function allowVerifyShorthand(json: JsonSchema): void {
-  const objectForm = { ...json };
-  for (const key of Object.keys(json)) {
-    delete json[key];
-  }
-  json.description = objectForm.description;
-  delete objectForm.description;
-  json.anyOf = [{ enum: [...VERIFY_SHORTHANDS] }, objectForm];
-}
-
 function render({ file, title, description, schema, io }: Published): string {
-  const json = z.toJSONSchema(schema, {
-    io,
-    target: 'draft-2020-12',
-    override: (context) => {
-      if (io === 'input' && context.zodSchema === verifySchema) {
-        allowVerifyShorthand(context.jsonSchema as JsonSchema);
-      }
-    },
-  });
+  const json = toJsonSchema(schema, io);
   const { $schema, ...rest } = json;
   // A source file may name its own schema, so editors can find it.
   const properties =

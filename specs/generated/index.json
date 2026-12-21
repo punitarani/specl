@@ -538,7 +538,7 @@
         {
           "id": "SPEC-021",
           "title": "Compiling writes a schema per spec with its own machine names",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/model/**",

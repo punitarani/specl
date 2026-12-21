@@ -1,0 +1,656 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "specl spec gate",
+  "description": "The source of spec gate, with its own machine, state and event names. Written by specl compile.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "specVersion": {
+      "default": 1,
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "type": "string"
+    },
+    "intent": {
+      "description": "Path to the Markdown that explains why this exists.",
+      "type": "string"
+    },
+    "source": {
+      "description": "Set by the compiler: the file this spec came from.",
+      "type": "string"
+    },
+    "links": {
+      "type": "object",
+      "properties": {
+        "prd": {
+          "description": "Product requirement documents: IDs or paths.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "adr": {
+          "description": "Architecture decision records: IDs or paths.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "other": {
+          "description": "Anything else: issue URLs, IDs or paths.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "Links up to the documents that explain why this exists."
+    },
+    "labels": {
+      "description": "Labels every criterion of this spec carries.",
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+      }
+    },
+    "scope": {
+      "default": [],
+      "description": "Globs of the code this spec governs.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "outOfScope": {
+      "description": "What this spec deliberately does not cover, so reviewers do not ask for it.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "models": {
+      "default": {},
+      "description": "Named data shapes, as JSON Schema.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {}
+      }
+    },
+    "machines": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "string",
+            "description": "The state the machine starts in."
+          },
+          "states": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "description": "Marks a state the machine ends in.",
+                  "type": "string",
+                  "const": "final"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "on": {
+                  "description": "Maps each event this state accepts to the state it leads to.",
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "initial",
+          "states"
+        ],
+        "additionalProperties": false
+      },
+      "properties": {
+        "testedCriterion": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "initial": {
+              "type": "string",
+              "description": "The state the machine starts in.",
+              "enum": [
+                "failed",
+                "linked",
+                "passed",
+                "unlinked"
+              ]
+            },
+            "states": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "description": "Marks a state the machine ends in.",
+                    "type": "string",
+                    "const": "final"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "on": {
+                    "description": "Maps each event this state accepts to the state it leads to.",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "enum": [
+                        "failed",
+                        "linked",
+                        "passed",
+                        "unlinked"
+                      ]
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "initial",
+            "states"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "criteria": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*[-_]\\d+$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One line a person can scan."
+          },
+          "status": {
+            "default": "active",
+            "description": "Draft criteria are listed but do not fail the gate.",
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "deprecated"
+            ]
+          },
+          "given": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "when": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "then": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "where": {
+            "description": "EARS: the feature this applies to.",
+            "type": "string"
+          },
+          "while": {
+            "description": "EARS: the state this applies in.",
+            "type": "string"
+          },
+          "if": {
+            "description": "EARS: the unwanted condition this handles.",
+            "type": "string"
+          },
+          "shall": {
+            "description": "EARS: what the system shall do.",
+            "type": "string"
+          },
+          "text": {
+            "description": "A free-form statement, when no pattern fits.",
+            "type": "string"
+          },
+          "verify": {
+            "description": "How this criterion is proven.",
+            "anyOf": [
+              {
+                "enum": [
+                  "test",
+                  "property"
+                ]
+              },
+              {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "test"
+                      },
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "unit",
+                          "integration",
+                          "e2e"
+                        ]
+                      },
+                      "cases": {
+                        "description": "Variants that each need a passing test whose name holds both the criterion ID and the case.",
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][\\w.:-]*$"
+                        }
+                      },
+                      "caseSet": {
+                        "description": "The name of a case set in the config. Every case of the set needs a passing result.",
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                      },
+                      "tier": {
+                        "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "property"
+                      },
+                      "invariant": {
+                        "description": "The property that must hold for all inputs.",
+                        "type": "string"
+                      },
+                      "cases": {
+                        "description": "Variants that each need a passing test whose name holds both the criterion ID and the case.",
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][\\w.:-]*$"
+                        }
+                      },
+                      "caseSet": {
+                        "description": "The name of a case set in the config. Every case of the set needs a passing result.",
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                      },
+                      "tier": {
+                        "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "model"
+                      },
+                      "machine": {
+                        "type": "string",
+                        "description": "Name of a machine declared in this spec.",
+                        "enum": [
+                          "testedCriterion"
+                        ]
+                      },
+                      "transitions": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "enum": [
+                                "failed",
+                                "linked",
+                                "passed",
+                                "unlinked"
+                              ]
+                            },
+                            "event": {
+                              "type": "string",
+                              "enum": [
+                                "TEST_FAILED",
+                                "TEST_NAMED",
+                                "TEST_PASSED",
+                                "TEST_REMOVED"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "event"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "The transitions a test tagged with this criterion must drive."
+                      },
+                      "cases": {
+                        "description": "Variants that each need a passing test whose name holds both the criterion ID and the case.",
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][\\w.:-]*$"
+                        }
+                      },
+                      "caseSet": {
+                        "description": "The name of a case set in the config. Every case of the set needs a passing result.",
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                      },
+                      "tier": {
+                        "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "machine",
+                      "transitions"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "recipe"
+                      },
+                      "steps": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "run": {
+                              "type": "string",
+                              "minLength": 1,
+                              "description": "A shell command, run from the repository root."
+                            },
+                            "timeoutMs": {
+                              "default": 60000,
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "expect": {
+                              "default": {},
+                              "type": "object",
+                              "properties": {
+                                "exitCode": {
+                                  "default": 0,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "stdoutIncludes": {
+                                  "description": "Text that must appear in standard output.",
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  ]
+                                },
+                                "stdoutMatches": {
+                                  "description": "A regular expression standard output must match. ^ and $ match at the start and end of each line.",
+                                  "type": "string"
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "run"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "tier": {
+                        "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "steps"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "manual"
+                      },
+                      "steps": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "description": "What a person does, in order."
+                      },
+                      "expected": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "What the person must observe to pass the check."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "steps",
+                      "expected"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            ]
+          },
+          "scope": {
+            "description": "Globs of the code this criterion governs. Defaults to the spec scope.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "prd": {
+                "description": "Product requirement documents: IDs or paths.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "adr": {
+                "description": "Architecture decision records: IDs or paths.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "other": {
+                "description": "Anything else: issue URLs, IDs or paths.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "description": "Links up to the documents that explain why this exists."
+          },
+          "labels": {
+            "description": "Names that group this criterion, such as a milestone.",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*$"
+            }
+          },
+          "rationale": {
+            "description": "Why this must hold: the risk or the decision behind it, for people and reviewers.",
+            "type": "string"
+          },
+          "changeReason": {
+            "description": "Why this active criterion was last reworded, rescoped or made inactive. A change to it must come with a new reason.",
+            "type": "string",
+            "minLength": 1
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "verify"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "criteria"
+  ],
+  "additionalProperties": false
+}

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **A schema per spec.** `specl compile` writes `<outDir>/schema/<spec-id>.schema.json` for each
+  spec with machines: the source schema with model criteria limited to the spec's machine, state
+  and event names, and each machine's `initial` and `on` targets limited to its own states. Point a
+  YAML spec at it with `# yaml-language-server: $schema=generated/schema/<spec-id>.schema.json` and
+  any editor with the YAML language server completes and checks the names, in any language's
+  repository. See ADR-025.
 - **Planted bugs.** `specl planted <patch> [--criterion <id>] -- <test command>` checks that the
   tests catch a known bug. It refuses a patch in tests or specs, or outside the criterion's scope;
   requires the command to pass without the patch; applies it in place and restores every touched

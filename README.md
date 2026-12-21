@@ -221,15 +221,23 @@ specl itself runs on Node 22 or later. It is developed on Linux, CI covers Linux
 Windows is untested.
 The repository it checks can be in any language.
 
-|              | TypeScript or JavaScript                              | Python, Go and others                                                                          |
-| ------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Run specl    | a dev dependency, then `npx specl`                    | `npx @punitarani/specl`. Node is needed for the tool only.                                     |
-| Write specs  | `*.specl.ts`, with state and event names type-checked | `*.specl.yaml` or `.json`, checked when compiling, with editor completion from the JSON Schema |
-| Write IDs    | `CART-001`, or `cart-001` and `cart_001`              | the same: every spelling compiles to `CART-001`                                                |
-| Data models  | Import the real Zod, Valibot or ArkType schema        | Inline JSON Schema, such as the output of Pydantic's `model_json_schema()`                     |
-| Link tests   | `it('CART-001: ...')`                                 | `def test_cart_001_...():` (any case), `func TestCART_001_...`, or the ID anywhere in the name |
-| Test results | JUnit XML from Vitest, Jest or Playwright             | JUnit XML from `pytest --junitxml`, `gotestsum` and others                                     |
-| Scaffolds    | Vitest, Jest, Playwright                              | pytest                                                                                         |
+|              | TypeScript or JavaScript                              | Python, Go and others                                                                           |
+| ------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Run specl    | a dev dependency, then `npx specl`                    | `npx @punitarani/specl`. Node is needed for the tool only.                                      |
+| Write specs  | `*.specl.ts`, with state and event names type-checked | `*.specl.yaml` or `.json`, with machine, state and event names completed from a per-spec schema |
+| Write IDs    | `CART-001`, or `cart-001` and `cart_001`              | the same: every spelling compiles to `CART-001`                                                 |
+| Data models  | Import the real Zod, Valibot or ArkType schema        | Inline JSON Schema, such as the output of Pydantic's `model_json_schema()`                      |
+| Link tests   | `it('CART-001: ...')`                                 | `def test_cart_001_...():` (any case), `func TestCART_001_...`, or the ID anywhere in the name  |
+| Test results | JUnit XML from Vitest, Jest or Playwright             | JUnit XML from `pytest --junitxml`, `gotestsum` and others                                      |
+| Scaffolds    | Vitest, Jest, Playwright                              | pytest                                                                                          |
+
+A YAML spec with machines gets its own schema when compiled. Point its first line at it, and an
+editor with the YAML language server completes and checks the machine, state and event names as
+you type, as TypeScript does for `*.specl.ts`:
+
+```yaml
+# yaml-language-server: $schema=generated/schema/checkout.schema.json
+```
 
 A monorepo, mixed languages included, can be set up in two ways:
 
