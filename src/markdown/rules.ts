@@ -133,7 +133,8 @@ function criterionOf(id: string, title: string, parts: RuleParts): Dictionary {
   return {
     id,
     title,
-    ...(statement ? { text: statement } : {}),
+    // An empty statement is reported by the parser, with its line, instead of by the schema.
+    text: statement,
     verify: verifyOf(parts),
     ...(parts.fields.Risk ? { risk: parts.fields.Risk.toLowerCase() } : {}),
     ...(parts.breaks.length > 0 ? { breaks: parts.breaks } : {}),
@@ -180,6 +181,14 @@ export function parseRule(
     if (message) {
       problems.push(error('spec-invalid', message, { file, line: line.number }));
     }
+  }
+  if (parts.statement.every((line) => !line)) {
+    problems.push(
+      error('spec-invalid', `Rule ${slug} needs a statement under its heading.`, {
+        file,
+        line: heading.number,
+      }),
+    );
   }
   const id = ruleIdOf(specId, slug);
   return { criterion: criterionOf(id, (match[2] ?? '').trim(), parts), problems };

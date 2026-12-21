@@ -9,6 +9,7 @@ import { loadDocs } from './docs.ts';
 import { fingerprintOf } from './fingerprint.ts';
 import { loadSpec } from './load.ts';
 import type { CompileResult, Contract, CriterionEntry } from './types.ts';
+import { structureProblems } from '../ready.ts';
 import { validateContract } from './validate.ts';
 
 /** The cases a criterion requires: its own list, or the cases of the set it names. */
@@ -137,6 +138,12 @@ export async function compileContract(project: Project): Promise<CompileResult> 
     ...unknownTiers(project, contract),
     ...caseSets.problems,
     ...unknownCaseSets(project, contract),
+    ...contract.specs.flatMap((spec) =>
+      structureProblems(
+        spec,
+        contract.criteria.filter((entry) => entry.specId === spec.id),
+      ),
+    ),
   ];
   return { contract, problems, ok: !hasErrors(problems) };
 }

@@ -18,5 +18,9 @@ build step, a Break's old text does not occur exactly once, or a spec exceeds 30
 rules. A short fixed list of vague words (fast, robust, gracefully, user-friendly, appropriate,
 etc., and so on) gives warnings only: Femmer et al. measured 59% precision for such lists.
 
+A high-risk rule still planned only warns about its missing Break: a Break edits code that does
+not exist yet, so it is due when the step is built.
+
 A separate command, not a gate mode: ready runs on a specs-only PR where the gate has nothing to
-prove, and it must never need tests. The gate runs the same structural checks as errors.
+prove, and it must never need tests. The compile, and so the gate, reports the structural checks as errors: a step naming an unknown
+rule, a planned rule in no step, a rule resting on an undeclared decision.
