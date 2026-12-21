@@ -144,6 +144,7 @@ function criterionOf(id: string, title: string, parts: RuleParts): Dictionary {
       ? { restsOn: list(parts.fields['Rests on'], ';')?.map(slugOf) }
       : {}),
     ...(parts.planned === undefined ? {} : { planned: { step: parts.planned } }),
+    ...(parts.fields.Reason ? { changeReason: parts.fields.Reason } : {}),
   };
 }
 

@@ -1,5 +1,7 @@
 import type { Contract, CriterionEntry } from './compile/types.ts';
+import { changedRules, changedRulesMarkdown, type ChangedRule } from './brief-rules.ts';
 import { contextFor } from './context.ts';
+import { indexAt } from './drift/base-index.ts';
 import { changedSince, resolveBase } from './drift/git.ts';
 import { formatDrift, formatProblem } from './evidence/report.ts';
 import { globMatcher } from './fs.ts';
@@ -38,6 +40,8 @@ export interface Brief {
   base: string;
   changed: string[];
   criteria: BriefCriterion[];
+  /** Rules of Markdown specs whose wording changed, or that ask less than at the base. */
+  rules: ChangedRule[];
   drift: DriftFinding[];
   /** The gate's problems, such as a spec that does not compile or a test that names no criterion. */
   problems: Problem[];
@@ -122,6 +126,7 @@ export async function buildBrief(project: Project, options: GateOptions = {}): P
     base,
     changed,
     criteria,
+    rules: changedRules(await indexAt(project, base), contract),
     drift: evidence.drift,
     problems: evidence.problems,
     ungoverned,
@@ -170,6 +175,7 @@ function cut(text: string, maxBytes: number): string {
 export function renderBrief(brief: Brief, maxBytes: number): string {
   const head = `# Review brief\n\n${brief.changed.length} files changed since ${brief.base.slice(0, 12)}. ${brief.criteria.length} criteria govern them.`;
   const tail = [
+    ...changedRulesMarkdown(brief.rules),
     ...(brief.problems.length > 0
       ? [
           `## Problems\n\n${brief.problems.map((problem) => `- ${formatProblem(problem)}`).join('\n')}`,

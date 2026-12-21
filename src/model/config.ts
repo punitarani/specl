@@ -54,6 +54,11 @@ const driftSchema = z.strictObject({
   retitled: severity
     .default('warn')
     .describe('The title of an active criterion changed. Evidence stays valid.'),
+  weakened: severity
+    .default('warn')
+    .describe(
+      'A rule of a Markdown spec was removed, lost a Break, Proof or example row, had its Risk lowered, or was made planned again. No changeReason silences it.',
+    ),
 });
 
 const changeReason = z

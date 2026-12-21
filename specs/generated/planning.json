@@ -89,7 +89,7 @@
     {
       "step": 6,
       "title": "Weakening goes to a person",
-      "done": false,
+      "done": true,
       "rules": [
         "planning#brief-shows-weakening"
       ]
@@ -434,20 +434,30 @@
     {
       "id": "planning#brief-shows-weakening",
       "title": "brief shows every weakening with old and new",
-      "status": "draft",
+      "status": "active",
       "text": "`specl brief` SHALL show each touched rule's old and new wording, and every removed rule, Proof, Break or example row and every lowered Risk, and the gate SHALL warn on each such weakening even when a reason is given.",
       "verify": {
-        "kind": "test"
+        "kind": "test",
+        "proof": [
+          "test/weakening.test.ts > weakening goes to a person > a removed Break, a lowered Risk and a removed rule are weakened warnings",
+          "test/weakening.test.ts > weakening goes to a person > a reason is shown with the weakening and does not silence it",
+          "test/weakening.test.ts > weakening goes to a person > brief shows the old and new wording of a reworded rule",
+          "test/weakening.test.ts > weakening goes to a person > init --owner makes the team a code owner of the specs"
+        ]
       },
       "labels": [
         "step-6"
       ],
+      "breaks": [
+        {
+          "file": "src/drift/weakened.ts",
+          "from": "now.breaks < before.breaks",
+          "to": "false"
+        }
+      ],
       "restsOn": [
         "a-reason-records-a-weakening-the-owner-approves-it"
       ],
-      "planned": {
-        "step": 6
-      },
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
