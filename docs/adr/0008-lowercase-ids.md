@@ -33,3 +33,13 @@ Python lint rules (pep8-naming N802 in ruff and flake8) require lowercase functi
 
 No setting: one canonical form keeps every tool and file name stable. A lowercase match can only add links to criteria that exist. A typo in a lowercase ID
 is not caught, which is the price of not flagging every `name_1` in a codebase.
+
+## Ready for acceptance
+
+Prepared for the 0.3.0 release. The status stays `proposed` until the maintainer accepts it.
+
+- **Shipped in:** 0.2.0, extended in 0.3.0.
+- **Proven by:** GATE-024 (lowercase IDs in test names link) and SPEC-017 (declared IDs in any spelling compile to the canonical form).
+- **Since then:** 0.3.0 lets a spec declare `cart-001`, `cart_001` or `CART_001`; the compiled contract, evidence and attestations still hold `CART-001` only.
+- **Open points:** None known. A typo in a lowercase ID is not caught, as the decision says.
+- **Recommendation:** accept as written.

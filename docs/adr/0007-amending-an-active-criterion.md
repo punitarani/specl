@@ -51,3 +51,13 @@ is the point, and the fix is one line in the spec. A repository that disagrees s
 - Without a committed base index the rule cannot run. `spec-with-code` keeps its 0.1.0 fallback.
 - The config itself can still be edited to turn the rule off. That is visible in the diff but not
   flagged; see the follow-up note in the review triage.
+
+## Ready for acceptance
+
+Prepared for the 0.3.0 release. The status stays `proposed` until the maintainer accepts it.
+
+- **Shipped in:** 0.2.0.
+- **Proven by:** DRIFT-010, DRIFT-011 and DRIFT-012 (`test/drift.test.ts`), passing in the strict gate since 0.2.0.
+- **Since then:** 0.3.0 applies the same rule to case sets (ADR-020: a dropped case is one `amended` finding) and labels (ADR-022: a removed label is an amendment), and lets the same new `changeReason` excuse `spec-with-code` (ADR-026).
+- **Open points:** The config can still turn `amended` off without a finding. That is a change to a committed file a reviewer sees, and flagging config edits is left out on purpose.
+- **Recommendation:** accept as written.

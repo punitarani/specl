@@ -149,7 +149,6 @@ export default defineSpec({
     {
       id: 'DRIFT-015',
       title: 'A written reason excuses an amendment that lands with its code',
-      status: 'draft',
       given: 'an active criterion changed in the same diff as code it governs',
       when: 'the criterion has a changeReason that is new in the diff',
       then: 'no "spec-with-code" finding is made for it',
@@ -159,7 +158,6 @@ export default defineSpec({
     {
       id: 'DRIFT-016',
       title: 'A waiver is visible in the evidence',
-      status: 'draft',
       when: 'the gate runs with --allow-spec-change',
       then: 'a "waiver-used" warning is in the evidence and the report',
       verify: 'test',

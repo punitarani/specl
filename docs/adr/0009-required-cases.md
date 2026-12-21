@@ -26,3 +26,13 @@ finding B3). Runners name variants differently: pytest `test_x[sqlite]`, Vitest 
 ## Consequences
 
 A case name must appear in the test name, which is how every runner reports parameters already.
+
+## Ready for acceptance
+
+Prepared for the 0.3.0 release. The status stays `proposed` until the maintainer accepts it.
+
+- **Shipped in:** 0.2.0.
+- **Proven by:** PROOF-001 (`test/proof.test.ts`).
+- **Since then:** 0.3.0 adds case sets (ADR-020, PROOF-008), so a list is declared once and can be read from a file the repository already keeps.
+- **Open points:** A case name must appear in the test name. Runners that report parameters elsewhere (JUnit `<properties>`) are not read.
+- **Recommendation:** accept as written.

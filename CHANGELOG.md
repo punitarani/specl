@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **A written reason excuses `spec-with-code` too.** A criterion that changes together with its
+  code is no longer flagged when it carries a `changeReason` that is new in the diff, so a small
+  change to a criterion and its code can be one pull request. `--allow-spec-change` still works in
+  0.x but is deprecated: every run that uses it adds a `waiver-used` warning to the evidence and
+  the report. It will be removed in 1.0. `specWithCode` stays `warn`. See ADR-026.
+- **ADR-007 to ADR-012 are ready for acceptance.** Each has a section with what shipped, the
+  criteria that prove it, and open points. They stay `proposed` until the maintainer accepts them.
 - **A schema per spec.** `specl compile` writes `<outDir>/schema/<spec-id>.schema.json` for each
   spec with machines: the source schema with model criteria limited to the spec's machine, state
   and event names, and each machine's `initial` and `on` targets limited to its own states. Point a

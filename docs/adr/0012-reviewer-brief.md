@@ -31,3 +31,13 @@ D6).
 
 The brief is derived; it adds no new source of truth. Recording the reviewer's judgment is a
 separate decision (ADR-014, proposed).
+
+## Ready for acceptance
+
+Prepared for the 0.3.0 release. The status stays `proposed` until the maintainer accepts it.
+
+- **Shipped in:** 0.2.0.
+- **Proven by:** AGENT-014 and AGENT-015 (`test/brief.test.ts`).
+- **Since then:** 0.3.0 makes `specl brief` work at a workspace root, sharing the budget across projects (ADR-019).
+- **Open points:** Recording a reviewer's judgment stays out (ADR-014, still proposed).
+- **Recommendation:** accept as written.

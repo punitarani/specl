@@ -65,8 +65,9 @@ checks and report what they say. You do not get to decide the answer.
    - `drift-criterion`: a criterion changed, but its tests did not. Update the tests to the new
      wording.
    - `drift-spec-with-code`: an active criterion was reworded, removed or made inactive in the same
-     diff as code it governs. Split the spec change into its own pull request, or tell the person
-     so they review it deliberately. Adding a criterion, or making a draft active, is not flagged.
+     diff as code it governs. Split the spec change into its own pull request, or, if a person
+     agreed the change, write why in its `changeReason`. Adding a criterion, or making a draft
+     active, is not flagged.
    - `drift-amended`: an active criterion of the base was removed, made inactive, reworded or
      rescoped without a new `changeReason`. This fails the gate. Restore the criterion. If a person
      agreed the change, write why in its `changeReason`; never invent a reason yourself.
@@ -89,8 +90,8 @@ checks and report what they say. You do not get to decide the answer.
 ## What you must not do
 
 - Do not edit `.specl/evidence.json`, `specs/generated/` or `specs/attestations/`.
-- Do not pass `--allow-spec-change` unless a person told you the spec change is approved. It never
-  waives `drift-amended`.
+- Do not pass `--allow-spec-change`. It is deprecated, leaves a `waiver-used` warning, and never
+  waives `drift-amended`. A `changeReason` a person agreed to is the way to excuse a change.
 - Do not report success while the gate exits non-zero. Report what is failing and why.
 - Do not change file times or turn off `checkFreshness` to get rid of a `stale` status. Run the
   tests or the recipe again.

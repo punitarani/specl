@@ -302,7 +302,7 @@
     {
       "id": "DRIFT-015",
       "title": "A written reason excuses an amendment that lands with its code",
-      "status": "draft",
+      "status": "active",
       "given": [
         "an active criterion changed in the same diff as code it governs"
       ],
@@ -327,7 +327,7 @@
     {
       "id": "DRIFT-016",
       "title": "A waiver is visible in the evidence",
-      "status": "draft",
+      "status": "active",
       "when": [
         "the gate runs with --allow-spec-change"
       ],

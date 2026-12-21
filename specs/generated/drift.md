@@ -29,8 +29,8 @@ Flags places where code, criteria and tests moved apart in a change.
 | DRIFT-012 | A new title is reported without making evidence stale | test | active |
 | DRIFT-013 | A case removed from a case set is an amendment | test | active |
 | DRIFT-014 | Removing a label from an active criterion is an amendment | test | active |
-| DRIFT-015 | A written reason excuses an amendment that lands with its code | test | draft |
-| DRIFT-016 | A waiver is visible in the evidence | test | draft |
+| DRIFT-015 | A written reason excuses an amendment that lands with its code | test | active |
+| DRIFT-016 | A waiver is visible in the evidence | test | active |
 
 ### DRIFT-001 · Code that changes without its tests is flagged
 
@@ -156,7 +156,7 @@ Verified by a test whose name contains `DRIFT-014`.
 
 ADR: [ADR-022](../../docs/adr/0022-labels.md) (proposed)
 
-### DRIFT-015 · A written reason excuses an amendment that lands with its code (draft)
+### DRIFT-015 · A written reason excuses an amendment that lands with its code
 
 - **Given** an active criterion changed in the same diff as code it governs
 - **When** the criterion has a changeReason that is new in the diff
@@ -166,7 +166,7 @@ Verified by a test whose name contains `DRIFT-015`.
 
 ADR: [ADR-026](../../docs/adr/0026-waivers.md) (proposed)
 
-### DRIFT-016 · A waiver is visible in the evidence (draft)
+### DRIFT-016 · A waiver is visible in the evidence
 
 - **When** the gate runs with --allow-spec-change
 - **Then** a "waiver-used" warning is in the evidence and the report
