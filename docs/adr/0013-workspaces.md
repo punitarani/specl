@@ -1,7 +1,7 @@
 ---
 id: ADR-013
 title: A workspace file ties several specl projects into one gate
-status: proposed
+status: superseded
 date: 2026-12-19
 ---
 
@@ -37,3 +37,8 @@ the package was unaffected, leaves the other packages' criteria `linked`, which 
 It is the largest change in the review and touches compile, gate, drift, context and init. The
 wiring above already makes per-package gates work; the workspace adds the cross-package uniqueness
 check and one command. It should follow the brief (ADR-012), which it extends.
+
+## Superseded
+
+Built as ADR-019, which keeps this shape and adds the per-project duplicate check, the root
+`--project` filter, and the reason specl does not compute affected projects itself.
