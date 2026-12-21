@@ -15,12 +15,12 @@ A spec is a plan written before the code and proven after it: one Markdown file 
 
 | ID | Criterion | Verified by | Status |
 | --- | --- | --- | --- |
-| planning#markdown-compiles | A Markdown spec compiles into the same contract | test | draft |
-| planning#near-miss-field | A mistyped field is an error, never a lost line | test | draft |
-| planning#rule-ids | Rule IDs are scoped slugs, and 0.x IDs are kept | test | draft |
-| planning#proof-links | A Proof names a test by file and name | test | draft |
-| planning#proof-miss-names-closest | A Proof that matches no test names the closest one | test | draft |
-| planning#three-states | Every result is planned, unproven or proven | test | draft |
+| planning#markdown-compiles | A Markdown spec compiles into the same contract | test | active |
+| planning#near-miss-field | A mistyped field is an error, never a lost line | test | active |
+| planning#rule-ids | Rule IDs are scoped slugs, and 0.x IDs are kept | test | active |
+| planning#proof-links | A Proof names a test by file and name | test | active |
+| planning#proof-miss-names-closest | A Proof that matches no test names the closest one | test | active |
+| planning#three-states | Every result is planned, unproven or proven | test | active |
 | planning#ready-check | specl ready checks a plan without running tests | test | draft |
 | planning#break-caught | A Break counts only when a linked test fails on it | test | draft |
 | planning#break-stale | A Break whose text no longer occurs fails the gate | test | draft |
@@ -29,7 +29,7 @@ A spec is a plan written before the code and proven after it: one Markdown file 
 | planning#context-rules | context gives the rules for a file and nothing else | test | draft |
 | planning#import-keeps-ids | import converts a 0.x spec to Markdown and keeps its IDs | test | draft |
 
-### planning#markdown-compiles · A Markdown spec compiles into the same contract (draft)
+### planning#markdown-compiles · A Markdown spec compiles into the same contract
 
 A `*.specl.md` file SHALL compile into the contract that TypeScript, YAML and JSON specs compile into, with its title, summary, out of scope, scope, decisions, build order, open questions and rules, each rule with its statement, Proof, Break, Risk, Tier, labels and example table.
 
@@ -37,7 +37,7 @@ Verified by a test whose name contains `planning#markdown-compiles`.
 
 Labels: `step-1`
 
-### planning#near-miss-field · A mistyped field is an error, never a lost line (draft)
+### planning#near-miss-field · A mistyped field is an error, never a lost line
 
 A line whose field name is a near miss of a known field or section, such as `proof:` or `## Rule`, SHALL fail the compile and name the field it looks like.
 
@@ -45,7 +45,7 @@ Verified by a test whose name contains `planning#near-miss-field`.
 
 Labels: `step-1`
 
-### planning#rule-ids · Rule IDs are scoped slugs, and 0.x IDs are kept (draft)
+### planning#rule-ids · Rule IDs are scoped slugs, and 0.x IDs are kept
 
 A rule heading `### slug: Title` SHALL have the ID `<spec>#<slug>`, and a slug shaped like a 0.x ID SHALL keep that ID, so tests that carry it stay linked.
 
@@ -53,15 +53,15 @@ Verified by a test whose name contains `planning#rule-ids`.
 
 Labels: `step-1`
 
-### planning#proof-links · A Proof names a test by file and name (draft)
+### planning#proof-links · A Proof names a test by file and name
 
-A rule SHALL be proven by the JUnit results of the tests its Proof lines name, matched by file and name the way pytest, Vitest, Bun and Surefire write them, with no ID in the test name.
+A rule SHALL be proven by the JUnit results of the tests its Proof lines name, matched by file and name the way pytest, Vitest and Bun write them, with no ID in the test name.
 
 Verified by a test whose name contains `planning#proof-links`.
 
 Labels: `step-2`
 
-### planning#proof-miss-names-closest · A Proof that matches no test names the closest one (draft)
+### planning#proof-miss-names-closest · A Proof that matches no test names the closest one
 
 A Proof that matches no test result SHALL leave its rule unproven and name the closest test name in the same file.
 
@@ -69,7 +69,7 @@ Verified by a test whose name contains `planning#proof-miss-names-closest`.
 
 Labels: `step-2`
 
-### planning#three-states · Every result is planned, unproven or proven (draft)
+### planning#three-states · Every result is planned, unproven or proven
 
 Every result SHALL carry a state: proven when it passed, planned when its build step is open, and unproven otherwise, also when its step is ticked but its Proof still says planned.
 

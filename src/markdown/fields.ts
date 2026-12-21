@@ -14,7 +14,7 @@ export type RuleField = (typeof RULE_FIELDS)[number];
 export type Section = (typeof SECTIONS)[number];
 
 /** The number of single-character edits that turn one word into another. */
-function editDistance(left: string, right: string): number {
+export function editDistance(left: string, right: string): number {
   let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
   for (const [row, leftChar] of Array.from(left).entries()) {
     const current = [row + 1];

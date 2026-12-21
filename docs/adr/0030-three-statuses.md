@@ -11,7 +11,7 @@ Serves S5, G8 (journey J7).
 
 ## Decision
 
-Every result gains `state`: `proven` (passed), `planned` (`Proof: planned (step n)` and step n is
+A result from a Markdown spec gains `state`: `proven` (passed), `planned` (`Proof: planned (step n)` and step n is
 not ticked), or `unproven` (everything else, deferred included). Markdown specs print the state;
 the nine 0.x statuses stay in the evidence as the detail, because 0.3.0 readers and CI scripts
 read them. A planned rule is not gated, like a draft, but is listed as planned. When its step is

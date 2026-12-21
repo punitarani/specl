@@ -1096,7 +1096,7 @@
         {
           "id": "planning#markdown-compiles",
           "title": "A Markdown spec compiles into the same contract",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/markdown/**",
@@ -1104,7 +1104,7 @@
             "src/model/spec.ts",
             "src/model/ids.ts"
           ],
-          "fingerprint": "ba985608e4e6",
+          "fingerprint": "42ce26510373",
           "labels": [
             "step-1"
           ]
@@ -1112,7 +1112,7 @@
         {
           "id": "planning#near-miss-field",
           "title": "A mistyped field is an error, never a lost line",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/markdown/**",
@@ -1120,7 +1120,7 @@
             "src/model/spec.ts",
             "src/model/ids.ts"
           ],
-          "fingerprint": "a02b1483a193",
+          "fingerprint": "5c7d852a0b1d",
           "labels": [
             "step-1"
           ]
@@ -1128,7 +1128,7 @@
         {
           "id": "planning#rule-ids",
           "title": "Rule IDs are scoped slugs, and 0.x IDs are kept",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/markdown/**",
@@ -1136,7 +1136,7 @@
             "src/model/spec.ts",
             "src/model/ids.ts"
           ],
-          "fingerprint": "17f6dda89026",
+          "fingerprint": "2fb2a0958f5f",
           "labels": [
             "step-1"
           ]
@@ -1144,7 +1144,7 @@
         {
           "id": "planning#proof-links",
           "title": "A Proof names a test by file and name",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/markdown/**",
@@ -1152,7 +1152,7 @@
             "src/model/spec.ts",
             "src/model/ids.ts"
           ],
-          "fingerprint": "c57455a4b4b9",
+          "fingerprint": "ced2b9239658",
           "labels": [
             "step-2"
           ]
@@ -1160,7 +1160,7 @@
         {
           "id": "planning#proof-miss-names-closest",
           "title": "A Proof that matches no test names the closest one",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/markdown/**",
@@ -1168,7 +1168,7 @@
             "src/model/spec.ts",
             "src/model/ids.ts"
           ],
-          "fingerprint": "21c99ad57687",
+          "fingerprint": "5e8e225e12c0",
           "labels": [
             "step-2"
           ]
@@ -1176,7 +1176,7 @@
         {
           "id": "planning#three-states",
           "title": "Every result is planned, unproven or proven",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/markdown/**",
@@ -1184,7 +1184,7 @@
             "src/model/spec.ts",
             "src/model/ids.ts"
           ],
-          "fingerprint": "e1e124ad97d9",
+          "fingerprint": "4e7706523b0c",
           "labels": [
             "step-2"
           ]

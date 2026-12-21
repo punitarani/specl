@@ -48,7 +48,7 @@ function formatSummary(evidence: Pick<Evidence, 'summary' | 'results'>): string 
 
 function resultLine(result: CriterionResult, width: number, failing: ReadonlySet<string>): string {
   const marker = failing.has(result.status) ? '✗' : SYMBOLS[result.status];
-  const status = result.status.padEnd(10);
+  const status = (result.state ?? result.status).padEnd(10);
   return `${marker} ${status} ${result.criterion.padEnd(width)}  ${result.title}\n    ${result.reason}`;
 }
 
