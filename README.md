@@ -163,6 +163,15 @@ that no record shows passing as worded now is reported as `tier-unproven`, and o
 passing record is older than `tierMaxAgeDays` (default 7) as `tier-overdue`. Both are warnings
 unless `deferredProof` is `error`; the status stays `deferred` either way. See ADR-021.
 
+A test that names a criterion can still assert nothing useful. For the criteria where that matters
+most, keep a known bug as a patch and let a recipe prove the tests catch it:
+`specl planted specs/planted/PAY-004.patch --criterion PAY-004 -- pytest -k pay_004`. It refuses a
+patch that touches tests or specs (or, with `--criterion`, nothing in its scope), runs the command
+without the patch first and fails unless that passes, then applies the patch, runs it again, and
+restores every touched file byte for byte. It prints `planted bug caught` only when the patched
+run fails, so a recipe can `expect: { stdoutIncludes: planted bug caught }`. Put such recipes in a
+slower tier: each costs two test runs. See ADR-023.
+
 Labels group criteria across specs, such as a milestone or a feature: `labels: [checkout]` on a
 spec applies to each of its criteria, and a criterion can add its own. `specl gate --label checkout`
 judges only the criteria with that label, so a branch can show its milestone is done while other
@@ -310,6 +319,7 @@ packages a change touches, and a CI template for anything but npm.
 | `specl gate --allow-spec-change`                                        | The same, without the `spec-with-code` rule. It does not waive `amended`.                 |
 | `specl gate --strict --tier <name>`                                     | Also gate criteria proven in that tier and every faster one, such as a nightly run.       |
 | `specl gate --label <name>`                                             | Judge only criteria with this label (repeatable). Every other check still runs.           |
+| `specl planted <patch> [--criterion <id>] -- <cmd>`                     | Check that the tests catch a known bug: baseline must pass, the patched run must fail.    |
 | `specl status`                                                          | The same verdicts, without failing and without writing evidence.                          |
 | `specl gate --project <dir>`                                            | At a workspace root: gate only these projects. Without it, every project.                 |
 | `specl trace`                                                           | Show which test names which criterion.                                                    |

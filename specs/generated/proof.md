@@ -19,8 +19,8 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | PROOF-001 | Each required case needs its own passing result | test | active |
 | PROOF-002 | A criterion in a slower tier is deferred until that tier runs | test | active |
 | PROOF-003 | Proof that looks weaker than the criterion is reported | test | active |
-| PROOF-004 | A planted bug must be planted in the code | test | draft |
-| PROOF-005 | A planted bug counts as caught only against a passing baseline | test | draft |
+| PROOF-004 | A planted bug must be planted in the code | test | active |
+| PROOF-005 | A planted bug counts as caught only against a passing baseline | test | active |
 | PROOF-006 | A label gate judges only labeled criteria and keeps every other check | test | active |
 | PROOF-007 | A tier run leaves a record that later gates age | test | active |
 | PROOF-008 | Every case of a named case set needs a result | test | active |
@@ -61,7 +61,7 @@ Verified by a test whose name contains `PROOF-003`.
 
 ADR: [ADR-011](../../docs/adr/0011-weak-proof-signals.md) (proposed)
 
-### PROOF-004 · A planted bug must be planted in the code (draft)
+### PROOF-004 · A planted bug must be planted in the code
 
 **If** the patch given to specl planted touches a test file or a spec source, or with --criterion touches nothing in its scope, specl planted shall refuse it without running anything.
 
@@ -69,7 +69,7 @@ Verified by a test whose name contains `PROOF-004`.
 
 ADR: [ADR-023](../../docs/adr/0023-planted-bugs.md) (proposed)
 
-### PROOF-005 · A planted bug counts as caught only against a passing baseline (draft)
+### PROOF-005 · A planted bug counts as caught only against a passing baseline
 
 - **When** specl planted runs a test command
 - **Then** it runs the command without the patch first, and fails unless that run passes

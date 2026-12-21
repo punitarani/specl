@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process';
 import { digestFile, recordFileOf, writeRunRecord } from '../../evidence/digest.ts';
 import { currentInputs } from '../../evidence/freshness.ts';
 import { SpeclError } from '../../errors.ts';
@@ -6,6 +5,7 @@ import { findFiles } from '../../fs.ts';
 import type { Project } from '../../project.ts';
 import { traceProject } from '../../trace/scan.ts';
 import { listFlag, requireContract, type Command } from '../command.ts';
+import { runUserCommand } from '../run-command.ts';
 
 /** The digest of every file matching the report globs, by root-relative path. */
 async function reportDigests(root: string, patterns: readonly string[]) {
@@ -14,23 +14,6 @@ async function reportDigests(root: string, patterns: readonly string[]) {
     digests.set(file, await digestFile(root, file));
   }
   return digests;
-}
-
-/** Runs the test command with the terminal attached. Resolves to its exit code. */
-function runTests(command: readonly string[], cwd: string): Promise<number> {
-  const [program = '', ...rest] = command;
-  return new Promise((resolve, reject) => {
-    const child = spawn(program, rest, {
-      cwd,
-      stdio: 'inherit',
-      // One argument is a command line, such as "pnpm test && pnpm e2e".
-      shell: command.length === 1 || process.platform === 'win32',
-    });
-    child.on('error', (cause) =>
-      reject(new SpeclError(`Could not start "${program}": ${cause.message}`, { cause })),
-    );
-    child.on('close', (code) => resolve(code ?? 1));
-  });
 }
 
 /** Every file a criterion's proof depends on, with its digest now. */
@@ -65,7 +48,7 @@ export const recordCommand: Command = {
     const before = await reportDigests(project.root, patterns);
     const startedAt = new Date().toISOString();
     const started = await allInputs(project, exclude);
-    const exitCode = await runTests(args, project.root);
+    const exitCode = await runUserCommand(args, project.root);
     const finished = await allInputs(project, exclude);
     const inputs = Object.fromEntries(
       Array.from(started).filter(([file, digest]) => finished.get(file) === digest),

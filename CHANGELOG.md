@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Planted bugs.** `specl planted <patch> [--criterion <id>] -- <test command>` checks that the
+  tests catch a known bug. It refuses a patch in tests or specs, or outside the criterion's scope;
+  requires the command to pass without the patch; applies it in place and restores every touched
+  file byte for byte, also on interrupt; and prints `planted bug caught` and exits 0 only when the
+  patched run fails. Run it from a recipe in a slower tier. See ADR-023.
 - **Tier records.** `specl gate --tier <name>` writes `<evidenceDir>/tiers/<name>.json` with each
   criterion it judged, its status and fingerprint. Every gate reads the records (config
   `tierRecords`) and reports a deferred criterion as `tier-unproven` when no record of its tier, or

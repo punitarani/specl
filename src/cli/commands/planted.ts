@@ -1,0 +1,76 @@
+import path from 'node:path';
+import { SpeclError } from '../../errors.ts';
+import { globMatcher, readTextIfExists } from '../../fs.ts';
+import { filesOfPatch, withPatch } from '../../planted/patch.ts';
+import type { Project } from '../../project.ts';
+import { requireContract, stringFlag, type Command } from '../command.ts';
+import { runUserCommand } from '../run-command.ts';
+
+/** Why the patch cannot prove anything, or `undefined` when it is planted in the code. */
+async function refusal(
+  project: Project,
+  files: readonly string[],
+  criterion: string | undefined,
+): Promise<string | undefined> {
+  if (files.length === 0) {
+    return 'The patch changes no file.';
+  }
+  const { tests, specs } = project.config;
+  const outside = files.filter(globMatcher([...tests, ...specs]));
+  if (outside.length > 0) {
+    return `A planted bug goes in the code, not in tests or specs: ${outside.join(', ')}.`;
+  }
+  if (criterion === undefined) {
+    return undefined;
+  }
+  const contract = await requireContract(project);
+  const entry = contract.criteria.find((candidate) => candidate.id === criterion);
+  if (!entry) {
+    return `No criterion ${criterion}.`;
+  }
+  return files.some(globMatcher(entry.scope))
+    ? undefined
+    : `The patch touches nothing in the scope of ${criterion} (${entry.scope.join(', ') || 'none'}).`;
+}
+
+export const plantedCommand: Command = {
+  name: 'planted',
+  summary: 'Check that the tests catch a known bug: apply a patch, run them, and restore the code.',
+  usage: '<patch> [--criterion <id>] -- <test command>...',
+  options: { criterion: { type: 'string' } },
+  async run({ project, args, flags, report }) {
+    const [patch, ...command] = args;
+    if (patch === undefined || command.length === 0) {
+      throw new SpeclError(
+        'Name a patch and the test command, such as: specl planted bug.patch -- pnpm test',
+      );
+    }
+    const patchFile = path.resolve(project.root, patch);
+    const text = await readTextIfExists(patchFile);
+    if (text === undefined) {
+      throw new SpeclError(`No patch at ${patch}.`);
+    }
+    const files = filesOfPatch(text);
+    const refused = await refusal(project, files, stringFlag(flags, 'criterion'));
+    if (refused) {
+      throw new SpeclError(refused);
+    }
+    const baseline = await runUserCommand(command, project.root);
+    if (baseline !== 0) {
+      report(
+        { caught: false, baseline, patched: null, files },
+        `The tests fail without the patch (exit ${baseline}), so a failure with it proves nothing.`,
+      );
+      return 1;
+    }
+    const patched = await withPatch(project.root, patchFile, files, () =>
+      runUserCommand(command, project.root),
+    );
+    const caught = patched !== 0;
+    const verdict = caught
+      ? `planted bug caught: the tests fail with ${patch} applied (exit ${patched}).`
+      : `planted bug missed: the tests pass with ${patch} applied.`;
+    report({ caught, baseline, patched, files }, verdict);
+    return caught ? 0 : 1;
+  },
+};
