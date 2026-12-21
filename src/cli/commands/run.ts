@@ -4,6 +4,7 @@ import { SpeclError } from '../../errors.ts';
 import { runRecipe } from '../../evidence/recipes.ts';
 import { saveRecipeResults } from '../../evidence/store.ts';
 import type { RecipeResult } from '../../model/evidence.ts';
+import { canonicalId } from '../../model/ids.ts';
 import { requireContract, type Command } from '../command.ts';
 
 function selectRecipes(all: readonly CriterionEntry[], ids: readonly string[]): CriterionEntry[] {
@@ -12,7 +13,7 @@ function selectRecipes(all: readonly CriterionEntry[], ids: readonly string[]): 
       ({ criterion }) => criterion.verify.kind === 'recipe' && criterion.status === 'active',
     );
   }
-  return ids.map((id) => {
+  return ids.map(canonicalId).map((id) => {
     const entry = all.find((candidate) => candidate.id === id);
     if (entry?.criterion.verify.kind !== 'recipe') {
       throw new SpeclError(`${id} is not a criterion verified by a recipe.`);

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CRITERION_ID, SPEC_ID } from './ids.ts';
+import { canonicalId, CRITERION_ID, DECLARED_CRITERION_ID, SPEC_ID } from './ids.ts';
 import { machineSchema } from './machine.ts';
 
 /** Accepts one string or a list when authoring. The compiled contract always holds a list. */
@@ -37,7 +37,7 @@ const recipeStepSchema = z.strictObject({
 /** A tier name, such as `nightly` or `release`. Tiers are listed in order in the config. */
 const tierSchema = z
   .string()
-  .regex(SPEC_ID, 'Use kebab-case, such as nightly or release.')
+  .regex(SPEC_ID, 'Use lowercase kebab-case or snake_case, such as nightly or release.')
   .optional()
   .describe(
     'The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.',
@@ -133,9 +133,22 @@ function statementProblem(criterion: {
   return undefined;
 }
 
+/**
+ * A criterion ID in any case, with hyphens or underscores. The compiled contract holds its
+ * canonical form, so `cart_001` and `CART-001` are the same criterion everywhere after compiling.
+ */
+const criterionIdSchema = z
+  .string()
+  .regex(
+    DECLARED_CRITERION_ID,
+    'Use a prefix and a number joined by "-" or "_", such as CART-001, cart-001 or cart_001.',
+  )
+  .transform(canonicalId)
+  .pipe(z.string().regex(CRITERION_ID));
+
 const criterionSchema = z
   .strictObject({
-    id: z.string().regex(CRITERION_ID, 'Use an uppercase prefix and a number, such as CART-001.'),
+    id: criterionIdSchema,
     title: z.string().min(1).describe('One line a person can scan.'),
     status: z
       .enum(['draft', 'active', 'deprecated'])
@@ -183,7 +196,12 @@ const criterionSchema = z
  */
 export const specSchema = z.strictObject({
   specVersion: z.literal(1).default(1),
-  id: z.string().regex(SPEC_ID, 'Use kebab-case, such as checkout or user-auth.'),
+  id: z
+    .string()
+    .regex(
+      SPEC_ID,
+      'Use lowercase kebab-case or snake_case, such as checkout, user-auth or user_auth.',
+    ),
   title: z.string().min(1),
   summary: z.string().optional(),
   intent: z.string().optional().describe('Path to the Markdown that explains why this exists.'),

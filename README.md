@@ -177,6 +177,7 @@ The repository it checks can be in any language.
 | ------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Run specl    | a dev dependency, then `npx specl`                    | `npx @punitarani/specl`. Node is needed for the tool only.                                     |
 | Write specs  | `*.specl.ts`, with state and event names type-checked | `*.specl.yaml` or `.json`, checked when compiling, with editor completion from the JSON Schema |
+| Write IDs    | `CART-001`, or `cart-001` and `cart_001`              | the same: every spelling compiles to `CART-001`                                                |
 | Data models  | Import the real Zod, Valibot or ArkType schema        | Inline JSON Schema, such as the output of Pydantic's `model_json_schema()`                     |
 | Link tests   | `it('CART-001: ...')`                                 | `def test_cart_001_...():` (any case), `func TestCART_001_...`, or the ID anywhere in the name |
 | Test results | JUnit XML from Vitest, Jest or Playwright             | JUnit XML from `pytest --junitxml`, `gotestsum` and others                                     |

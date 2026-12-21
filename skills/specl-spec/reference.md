@@ -93,7 +93,7 @@ criteria:
 
 | Field        | Required | Meaning                                                                                                                                                                                                     |
 | ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`         | yes      | Kebab-case and unique: `checkout`, `user-auth`.                                                                                                                                                             |
+| `id`         | yes      | Lowercase and unique: `checkout`, `user-auth`, `user_auth`.                                                                                                                                                 |
 | `title`      | yes      | Name of the capability.                                                                                                                                                                                     |
 | `summary`    | no       | One sentence on what it does.                                                                                                                                                                               |
 | `intent`     | no       | Path to the Markdown that explains why, relative to the spec file.                                                                                                                                          |
@@ -108,7 +108,7 @@ criteria:
 
 | Field          | Required | Meaning                                                                                                           |
 | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| `id`           | yes      | Uppercase prefix and number: `CHK-001`. Unique in the repository, never reused.                                   |
+| `id`           | yes      | Prefix and number: `CHK-001`; `chk-001` and `chk_001` compile to it. Unique, never reused.                        |
 | `title`        | yes      | One line a person can scan.                                                                                       |
 | `status`       | no       | `active` (default), `draft` (listed, not gated) or `deprecated` (ignored, ID stays taken).                        |
 | statement      | yes      | Exactly one form, see below.                                                                                      |
