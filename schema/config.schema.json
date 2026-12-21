@@ -10,7 +10,7 @@
     },
     "specs": {
       "default": [
-        "specs/**/*.specl.{ts,mts,js,mjs,json,yaml,yml}"
+        "specs/**/*.specl.{ts,mts,js,mjs,json,yaml,yml,md}"
       ],
       "description": "Globs of spec source files.",
       "type": "array",

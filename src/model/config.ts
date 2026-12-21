@@ -86,7 +86,7 @@ const maxAgeDays = z.number().positive();
 export const configSchema = z.strictObject({
   specs: z
     .array(z.string())
-    .default(['specs/**/*.specl.{ts,mts,js,mjs,json,yaml,yml}'])
+    .default(['specs/**/*.specl.{ts,mts,js,mjs,json,yaml,yml,md}'])
     .describe('Globs of spec source files.'),
   tests: z
     .array(z.string())

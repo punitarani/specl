@@ -226,6 +226,106 @@
         }
       }
     },
+    "owners": {
+      "description": "Who must approve a change to it.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string"
+          },
+          "decided": {
+            "type": "boolean",
+            "description": "False while the decision is still open."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "decided"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "interfaces": {
+      "description": "The interfaces the rules are built against.",
+      "type": "string"
+    },
+    "buildOrder": {
+      "description": "The steps that build it, in order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "step",
+          "title",
+          "done",
+          "rules"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "questions": {
+      "description": "What is still open.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "resolved": {
+            "type": "boolean"
+          },
+          "blocking": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "resolved",
+          "blocking"
+        ],
+        "additionalProperties": false
+      }
+    },
     "criteria": {
       "minItems": 1,
       "type": "array",
@@ -234,7 +334,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*[-_]\\d+$"
+            "pattern": "^[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*[-_]\\d+$|^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*#[a-z0-9]+(?:[-_][a-z0-9]+)*$"
           },
           "title": {
             "type": "string",
@@ -328,6 +428,15 @@
                         "type": "string",
                         "const": "test"
                       },
+                      "proof": {
+                        "description": "Tests that prove this criterion, each as \"<file> > <test name>\".",
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^\\S.*?\\s>\\s\\S"
+                        }
+                      },
                       "level": {
                         "type": "string",
                         "enum": [
@@ -371,6 +480,15 @@
                       "invariant": {
                         "description": "The property that must hold for all inputs.",
                         "type": "string"
+                      },
+                      "proof": {
+                        "description": "Tests that prove this criterion, each as \"<file> > <test name>\".",
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^\\S.*?\\s>\\s\\S"
+                        }
                       },
                       "cases": {
                         "description": "Variants that each need a passing test whose name holds both the criterion ID and the case.",
@@ -636,6 +754,113 @@
           },
           "notes": {
             "type": "string"
+          },
+          "risk": {
+            "description": "High-risk rules need a Break.",
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "breaks": {
+            "description": "Planted bugs a linked test must catch with a failing assertion.",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "file": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "from": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Text that occurs exactly once in the file."
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "What replaces it: the bug."
+                    }
+                  },
+                  "required": [
+                    "file",
+                    "from",
+                    "to"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "patch": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "A patch file, applied with git apply."
+                    }
+                  },
+                  "required": [
+                    "patch"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "examples": {
+            "type": "object",
+            "properties": {
+              "columns": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rows": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "columns",
+              "rows"
+            ],
+            "additionalProperties": false
+          },
+          "restsOn": {
+            "description": "IDs of the decisions in this spec that the rule depends on.",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "planned": {
+            "description": "Not built yet: the build order step that will prove it.",
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "step"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

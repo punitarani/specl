@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { canonicalId, CRITERION_ID, DECLARED_CRITERION_ID, SPEC_ID } from './ids.ts';
+import { canonicalId, DECLARED_CRITERION_ID, RULE_ID, SPEC_ID } from './ids.ts';
 import { machineSchema } from './machine.ts';
 
 /** Accepts one string or a list when authoring. The compiled contract always holds a list. */
@@ -73,8 +73,19 @@ const labelsSchema = z
   .refine((labels) => new Set(labels).size === labels.length, 'Each label is listed once.')
   .optional();
 
+/** A test named by file and name, such as `tests/test_totals.py > test_rounds_once`. */
+const PROOF_REF = /^\S.*?\s>\s\S/;
+
+/** Tests named by the spec. A test linked this way needs no criterion ID in its name. */
+const proofSchema = z
+  .array(z.string().regex(PROOF_REF, 'Name a test as "<file> > <test name>".'))
+  .min(1)
+  .optional()
+  .describe('Tests that prove this criterion, each as "<file> > <test name>".');
+
 const testVerify = z.strictObject({
   kind: z.literal('test'),
+  proof: proofSchema,
   level: z.enum(['unit', 'integration', 'e2e']).optional(),
   cases: casesSchema,
   caseSet: caseSetSchema,
@@ -84,6 +95,7 @@ const testVerify = z.strictObject({
 const propertyVerify = z.strictObject({
   kind: z.literal('property'),
   invariant: z.string().optional().describe('The property that must hold for all inputs.'),
+  proof: proofSchema,
   cases: casesSchema,
   caseSet: caseSetSchema,
   tier: tierSchema,
@@ -165,18 +177,36 @@ function casesProblem(verify: unknown): string | undefined {
     : undefined;
 }
 
+/** A planted bug: replace `from` with `to` in one code file, or apply a patch file. */
+const breakSchema = z.union([
+  z.strictObject({
+    file: z.string().min(1),
+    from: z.string().min(1).describe('Text that occurs exactly once in the file.'),
+    to: z.string().describe('What replaces it: the bug.'),
+  }),
+  z.strictObject({ patch: z.string().min(1).describe('A patch file, applied with git apply.') }),
+]);
+
+/** Values a rule states once, as a table that tests may load. */
+const examplesSchema = z.strictObject({
+  columns: z.array(z.string()).min(1),
+  rows: z.array(z.array(z.string())).min(1),
+});
+
 /**
  * A criterion ID in any case, with hyphens or underscores. The compiled contract holds its
  * canonical form, so `cart_001` and `CART-001` are the same criterion everywhere after compiling.
  */
+const DECLARED_ID = new RegExp(`${DECLARED_CRITERION_ID.source}|${RULE_ID.source}`);
+
 const criterionIdSchema = z
   .string()
   .regex(
-    DECLARED_CRITERION_ID,
-    'Use a prefix and a number joined by "-" or "_", such as CART-001, cart-001 or cart_001.',
+    DECLARED_ID,
+    'Use a prefix and a number joined by "-" or "_", such as CART-001, cart-001 or cart_001, or a rule ID such as invoices#round-at-total.',
   )
   .transform(canonicalId)
-  .pipe(z.string().regex(CRITERION_ID));
+  .pipe(z.string());
 
 const criterionSchema = z
   .strictObject({
@@ -215,6 +245,22 @@ const criterionSchema = z
         'Why this active criterion was last reworded, rescoped or made inactive. A change to it must come with a new reason.',
       ),
     notes: z.string().optional(),
+    risk: z.enum(['low', 'medium', 'high']).optional().describe('High-risk rules need a Break.'),
+    breaks: z
+      .array(breakSchema)
+      .min(1)
+      .optional()
+      .describe('Planted bugs a linked test must catch with a failing assertion.'),
+    examples: examplesSchema.optional(),
+    restsOn: z
+      .array(z.string().min(1))
+      .min(1)
+      .optional()
+      .describe('IDs of the decisions in this spec that the rule depends on.'),
+    planned: z
+      .strictObject({ step: z.number().int().positive() })
+      .optional()
+      .describe('Not built yet: the build order step that will prove it.'),
   })
   .superRefine((criterion, context) => {
     const message = statementProblem(criterion);
@@ -226,6 +272,29 @@ const criterionSchema = z
       context.addIssue({ code: 'custom', message: cases, path: ['verify'] });
     }
   });
+
+/** A decision the rules rest on, such as "Round once, at the total". */
+const decisionSchema = z.strictObject({
+  id: z.string().regex(SPEC_ID),
+  title: z.string().min(1),
+  text: z.string().optional(),
+  decided: z.boolean().describe('False while the decision is still open.'),
+});
+
+/** One build order step: the rules it proves and whether it is done. */
+const stepSchema = z.strictObject({
+  step: z.number().int().positive(),
+  title: z.string().min(1),
+  done: z.boolean(),
+  rules: z.array(z.string()),
+});
+
+/** An open question; a blocking one fails the ready check. */
+const questionSchema = z.strictObject({
+  text: z.string().min(1),
+  resolved: z.boolean(),
+  blocking: z.boolean(),
+});
 
 /**
  * The spec contract. Its input type is what people author in TypeScript, YAML or JSON. Its output
@@ -254,6 +323,11 @@ export const specSchema = z.strictObject({
     .default({})
     .describe('Named data shapes, as JSON Schema.'),
   machines: z.record(z.string(), machineSchema).default({}),
+  owners: z.array(z.string().min(1)).optional().describe('Who must approve a change to it.'),
+  decisions: z.array(decisionSchema).optional(),
+  interfaces: z.string().optional().describe('The interfaces the rules are built against.'),
+  buildOrder: z.array(stepSchema).optional().describe('The steps that build it, in order.'),
+  questions: z.array(questionSchema).optional().describe('What is still open.'),
   criteria: z.array(criterionSchema).min(1),
 });
 

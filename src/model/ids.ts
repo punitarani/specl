@@ -2,7 +2,7 @@
  * The canonical form of a criterion ID, such as `CART-001` or `CHECKOUT-FR-012`: an uppercase
  * prefix, then a number, joined by hyphens. Compiled contracts, evidence and reports use this form.
  */
-export const CRITERION_ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+$/;
+const CRITERION_ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+$/;
 
 /**
  * A criterion ID as a spec may declare it: in any case, with hyphens or underscores, so `CART-001`,
@@ -13,10 +13,22 @@ export const DECLARED_CRITERION_ID = /^[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*
 /** Spec IDs are lowercase kebab-case or snake_case, such as `checkout`, `user-auth` or `user_auth`. */
 export const SPEC_ID = /^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/;
 
-/** The canonical form of a criterion ID written in any case or with underscores: `cart_001` is `CART-001`. */
+/**
+ * The ID of a rule in a Markdown spec: the spec ID, `#`, and a slug, such as
+ * `invoices#round-at-total`. Slugs are chosen, not numbered, so two branches never pick the same one.
+ */
+export const RULE_ID = /^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*#[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
+
+/**
+ * The canonical form of a criterion ID written in any case or with underscores: `cart_001` is
+ * `CART-001`. A rule ID (`invoices#round-at-total`) is already canonical and is left as written.
+ */
 export function canonicalId(id: string): string {
-  return id.toUpperCase().replaceAll('_', '-');
+  return id.includes('#') ? id : id.toUpperCase().replaceAll('_', '-');
 }
+
+/** Whether an ID is a numbered 0.x criterion ID, the kind a test name can carry. */
+export const isNumberedId = (id: string): boolean => CRITERION_ID.test(id);
 
 /**
  * A criterion ID as it may appear inside a test file or a test name. Underscores are accepted in
