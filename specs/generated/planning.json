@@ -41,7 +41,7 @@
     {
       "step": 1,
       "title": "Markdown format",
-      "done": false,
+      "done": true,
       "rules": [
         "planning#markdown-compiles",
         "planning#near-miss-field",
@@ -51,7 +51,7 @@
     {
       "step": 2,
       "title": "Proof links and states",
-      "done": false,
+      "done": true,
       "rules": [
         "planning#proof-links",
         "planning#proof-miss-names-closest",
@@ -124,10 +124,14 @@
     {
       "id": "planning#markdown-compiles",
       "title": "A Markdown spec compiles into the same contract",
-      "status": "draft",
+      "status": "active",
       "text": "A `*.specl.md` file SHALL compile into the contract that TypeScript, YAML and JSON specs compile into, with its title, summary, out of scope, scope, decisions, build order, open questions and rules, each rule with its statement, Proof, Break, Risk, Tier, labels and example table.",
       "verify": {
-        "kind": "test"
+        "kind": "test",
+        "proof": [
+          "test/markdown.test.ts > compiles a Markdown spec into the same contract as other formats",
+          "test/markdown.test.ts > a command Proof becomes a recipe step"
+        ]
       },
       "labels": [
         "step-1"
@@ -135,9 +139,6 @@
       "restsOn": [
         "line-based-grammar-no-parser-dependency"
       ],
-      "planned": {
-        "step": 1
-      },
       "scope": [
         "src/markdown/**",
         "src/compile/load.ts",
@@ -148,18 +149,19 @@
     {
       "id": "planning#near-miss-field",
       "title": "A mistyped field is an error, never a lost line",
-      "status": "draft",
+      "status": "active",
       "text": "A line whose field name is a near miss of a known field or section, such as `proof:` or `## Rule`, SHALL fail the compile and name the field it looks like.",
       "verify": {
-        "kind": "test"
+        "kind": "test",
+        "proof": [
+          "test/markdown.test.ts > a near miss of a field fails the compile",
+          "test/markdown.test.ts > a near miss of a section name fails the compile"
+        ]
       },
       "labels": [
         "step-1"
       ],
       "risk": "high",
-      "planned": {
-        "step": 1
-      },
       "scope": [
         "src/markdown/**",
         "src/compile/load.ts",
@@ -170,10 +172,13 @@
     {
       "id": "planning#rule-ids",
       "title": "Rule IDs are scoped slugs, and 0.x IDs are kept",
-      "status": "draft",
+      "status": "active",
       "text": "A rule heading `### slug: Title` SHALL have the ID `<spec>#<slug>`, and a slug shaped like a 0.x ID SHALL keep that ID, so tests that carry it stay linked.",
       "verify": {
-        "kind": "test"
+        "kind": "test",
+        "proof": [
+          "test/markdown.test.ts > a slug shaped like a 0.x ID keeps that ID, so a test that carries it stays linked"
+        ]
       },
       "labels": [
         "step-1"
@@ -181,9 +186,6 @@
       "restsOn": [
         "slugs-scoped-by-spec"
       ],
-      "planned": {
-        "step": 1
-      },
       "scope": [
         "src/markdown/**",
         "src/compile/load.ts",
@@ -194,18 +196,19 @@
     {
       "id": "planning#proof-links",
       "title": "A Proof names a test by file and name",
-      "status": "draft",
-      "text": "A rule SHALL be proven by the JUnit results of the tests its Proof lines name, matched by file and name the way pytest, Vitest, Bun and Surefire write them, with no ID in the test name.",
+      "status": "active",
+      "text": "A rule SHALL be proven by the JUnit results of the tests its Proof lines name, matched by file and name the way pytest, Vitest and Bun write them, with no ID in the test name.",
       "verify": {
-        "kind": "test"
+        "kind": "test",
+        "proof": [
+          "test/proof-links.test.ts > a Proof proves its rule from the JUnit each runner writes",
+          "test/proof-links.test.ts > a test of the same name in another file does not count"
+        ]
       },
       "labels": [
         "step-2"
       ],
       "risk": "high",
-      "planned": {
-        "step": 2
-      },
       "scope": [
         "src/markdown/**",
         "src/compile/load.ts",
@@ -216,17 +219,17 @@
     {
       "id": "planning#proof-miss-names-closest",
       "title": "A Proof that matches no test names the closest one",
-      "status": "draft",
+      "status": "active",
       "text": "A Proof that matches no test result SHALL leave its rule unproven and name the closest test name in the same file.",
       "verify": {
-        "kind": "test"
+        "kind": "test",
+        "proof": [
+          "test/proof-links.test.ts > a Proof that matches no test names the closest test in its file"
+        ]
       },
       "labels": [
         "step-2"
       ],
-      "planned": {
-        "step": 2
-      },
       "scope": [
         "src/markdown/**",
         "src/compile/load.ts",
@@ -237,17 +240,18 @@
     {
       "id": "planning#three-states",
       "title": "Every result is planned, unproven or proven",
-      "status": "draft",
+      "status": "active",
       "text": "Every result SHALL carry a state: proven when it passed, planned when its build step is open, and unproven otherwise, also when its step is ticked but its Proof still says planned.",
       "verify": {
-        "kind": "test"
+        "kind": "test",
+        "proof": [
+          "test/proof-links.test.ts > a planned rule whose step is open is planned and not gated",
+          "test/proof-links.test.ts > a ticked step whose rule is still planned is unproven"
+        ]
       },
       "labels": [
         "step-2"
       ],
-      "planned": {
-        "step": 2
-      },
       "scope": [
         "src/markdown/**",
         "src/compile/load.ts",

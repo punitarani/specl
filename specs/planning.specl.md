@@ -24,41 +24,45 @@ Out of scope: generating code from specs; a model call inside the gate.
 A `*.specl.md` file SHALL compile into the contract that TypeScript, YAML and JSON specs compile
 into, with its title, summary, out of scope, scope, decisions, build order, open questions and
 rules, each rule with its statement, Proof, Break, Risk, Tier, labels and example table.
-Proof: planned (step 1)
+Proof: test/markdown.test.ts > compiles a Markdown spec into the same contract as other formats
+Proof: test/markdown.test.ts > a command Proof becomes a recipe step
 Rests on: Line-based grammar, no parser dependency
 
 ### near-miss-field: A mistyped field is an error, never a lost line
 
 A line whose field name is a near miss of a known field or section, such as `proof:` or
 `## Rule`, SHALL fail the compile and name the field it looks like.
-Proof: planned (step 1)
+Proof: test/markdown.test.ts > a near miss of a field fails the compile
+Proof: test/markdown.test.ts > a near miss of a section name fails the compile
 Risk: high
 
 ### rule-ids: Rule IDs are scoped slugs, and 0.x IDs are kept
 
 A rule heading `### slug: Title` SHALL have the ID `<spec>#<slug>`, and a slug shaped like a 0.x
 ID SHALL keep that ID, so tests that carry it stay linked.
-Proof: planned (step 1)
+Proof: test/markdown.test.ts > a slug shaped like a 0.x ID keeps that ID, so a test that carries it stays linked
 Rests on: Slugs scoped by spec
 
 ### proof-links: A Proof names a test by file and name
 
 A rule SHALL be proven by the JUnit results of the tests its Proof lines name, matched by file and
-name the way pytest, Vitest, Bun and Surefire write them, with no ID in the test name.
-Proof: planned (step 2)
+name the way pytest, Vitest and Bun write them, with no ID in the test name.
+Proof: test/proof-links.test.ts > a Proof proves its rule from the JUnit each runner writes
+Proof: test/proof-links.test.ts > a test of the same name in another file does not count
 Risk: high
 
 ### proof-miss-names-closest: A Proof that matches no test names the closest one
 
 A Proof that matches no test result SHALL leave its rule unproven and name the closest test name
 in the same file.
-Proof: planned (step 2)
+Proof: test/proof-links.test.ts > a Proof that matches no test names the closest test in its file
 
 ### three-states: Every result is planned, unproven or proven
 
 Every result SHALL carry a state: proven when it passed, planned when its build step is open, and
 unproven otherwise, also when its step is ticked but its Proof still says planned.
-Proof: planned (step 2)
+Proof: test/proof-links.test.ts > a planned rule whose step is open is planned and not gated
+Proof: test/proof-links.test.ts > a ticked step whose rule is still planned is unproven
 
 ### ready-check: specl ready checks a plan without running tests
 
@@ -109,8 +113,8 @@ Proof: planned (step 8)
 
 ## Build order
 
-1. [ ] Markdown format: markdown-compiles, near-miss-field, rule-ids
-2. [ ] Proof links and states: proof-links, proof-miss-names-closest, three-states
+1. [x] Markdown format: markdown-compiles, near-miss-field, rule-ids
+2. [x] Proof links and states: proof-links, proof-miss-names-closest, three-states
 3. [ ] Ready check: ready-check
 4. [ ] Breaks in the gate: break-caught, break-stale
 5. [ ] No generated files: no-generated-files

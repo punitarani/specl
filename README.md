@@ -246,6 +246,13 @@ separated by `;`). Its ID is `invoices#round-at-total`; a slug shaped like `cart
 Each build step labels its rules `step-<n>`, and a planned rule is not gated until its step is
 ticked.
 
+A Proof needs no ID in the test name (ADR-029). The gate matches it to JUnit by file and name, as
+each runner writes them: `tests/test_totals.py > TestTotals::test_rounds` (pytest's dotted
+`classname`), `test/totals.test.ts > totals > rounds once` (Vitest's describe path, or Bun's nested
+suites), or the name alone. `test_p` covers every `test_p[...]` case. A Proof that matches nothing
+leaves its rule unproven and names the closest test. A Markdown spec's results show three states:
+`proven`, `planned` (its step is open) and `unproven`; the evidence keeps the detailed status too.
+
 ## Statuses
 
 | Status       | Meaning                                                  | Fails the gate  |

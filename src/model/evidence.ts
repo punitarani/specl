@@ -27,6 +27,11 @@ export const CRITERION_STATUSES = [
 
 export type CriterionStatus = (typeof CRITERION_STATUSES)[number];
 
+/** The three states a Markdown spec shows (ADR-030): the nine statuses, folded. */
+const CRITERION_STATES = ['planned', 'unproven', 'proven'] as const;
+
+export type CriterionState = (typeof CRITERION_STATES)[number];
+
 const problemSchema = z.strictObject({
   severity: z.enum(['error', 'warning']),
   code: z.string(),
@@ -95,6 +100,10 @@ const criterionResultSchema = z.strictObject({
   title: z.string(),
   kind: z.enum(['test', 'property', 'model', 'recipe', 'manual']),
   status: z.enum(CRITERION_STATUSES),
+  state: z
+    .enum(CRITERION_STATES)
+    .optional()
+    .describe('Planned, unproven or proven: set for criteria from Markdown specs.'),
   reason: z.string(),
   fingerprint: z.string(),
   links: z.array(linkSchema),

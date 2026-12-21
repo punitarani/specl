@@ -101,6 +101,15 @@
               "draft"
             ]
           },
+          "state": {
+            "description": "Planned, unproven or proven: set for criteria from Markdown specs.",
+            "type": "string",
+            "enum": [
+              "planned",
+              "unproven",
+              "proven"
+            ]
+          },
           "reason": {
             "type": "string"
           },

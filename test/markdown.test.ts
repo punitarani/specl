@@ -114,7 +114,7 @@ describe('Markdown specs', () => {
     ['Brake: a.ts `x` -> `y`', 'looks like "Break:"'],
     ['Proof: test/totals.test.ts', 'Write "Proof: <file> > <test name>"'],
     ['Break: a.ts x -> y', 'Write "Break:'],
-  ])('a near miss of a field fails the compile: %s', async (line, message) => {
+  ])('a near miss of a field fails the compile', async (line, message) => {
     const { result } = await compiled(INVOICES.replace('Risk: high', line));
     expect(result.code).not.toBe(0);
     expect(result.stdout + result.stderr).toContain(message);

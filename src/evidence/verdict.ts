@@ -9,6 +9,9 @@ import type {
 } from '../model/evidence.ts';
 import { findKnownIds } from '../model/ids.ts';
 import { changedSinceRecorded } from './digest.ts';
+import { proofMiss, testsForProof, unmatchedProof } from './proof-links.ts';
+import { judgeCases } from './cases.ts';
+import { withState } from './state.ts';
 import type { Change } from './freshness.ts';
 
 export interface VerdictInputs {
@@ -51,47 +54,7 @@ export interface VerdictInputs {
 interface Verdict {
   status: CriterionStatus;
   reason: string;
-  cases?: CaseResult[];
-}
-
-type CaseResult = NonNullable<CriterionResult['cases']>[number];
-
-const escapeRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/**
- * A case name as a separate word, in any case: `sqlite` in `test_x[sqlite]` or `TestX/sqlite`. The
- * criterion ID is taken out first, so a case such as `web` is not covered by the ID `WEB-001`.
- */
-function namesCase(test: TestCase, name: string, id: string): boolean {
-  const ownId = new RegExp(id.split('-').map(escapeRegExp).join('[-_]'), 'gi');
-  const text = `${test.suite ?? ''} ${test.name}`.replace(ownId, ' ');
-  return new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(name)}(?![A-Za-z0-9])`, 'i').test(text);
-}
-
-function judgeCase(name: string, id: string, tests: readonly TestCase[]): CaseResult {
-  const statuses = new Set(tests.filter((test) => namesCase(test, name, id)).map((t) => t.status));
-  const status = (['failed', 'passed', 'skipped'] as const).find((s) => statuses.has(s));
-  return { case: name, status: status ?? 'missing' };
-}
-
-const CASE_VERDICT = { failed: 'failed', missing: 'linked', skipped: 'skipped' } as const;
-
-/** Every listed case needs a passing result of its own. Undefined when no case is listed. */
-function judgeCases(entry: CriterionEntry, tests: readonly TestCase[]): Verdict | undefined {
-  const names = entry.cases;
-  if (!names) {
-    return undefined;
-  }
-  const cases = names.map((name) => judgeCase(name, entry.id, tests));
-  // A skipped case fails the gate even without --strict, so it outranks a missing one.
-  for (const outcome of ['failed', 'skipped', 'missing'] as const) {
-    const open = cases.filter((result) => result.status === outcome).map((result) => result.case);
-    if (open.length > 0) {
-      const reason = `${plural(open.length, 'case')} ${outcome === 'missing' ? 'with no result' : outcome}: ${open.join(', ')}`;
-      return { status: CASE_VERDICT[outcome], reason, cases };
-    }
-  }
-  return { status: 'passed', reason: `${plural(cases.length, 'case')} passed.`, cases };
+  cases?: CriterionResult['cases'];
 }
 
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
@@ -145,7 +108,15 @@ function oldestReport(tests: readonly TestCase[], inputs: VerdictInputs): number
   return times.every((time) => time !== undefined) ? Math.min(...times) : undefined;
 }
 
-function unlinked(entry: CriterionEntry, tests: readonly TestCase[]): Verdict {
+function unlinked(
+  entry: CriterionEntry,
+  tests: readonly TestCase[],
+  all: readonly TestCase[],
+): Verdict {
+  const missed = proofMiss(entry, all);
+  if (missed) {
+    return { status: 'unlinked', reason: missed };
+  }
   const reason =
     tests.length > 0
       ? `A test result names ${entry.id}, but no file matched by the "tests" globs does. Check the globs in the config.`
@@ -170,7 +141,11 @@ function judgeTests(
 ): Verdict {
   const links = inputs.links.get(entry.id) ?? [];
   if (links.length === 0) {
-    return unlinked(entry, tests);
+    return unlinked(entry, tests, inputs.tests);
+  }
+  const missed = unmatchedProof(entry, inputs.tests, tests);
+  if (missed) {
+    return missed;
   }
   const failed = tests.filter((test) => test.status === 'failed');
   if (failed.length > 0) {
@@ -280,8 +255,16 @@ export function isDeferred(
 }
 
 function judge(entry: CriterionEntry, inputs: VerdictInputs, tests: readonly TestCase[]): Verdict {
+  const { planned } = entry.criterion;
   if (entry.criterion.status === 'draft') {
-    return { status: 'draft', reason: 'Draft. Not gated until it is made active.' };
+    const reason = planned
+      ? `Planned for step ${planned.step}. Not gated until the step is ticked.`
+      : 'Draft. Not gated until it is made active.';
+    return { status: 'draft', reason };
+  }
+  if (planned) {
+    const reason = `Step ${planned.step} is ticked, but its Proof still says planned. Name the test that proves it.`;
+    return { status: 'unlinked', reason };
   }
   if (isDeferred(entry, inputs)) {
     const tier = tierOf(entry);
@@ -324,7 +307,8 @@ export function judgeContract(inputs: VerdictInputs): CriterionResult[] {
   return inputs.contract.criteria
     .filter((entry) => entry.criterion.status !== 'deprecated')
     .map((entry) => {
-      const tests = grouped.get(entry.id) ?? [];
+      const named = grouped.get(entry.id) ?? [];
+      const tests = Array.from(new Set([...named, ...testsForProof(entry, inputs.tests)]));
       const recipe = inputs.recipes.get(entry.id);
       const attestation = inputs.attestations.get(entry.id);
       const tier = tierOf(entry);
@@ -333,7 +317,7 @@ export function judgeContract(inputs: VerdictInputs): CriterionResult[] {
         spec: entry.specId,
         title: entry.criterion.title,
         kind: entry.criterion.verify.kind,
-        ...judge(entry, inputs, tests),
+        ...withState(entry, judge(entry, inputs, tests)),
         fingerprint: entry.fingerprint,
         links: inputs.links.get(entry.id) ?? [],
         tests,

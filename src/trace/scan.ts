@@ -1,5 +1,7 @@
 import type { Contract } from '../compile/types.ts';
-import { findFiles, readFiles } from '../fs.ts';
+import path from 'node:path';
+import { proofRefs, sourceName } from '../evidence/proof-links.ts';
+import { findFiles, readFiles, readTextIfExists } from '../fs.ts';
 import type { Link } from '../model/evidence.ts';
 import {
   criterionPrefix,
@@ -79,7 +81,32 @@ export async function findTestFiles(project: Project): Promise<string[]> {
   return findFiles(root, config.tests, ignore);
 }
 
+/**
+ * Links the tests a spec names in its Proof lines (ADR-029): the line of the Proof's file that
+ * holds the test's name. A Proof whose file or name is missing links nothing, so the criterion is
+ * unlinked and the verdict names the closest test.
+ */
+async function proofLinks(project: Project, contract: Contract, links: Map<string, Link[]>) {
+  const texts = new Map<string, Promise<string | undefined>>();
+  for (const entry of contract.criteria) {
+    for (const ref of proofRefs(entry)) {
+      const text = texts.get(ref.file) ?? readTextIfExists(path.join(project.root, ref.file));
+      texts.set(ref.file, text);
+      const lines = ((await text) ?? '').split('\n');
+      const index = lines.findIndex((line) => line.includes(sourceName(ref)));
+      if (index >= 0) {
+        // A decorator such as @pytest.mark.skip sits on the line above the test.
+        const source = `${lines[index - 1] ?? ''}\n${lines[index] ?? ''}`;
+        const link = { file: ref.file, line: index + 1, pending: PENDING.test(source) };
+        links.set(entry.id, [...(links.get(entry.id) ?? []), link]);
+      }
+    }
+  }
+}
+
 export async function traceProject(project: Project, contract: Contract): Promise<Trace> {
   const files = await findTestFiles(project);
-  return traceFiles(await readFiles(project.root, files), contract);
+  const trace = traceFiles(await readFiles(project.root, files), contract);
+  await proofLinks(project, contract, trace.links);
+  return trace;
 }
