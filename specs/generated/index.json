@@ -1448,7 +1448,7 @@
         {
           "id": "planning#context-rules",
           "title": "context gives the rules for a file and nothing else",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/markdown/**",
@@ -1458,16 +1458,19 @@
             "src/model/spec.ts",
             "src/model/ids.ts"
           ],
-          "fingerprint": "19156909c623",
+          "fingerprint": "a38a598b8a73",
           "labels": [
             "step-7"
           ],
           "plan": {
             "statement": "`specl context <file>` SHALL print the ID, statement, Proof and Break of each rule that governs the file, with the decisions it rests on and the open questions of its spec.",
-            "proofs": [],
+            "proofs": [
+              "test/context-rules.test.ts > context for a file > gives each rule with its Proof, Break, decisions and the open questions, Break first",
+              "test/context-rules.test.ts > context for a file > --all lists every rule on one line with its status"
+            ],
             "breaks": 0,
             "examples": 0,
-            "planned": true
+            "planned": false
           }
         },
         {

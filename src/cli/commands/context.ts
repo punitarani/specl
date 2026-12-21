@@ -1,9 +1,7 @@
-import { kindLabel } from '../../compile/render-spec.ts';
-import type { CriterionEntry } from '../../compile/types.ts';
 import { contextFor } from '../../context.ts';
+import { allRules, contextText } from '../../context-text.ts';
 import { changedSince, resolveBase } from '../../drift/git.ts';
 import { SpeclError } from '../../errors.ts';
-import { statementLines } from '../../model/statement.ts';
 import type { Project } from '../../project.ts';
 import { fromMember, memberOf, withinMember, type Member } from '../../workspace/load.ts';
 import {
@@ -20,17 +18,6 @@ async function changedFiles(root: string, base: string | undefined): Promise<str
     throw new SpeclError('No base commit found. Pass --base <ref>, or name the files.');
   }
   return changedSince(root, commit);
-}
-
-function describe(entry: CriterionEntry, prefix: string): string {
-  const { criterion } = entry;
-  const status = criterion.status === 'active' ? '' : `, ${criterion.status}`;
-  const statement = statementLines(criterion).map((line) => `    ${line}`);
-  return [
-    `${entry.id}  ${criterion.title} (${kindLabel(criterion.verify.kind)}${status})`,
-    ...statement,
-    `    spec: ${prefix}${entry.source}`,
-  ].join('\n');
 }
 
 /** The criteria that govern `files` in one project, as data and as text. */
@@ -53,7 +40,7 @@ async function lookUp(project: Project, files: readonly string[], prefix = '') {
       uncovered: context.uncovered,
       criteria: context.criteria.map(({ criterion, ...entry }) => ({ ...entry, ...criterion })),
     },
-    text: [...context.criteria.map((entry) => describe(entry, prefix)), ...listed].join('\n\n'),
+    text: [...contextText(context.criteria, contract, { files, prefix }), ...listed].join('\n\n'),
   };
 }
 
@@ -92,10 +79,20 @@ async function workspaceContext({ workspace, flags, args, report }: WorkspaceInv
 
 export const contextCommand: Command = {
   name: 'context',
-  summary: 'List the criteria that govern the given files, or the files changed since a base.',
-  usage: '[file]... [--changed] [--base <ref>]',
-  options: { changed: { type: 'boolean' }, base: { type: 'string' } },
+  summary: 'List the rules that govern the given files, or the files changed since a base.',
+  usage: '[file]... [--changed] [--base <ref>] [--all]',
+  options: { changed: { type: 'boolean' }, base: { type: 'string' }, all: { type: 'boolean' } },
   async run({ project, args, flags, report }) {
+    if (flags.all === true) {
+      const contract = await requireContract(project);
+      const rules = contract.criteria.map((entry) => ({
+        id: entry.id,
+        status: entry.criterion.status,
+        title: entry.criterion.title,
+      }));
+      report({ rules }, allRules(contract));
+      return 0;
+    }
     const files = wantsDiff({ flags, args })
       ? await changedFiles(project.root, stringFlag(flags, 'base') ?? project.config.drift.base)
       : args;

@@ -139,7 +139,8 @@ Rests on: A reason records a weakening, the owner approves it
 
 `specl context <file>` SHALL print the ID, statement, Proof and Break of each rule that governs
 the file, with the decisions it rests on and the open questions of its spec.
-Proof: planned (step 7)
+Proof: test/context-rules.test.ts > context for a file > gives each rule with its Proof, Break, decisions and the open questions, Break first
+Proof: test/context-rules.test.ts > context for a file > --all lists every rule on one line with its status
 
 ### import-keeps-ids: import converts a 0.x spec to Markdown and keeps its IDs
 
@@ -155,7 +156,7 @@ Proof: planned (step 8)
 4. [x] Breaks in the gate: break-caught, break-stale, breaks-scoped
 5. [x] No generated files: no-generated-files
 6. [x] Weakening goes to a person: brief-shows-weakening
-7. [ ] Context for agents: context-rules
+7. [x] Context for agents: context-rules
 8. [ ] Import from 0.x: import-keeps-ids
 
 ## Open questions

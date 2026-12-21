@@ -271,8 +271,10 @@ describe('workspace context and brief', () => {
       'tools/x.sh',
     );
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain('== services/api ==\nAPI-001');
-    expect(result.stdout).toContain('spec: packages/web/specs/web.specl.yaml');
+    expect(result.stdout).toContain(
+      '== services/api ==\nservices/api/specs/api.specl.yaml\n\nAPI-001',
+    );
+    expect(result.stdout).toContain('== packages/web ==\npackages/web/specs/web.specl.yaml');
     expect(result.stdout).toContain('In no project:\n    tools/x.sh');
   });
 
