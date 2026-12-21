@@ -1,7 +1,7 @@
 ---
 id: ADR-017
 title: Planted-bug proof is done with recipes, not a new verify kind
-status: proposed
+status: superseded
 date: 2026-12-19
 ---
 
@@ -34,3 +34,8 @@ go-mutesting) fit the same slot.
 
 No per-criterion test command enters the spec format, and specl stays independent of any runner.
 The README should show the recipe above.
+
+## Amended
+
+ADR-023 keeps the recipe as the way a planted bug enters the gate and ships the script as
+`specl planted`, with the guards a hand-written script tends to miss.

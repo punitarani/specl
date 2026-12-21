@@ -35,3 +35,10 @@ D8 (behavior no spec covers).
 
 None of these can drop a promise; they improve the specs a reviewer reads. They should follow the
 weakening guard and the brief.
+
+## Re-evaluated for 0.3.0
+
+Still proposed, not built. None of the six journeys reaches a wrong verdict for want of it, and
+each check is a warning that improves reading, not the guard. The dangling-reference check is the
+cheapest and the most useful once workspaces exist (a document in one project naming a removed ID
+in another), so it should come first, after workspaces settle.
