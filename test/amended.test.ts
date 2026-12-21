@@ -150,3 +150,28 @@ describe('scopes', () => {
     expect(compiled.exitCode).toBe(0);
   });
 });
+
+const plan = (code: string) =>
+  `---\nspec: cart\ncode: [${code}]\n---\n# Cart\n\n## Rules\n\n### adds: Adding shows the item\nThe cart SHALL show an added item.\nProof: test/cart.test.ts > adds\n`;
+
+describe('Markdown plans grow their code', () => {
+  it('a widened code list is not amended, a narrowed one is', async () => {
+    const project = await createProject({
+      'specl.config.json': '{}',
+      'specs/cart.specl.md': plan('src/cart/**'),
+      'src/cart/add.ts': 'export const add = 1;\n',
+      'src/shop/a.ts': 'export const a = 1;\n',
+      'test/cart.test.ts': "it('adds');\n",
+    });
+    await project.specl('compile');
+    await project.commitAll();
+    const amended = async (code: string) => {
+      await project.write({ 'specs/cart.specl.md': plan(code) });
+      await project.specl('compile');
+      const evidence = await project.json<Evidence>('gate');
+      return evidence.drift.filter((finding) => finding.rule === 'amended').length;
+    };
+    expect(await amended('src/cart/**, src/shop/**')).toBe(0);
+    expect(await amended('src/shop/**')).toBe(1);
+  });
+});
