@@ -76,9 +76,14 @@ export default defineSpec({
       title: 'Stale generated files are detected',
       given: 'generated files that are missing, out of date or left over from a removed spec',
       when: 'the compiler runs in check mode',
-      then: 'it fails and lists each such file without changing anything',
+      then: [
+        'it fails and lists each such file without changing anything',
+        'in a project that keeps no generated directory, nothing is stale',
+      ],
       verify: 'test',
-      links: { adr: ['ADR-003'] },
+      links: { adr: ['ADR-003', 'ADR-034'] },
+      changeReason:
+        'ADR-034: generated files are optional, so a project without them is not stale.',
     },
     {
       id: 'SPEC-009',

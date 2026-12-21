@@ -23,7 +23,7 @@ Flags places where code, criteria and tests moved apart in a change.
 | DRIFT-006 | Drift is measured from where the branch left its base | test | active |
 | DRIFT-007 | A missing base skips the check instead of failing | test | active |
 | DRIFT-008 | A project inside a larger repository sees only its own changes | test | active |
-| DRIFT-009 | Without a generated index at the base, a changed spec is flagged as a whole | test | active |
+| DRIFT-009 | Without a generated index at the base, the base specs are compiled in memory | test | active |
 | DRIFT-010 | Amending an active criterion needs a new reason in the spec | test | active |
 | DRIFT-011 | A new changeReason in the spec excuses the amendment | test | active |
 | DRIFT-012 | A new title is reported without making evidence stale | test | active |
@@ -94,11 +94,12 @@ Verified by a test whose name contains `DRIFT-007`.
 
 Verified by a test whose name contains `DRIFT-008`.
 
-### DRIFT-009 · Without a generated index at the base, a changed spec is flagged as a whole
+### DRIFT-009 · Without a generated index at the base, the base specs are compiled in memory
 
 - **Given** a base commit that holds a spec source but no generated index
 - **When** that spec source and code it governs change in the same diff
-- **Then** a "spec-with-code" finding lists the spec and the code files
+- **Then** the specs as they were at the base are compiled, so each criterion is judged by itself
+- **And** when they do not compile, a "spec-with-code" finding lists the changed spec and the code files
 - **And** a spec file that is new in the diff produces no finding
 
 Verified by a test whose name contains `DRIFT-009`.

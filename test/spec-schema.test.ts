@@ -77,14 +77,4 @@ describe('per-spec schemas', () => {
     await p.write({ 'specs/generated/schema/old.schema.json': '{}' });
     expect((await p.specl('compile', '--check')).code).toBe(1);
   });
-
-  it('SPEC-021: the starter YAML spec points at the schema compile writes for it', async () => {
-    const p = await createProject();
-    expect((await p.specl('init')).code).toBe(0);
-    const first = (await p.read('specs/example.specl.yaml')).split('\n')[0] ?? '';
-    const target = /\$schema=(\S+)/.exec(first)?.[1] ?? '';
-    expect(target).toBe('generated/schema/example.schema.json');
-    await p.specl('compile');
-    expect(await p.exists(`specs/${target}`)).toBe(true);
-  });
 });

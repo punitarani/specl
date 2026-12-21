@@ -1,9 +1,9 @@
-import type { ContractIndex } from '../compile/render-index.ts';
 import type { Contract } from '../compile/types.ts';
 import type { DriftFinding, Link } from '../model/evidence.ts';
 import { warning, type Problem } from '../model/problem.ts';
 import type { Project } from '../project.ts';
 import { findTestFiles } from '../trace/scan.ts';
+import { indexAt } from './base-index.ts';
 import { findDrift } from './drift.ts';
 import { changedSince, fileAt, headCommit, resolveBase } from './git.ts';
 
@@ -17,15 +17,6 @@ export interface DriftOptions {
 export interface DriftCheck {
   drift: DriftFinding[];
   problems: Problem[];
-}
-
-async function indexAt(project: Project, commit: string): Promise<ContractIndex | undefined> {
-  const text = await fileAt(project.root, commit, `${project.config.outDir}/index.json`);
-  try {
-    return text === undefined ? undefined : (JSON.parse(text) as ContractIndex);
-  } catch {
-    return undefined;
-  }
 }
 
 /** The changed spec sources that already existed at `commit`. */

@@ -218,8 +218,20 @@ describe('drift', () => {
     }
   });
 
-  it('DRIFT-009: without a base index a changed spec is flagged as a whole', async () => {
+  it('DRIFT-009: without a base index the base specs are compiled, so a draft made active is no amendment', async () => {
     const project = await committedProject({}, cartSpec(), { compile: false });
+    await project.write({
+      'specs/cart.specl.yaml': cartSpec([CART_001, asStatus('active')]),
+      'src/cart/add.ts': 'export const add = (count: number) => count + 2;\n',
+      'test/cart.test.ts': `${CART_TEST}it('CART-005', () => {});\n`,
+    });
+    expect((await drift(project)).rules).toEqual([]);
+  });
+
+  it('DRIFT-009: when the base specs do not compile, a changed spec is flagged as a whole', async () => {
+    const project = await committedProject({}, `${cartSpec()}\nunknownField: 1\n`, {
+      compile: false,
+    });
     await project.write({
       'specs/cart.specl.yaml': cartSpec([CART_001, asStatus('active')]),
       'specs/billing.specl.yaml': BILLING,
@@ -227,7 +239,6 @@ describe('drift', () => {
       'src/billing/tax.ts': 'export const tax = 0.3;\n',
       'test/cart.test.ts': `${CART_TEST}it('CART-005 and BILL-001', () => {});\n`,
     });
-    await project.specl('compile');
     const report = await drift(project);
 
     expect(report.rules).toEqual(['spec-with-code']);

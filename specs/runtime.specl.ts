@@ -29,6 +29,8 @@ export default defineSpec({
     {
       id: 'RUNTIME-002',
       title: 'The standalone executable gates a YAML project',
+      changeReason:
+        'init now writes a Markdown starter, so the YAML starter project is kept as a fixture.',
       when: 'specl is built with bun build --compile and run in a project with YAML specs and a JSON config',
       then: ['it prints its version', 'it compiles the specs and the gate passes'],
       verify: {
@@ -47,7 +49,7 @@ export default defineSpec({
           },
           {
             name: 'gate the starter YAML project',
-            run: 'bin="$PWD/.specl/specl-standalone" && dir=$(mktemp -d) && mkdir "$dir/specs" && cp templates/example.specl.yaml templates/example.md "$dir/specs/" && echo "{}" > "$dir/specl.config.json" && cd "$dir" && "$bin" compile && "$bin" gate',
+            run: 'bin="$PWD/.specl/specl-standalone" && dir=$(mktemp -d) && cp -R test/fixtures/yaml-starter/. "$dir/" && cd "$dir" && "$bin" compile && "$bin" gate',
             expect: { stdoutIncludes: 'Gate passed.' },
           },
         ],

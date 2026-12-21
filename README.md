@@ -79,14 +79,15 @@ npx specl init --ci
 The package is published as `@punitarani/specl` (npm does not allow the bare name). The command it
 installs is `specl`, and spec files may import from either `'@punitarani/specl'` or `'specl'`.
 
-`init` writes a config, a starter spec, an `AGENTS.md` block, the agent skills and a GitHub Actions
-workflow. It never overwrites a file that exists. Then:
+`init` writes a config, a starter Markdown spec, an `AGENTS.md` block, the agent skills and a
+GitHub Actions workflow. It never overwrites a file that exists, and it generates nothing: the gate
+compiles the specs in memory. Then:
 
-1. Describe a capability in `specs/<name>.specl.ts` (or `.yaml`, `.json`).
-2. Run `npx specl compile`. Read `specs/generated/<name>.md`, the view reviewers see.
-3. Name each test after the criterion it proves.
-4. Make the test runner write JUnit XML and list it under `junit` in `specl.config.ts`.
-5. Run `npx specl gate --strict --run` locally and in CI.
+1. Plan a capability in `specs/<name>.specl.md` and run `npx specl ready`.
+2. Build it, and point each rule's `Proof:` at the test that proves it.
+3. Make the test runner write JUnit XML: list it under `junit` and the command under `test` in the
+   config.
+4. Run `npx specl gate --strict --run` locally and in CI.
 
 The workflow `init` writes is for GitHub Actions. On another CI system, three steps matter: fetch
 the history the drift check compares against (`git fetch origin main`), run the tests through
@@ -412,7 +413,7 @@ packages a change touches, and a CI template for anything but npm.
 | Command                                                                 | What it does                                                                              |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `specl init [--ci] [--guard]`                                           | Set up specl in a repository. Safe to run again.                                          |
-| `specl compile [--check]`                                               | Validate the specs and write `specs/generated/`. `--check` fails when it is out of date.  |
+| `specl compile [--check]`                                               | Validate the specs and write `specs/generated/` (optional). `--check` writes nothing.     |
 | `specl gate [--strict] [--run] [--junit <glob>] [--base <ref>]`         | Run every check and write the evidence. Exit 1 unless every criterion holds.              |
 | `specl gate --allow-spec-change`                                        | Deprecated. Turns `spec-with-code` off and says so with a `waiver-used` warning.          |
 | `specl gate --strict --tier <name>`                                     | Also gate criteria proven in that tier and every faster one, such as a nightly run.       |
@@ -481,7 +482,7 @@ Three rules keep the verdict honest, and the skills repeat them:
 | `ignore`          | dependencies, virtual environments, build output | Files specl never reads.                                                                                                                                                              |
 | `junit`           | `[]`                                             | JUnit XML reports the gate reads results from.                                                                                                                                        |
 | `docs`            | `docs/**/*.md`                                   | Markdown whose front matter `id` a spec can link to.                                                                                                                                  |
-| `outDir`          | `specs/generated`                                | Compiled output. Commit it, and exclude it from your formatter.                                                                                                                       |
+| `outDir`          | `specs/generated`                                | Where `specl compile` writes the contract, for teams that browse it. The gate checks it only when its `index.json` exists.                                                            |
 | `evidenceDir`     | `.specl`                                         | Evidence for the current commit. Do not commit it.                                                                                                                                    |
 | `attestationsDir` | `specs/attestations`                             | Manual attestations. Commit them.                                                                                                                                                     |
 | `allowImports`    | `zod`, `valibot`, `arktype`, `typebox`, `xstate` | Packages a spec file may import.                                                                                                                                                      |

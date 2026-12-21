@@ -83,7 +83,7 @@ Flags places where code, criteria and tests moved apart in a change.
 | DRIFT-006 | Drift is measured from where the branch left its base | test | active |
 | DRIFT-007 | A missing base skips the check instead of failing | test | active |
 | DRIFT-008 | A project inside a larger repository sees only its own changes | test | active |
-| DRIFT-009 | Without a generated index at the base, a changed spec is flagged as a whole | test | active |
+| DRIFT-009 | Without a generated index at the base, the base specs are compiled in memory | test | active |
 | DRIFT-010 | Amending an active criterion needs a new reason in the spec | test | active |
 | DRIFT-011 | A new changeReason in the spec excuses the amendment | test | active |
 | DRIFT-012 | A new title is reported without making evidence stale | test | active |
@@ -145,7 +145,7 @@ Decides, from sources only, whether every active criterion is proven on this com
 A spec is a plan written before the code and proven after it: one Markdown file per capability holds what is built, how, and what is still open (ADR-027 to ADR-037).
 
 - Spec `planning`: [readable view](planning.md), [contract](planning.json), source `specs/planning.specl.md`
-- Governs: `src/markdown/**`, `src/breaks/**`, `src/compile/load.ts`, `src/model/spec.ts`, `src/model/ids.ts`
+- Governs: `src/markdown/**`, `src/breaks/**`, `src/drift/base-index.ts`, `src/compile/load.ts`, `src/model/spec.ts`, `src/model/ids.ts`
 
 | ID | Criterion | Verified by | Status |
 | --- | --- | --- | --- |
@@ -159,7 +159,7 @@ A spec is a plan written before the code and proven after it: one Markdown file 
 | planning#break-caught | A Break counts only when a linked test fails on it | test | active |
 | planning#breaks-scoped | Only the Breaks of changed rules run | test | active |
 | planning#break-stale | A Break whose text no longer occurs fails the gate | test | active |
-| planning#no-generated-files | Nothing is generated into the repository by default | test | draft |
+| planning#no-generated-files | Nothing is generated into the repository by default | test | active |
 | planning#brief-shows-weakening | brief shows every weakening with old and new | test | draft |
 | planning#context-rules | context gives the rules for a file and nothing else | test | draft |
 | planning#import-keeps-ids | import converts a 0.x spec to Markdown and keeps its IDs | test | draft |

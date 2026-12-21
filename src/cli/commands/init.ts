@@ -5,7 +5,6 @@ import { withCommand } from '../../adapters/command.ts';
 import { installClaudeHook } from '../../adapters/claude-hook.ts';
 import { DEFAULT_SKILL_DIRS, installSkills } from '../../adapters/skills.ts';
 import { compileContract } from '../../compile/contract.ts';
-import { buildOutputs, writeOutputs } from '../../compile/output.ts';
 import { findFiles, readTextIfExists, writeText } from '../../fs.ts';
 import { packageRoot } from '../../package-root.ts';
 import { loadProject, type Project } from '../../project.ts';
@@ -34,21 +33,13 @@ async function createFile(
 async function writeStarterFiles(project: Project, skipExample: boolean): Promise<string[]> {
   const { root, config, configFile } = project;
   const usesNode = (await readTextIfExists(path.join(root, 'package.json'))) !== undefined;
-  const extension = usesNode ? 'ts' : 'yaml';
   const configName = usesNode ? 'specl.config.ts' : 'specl.config.json';
   const hasSpecs = (await findFiles(root, config.specs, config.ignore)).length > 0;
   return [
     ...(configFile ? [] : await createFile(root, configName, configName)),
     ...(hasSpecs || skipExample
       ? []
-      : [
-          ...(await createFile(
-            root,
-            `specs/example.specl.${extension}`,
-            `example.specl.${extension}`,
-          )),
-          ...(await createFile(root, 'specs/example.md', 'example.md')),
-        ]),
+      : await createFile(root, 'specs/example.specl.md', 'example.specl.md')),
   ];
 }
 
@@ -81,26 +72,26 @@ async function ignoreEvidence(project: Project): Promise<string[]> {
   return ['updated .gitignore'];
 }
 
-async function compileOnce(root: string, configFile: string | undefined): Promise<string[]> {
+/** Checks that the specs compile. Nothing is written: the gate compiles in memory (ADR-034). */
+async function checkSpecs(root: string, configFile: string | undefined): Promise<string[]> {
   const project = await loadProject(root, configFile);
   const { contract, ok, problems } = await compileContract(project);
   const run = project.config.command;
   if (problems.some((problem) => problem.code === 'no-specs')) {
-    return [`no specs yet: add one under specs/, then run ${run} compile`];
+    return [`no specs yet: add one under specs/, then run ${run} ready`];
   }
   if (!ok) {
-    return [`The specs have errors. Run: ${run} compile`];
+    return [`The specs have errors. Run: ${run} compile --check`];
   }
-  await writeOutputs(project, buildOutputs(contract, project.config.outDir));
   const count = contract.specs.length;
-  return [`compiled ${count} ${count === 1 ? 'spec' : 'specs'} into ${project.config.outDir}`];
+  return [`checked ${count} ${count === 1 ? 'spec' : 'specs'}`];
 }
 
 const nextSteps = (run: string): string => `
 Next:
-  1. Describe a capability in specs/*.specl.ts (or .yaml), then run: ${run} compile
-  2. Name each test after the criterion it proves, such as it('EX-001: ...')
-  3. Run: ${run} gate`;
+  1. Plan a capability in specs/<name>.specl.md, then run: ${run} ready
+  2. Build it, and point each rule's Proof at the test that proves it
+  3. Run: ${run} gate --run`;
 
 export const initCommand: Command = {
   name: 'init',
@@ -132,7 +123,7 @@ export const initCommand: Command = {
     if (flags.guard === true && (await installClaudeHook(root, config.command))) {
       log.push('updated .claude/settings.json');
     }
-    log.push(...(await compileOnce(root, project.configFile)));
+    log.push(...(await checkSpecs(root, project.configFile)));
     report({ changes: log }, `${log.join('\n')}\n${nextSteps(config.command)}`);
     return 0;
   },
