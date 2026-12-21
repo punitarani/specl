@@ -1,4 +1,5 @@
 import type { Problem } from '../model/problem.ts';
+import type { CaseSet } from './case-sets.ts';
 import type { Criterion, Spec } from '../model/spec.ts';
 
 /** One criterion together with what the rest of specl needs to know about it. */
@@ -11,6 +12,8 @@ export interface CriterionEntry {
   /** Globs of the code it governs, after inheriting the spec scope. */
   scope: string[];
   fingerprint: string;
+  /** The cases it requires, listed in `cases` or resolved from its `caseSet`. */
+  cases?: string[];
 }
 
 /** Every spec in the project, compiled and validated, with a flat list of its criteria. */
@@ -21,6 +24,8 @@ export interface Contract {
   docs: Map<string, string>;
   /** The front matter `status` of each linkable document that declares one. */
   docStatus: Map<string, string>;
+  /** The config's case sets, resolved. */
+  caseSets: Map<string, CaseSet>;
 }
 
 export interface CompileResult {

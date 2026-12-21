@@ -12,6 +12,8 @@ export interface RenderContext {
   docs: ReadonlyMap<string, string>;
   /** Document statuses from front matter. Any that is not agreed is shown beside the link. */
   docStatus?: ReadonlyMap<string, string>;
+  /** The config's case sets, resolved, for criteria that name one. */
+  caseSets?: ReadonlyMap<string, { cases: string[] }>;
 }
 
 const KIND_LABELS: Record<VerifyKind, string> = {
@@ -86,13 +88,22 @@ function recipeSteps(criterion: Extract<Criterion['verify'], { kind: 'recipe' }>
 }
 
 /** The cases a criterion needs, as a sentence, or nothing when it lists none. */
-function casesLine(verify: Criterion['verify']): string {
-  const cases = 'cases' in verify ? verify.cases : undefined;
-  return cases ? `\n\nEach case needs its own passing result: ${cases.map(code).join(', ')}.` : '';
+function casesLine(verify: Criterion['verify'], context: RenderContext): string {
+  const set = 'caseSet' in verify ? verify.caseSet : undefined;
+  const cases =
+    'cases' in verify && verify.cases
+      ? verify.cases
+      : set === undefined
+        ? undefined
+        : (context.caseSets?.get(set)?.cases ?? []);
+  const from = set === undefined ? '' : ` (case set ${code(set)})`;
+  return cases
+    ? `\n\nEach case needs its own passing result${from}: ${cases.map(code).join(', ')}.`
+    : '';
 }
 
-function verification(criterion: Criterion, spec: Spec): string {
-  return `${verifyText(criterion, spec)}${casesLine(criterion.verify)}`;
+function verification(criterion: Criterion, spec: Spec, context: RenderContext): string {
+  return `${verifyText(criterion, spec)}${casesLine(criterion.verify, context)}`;
 }
 
 function verifyText(criterion: Criterion, spec: Spec): string {
@@ -127,7 +138,7 @@ function criterionSection(criterion: Criterion, spec: Spec, context: RenderConte
   return [
     `### ${criterion.id} · ${criterion.title}${badge}`,
     statement(criterion),
-    verification(criterion, spec),
+    verification(criterion, spec, context),
     ...(criterion.rationale ? [`**Why:** ${criterion.rationale}`] : []),
     ...(links.length > 0 ? [links.join(' · ')] : []),
     ...(criterion.notes ? [`> ${criterion.notes}`] : []),

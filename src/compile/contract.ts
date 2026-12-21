@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { findFiles } from '../fs.ts';
 import { error, hasErrors, warning, type Problem } from '../model/problem.ts';
-import type { Spec } from '../model/spec.ts';
+import type { Criterion, Spec } from '../model/spec.ts';
+import { resolveCaseSets, type CaseSet } from './case-sets.ts';
 import type { Project } from '../project.ts';
 import { loadDocs } from './docs.ts';
 import { fingerprintOf } from './fingerprint.ts';
@@ -10,15 +11,41 @@ import { loadSpec } from './load.ts';
 import type { CompileResult, Contract, CriterionEntry } from './types.ts';
 import { validateContract } from './validate.ts';
 
-function entriesOf(spec: Spec): CriterionEntry[] {
-  return spec.criteria.map((criterion) => ({
-    id: criterion.id,
-    specId: spec.id,
-    source: spec.source ?? '',
-    criterion,
-    scope: criterion.scope ?? spec.scope,
-    fingerprint: fingerprintOf(criterion),
-  }));
+/** The cases a criterion requires: its own list, or the cases of the set it names. */
+function casesOf(verify: Criterion['verify'], sets: ReadonlyMap<string, CaseSet>) {
+  if ('cases' in verify && verify.cases) {
+    return verify.cases;
+  }
+  return 'caseSet' in verify && verify.caseSet ? sets.get(verify.caseSet)?.cases : undefined;
+}
+
+function entriesOf(spec: Spec, sets: ReadonlyMap<string, CaseSet>): CriterionEntry[] {
+  return spec.criteria.map((criterion) => {
+    const cases = casesOf(criterion.verify, sets);
+    return {
+      id: criterion.id,
+      specId: spec.id,
+      source: spec.source ?? '',
+      criterion,
+      scope: criterion.scope ?? spec.scope,
+      fingerprint: fingerprintOf(criterion),
+      ...(cases ? { cases } : {}),
+    };
+  });
+}
+
+/** Criteria that name a case set the config does not declare. */
+function unknownCaseSets(project: Project, contract: Contract): Problem[] {
+  return contract.criteria.flatMap((entry) => {
+    const { verify } = entry.criterion;
+    const name = 'caseSet' in verify ? verify.caseSet : undefined;
+    if (name === undefined || name in project.config.caseSets) {
+      return [];
+    }
+    const known = Object.keys(project.config.caseSets).join(', ') || 'none';
+    const message = `${entry.id} names case set "${name}", which the config does not declare (${known}).`;
+    return [error('case-set-unknown', message, { file: entry.source, criterion: entry.id })];
+  });
 }
 
 /** A project without a single spec is a mistake, usually a wrong directory or a wrong glob. */
@@ -92,11 +119,13 @@ export async function compileContract(project: Project): Promise<CompileResult> 
   const loaded = await Promise.all(files.map((file) => loadSpec(project, file)));
   const specs = loaded.flatMap(({ spec }) => (spec ? [spec] : []));
   const docs = await loadDocs(project);
+  const caseSets = await resolveCaseSets(project);
   const contract: Contract = {
     specs,
-    criteria: specs.flatMap(entriesOf),
+    criteria: specs.flatMap((spec) => entriesOf(spec, caseSets.sets)),
     docs: docs.files,
     docStatus: docs.statuses,
+    caseSets: caseSets.sets,
   };
   const problems = [
     ...(files.length === 0 ? [noSpecs(project)] : []),
@@ -104,6 +133,8 @@ export async function compileContract(project: Project): Promise<CompileResult> 
     ...validateContract(contract, (file) => existsSync(path.join(root, file))),
     ...(await unmatchedScopes(project, contract)),
     ...unknownTiers(project, contract),
+    ...caseSets.problems,
+    ...unknownCaseSets(project, contract),
   ];
   return { contract, problems, ok: !hasErrors(problems) };
 }

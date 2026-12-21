@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Case sets.** Config `caseSets` declares a case list once, inline or read by key from a file
+  the repository already keeps (a CI matrix, a supported-versions file); `verify.caseSet` names
+  it. Every case of the set needs its own result, and a case added there is required everywhere
+  the set is named. Removing a case is an `amended` finding naming every criterion that used it,
+  excused by a new `changeReason` on the set. See ADR-020.
 - **Workspaces.** `specl.workspace.json` lists the projects of a monorepo, globs allowed. Criterion
   and spec IDs are unique across them: a project's own `compile` and `gate` read the others'
   committed indexes and fail with `workspace-duplicate-id`. `specl compile` at the root compiles

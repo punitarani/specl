@@ -129,7 +129,6 @@ export default defineSpec({
     {
       id: 'DRIFT-013',
       title: 'A case removed from a case set is an amendment',
-      status: 'draft',
       given: 'an active criterion that required a case of a set at the base',
       when: 'the set no longer holds that case',
       then: [

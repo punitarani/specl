@@ -254,7 +254,7 @@
     {
       "id": "DRIFT-013",
       "title": "A case removed from a case set is an amendment",
-      "status": "draft",
+      "status": "active",
       "given": [
         "an active criterion that required a case of a set at the base"
       ],

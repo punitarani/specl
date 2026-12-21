@@ -76,13 +76,24 @@ export interface RecipeStepInput {
   };
 }
 
+/** Cases listed on the criterion, or named as a set from the config `caseSets`, not both. */
+type CasesInput =
+  | {
+      /** Variants that each need a passing test whose name holds the ID and the case. */
+      cases?: string[];
+      caseSet?: never;
+    }
+  | {
+      cases?: never;
+      /** A case set from the config `caseSets`. Each of its cases needs a passing test. */
+      caseSet: string;
+    };
+
 /** Options shared by the automated kinds. */
-interface ProofOptions {
-  /** Variants that each need a passing test whose name holds the ID and the case. */
-  cases?: string[];
+type ProofOptions = CasesInput & {
   /** The slower tier that proves this criterion, as listed in the config `tiers`. */
   tier?: string;
-}
+};
 
 export type VerifyInput<Machines = Record<string, MachineInput>> =
   | 'test'
