@@ -259,6 +259,16 @@ an undecided decision (`- [ ] **...**`), no open question says it is blocking, e
 is in a build step, and a spec stays under 300 lines and 30 rules. Vague words such as "fast" or
 "gracefully" only warn. Run it on a plan PR that changes specs only.
 
+A Break is a bug the rule's tests must catch (ADR-031). Set `test` in the config to the command
+that runs the tests, such as `pytest --junitxml=.specl/junit.xml {files}`. `specl gate --run` runs
+it once, then plants each Break in place, runs it again with `{files}` replaced by the rule's linked
+test files, and restores every byte. A Break counts only when a linked test fails with an
+assertion: an error, a crash (a `TypeError` in pytest's or Vitest's report) or a test that still
+passes fails the rule. A Break whose old text no longer occurs exactly once, or that touches a test
+or spec file, fails the gate as `break-stale` without running anything. Only the Breaks whose spec,
+own files or linked tests changed since the drift base run; results are kept in `.specl/breaks.json`,
+bound to content, and `--breaks all` runs every one, for a nightly job.
+
 ## Statuses
 
 | Status       | Meaning                                                  | Fails the gate  |

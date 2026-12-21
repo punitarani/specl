@@ -293,6 +293,7 @@ describe('test results', () => {
         suite: 'cart',
         file: 'test/cart.test.ts',
         message: 'expected 1 to be 2',
+        crash: false,
       },
       {
         name: 'CART-003: errors',
@@ -300,6 +301,7 @@ describe('test results', () => {
         suite: 'cart.test.ts',
         file: 'test/cart.test.ts',
         message: 'error',
+        crash: true,
       },
       {
         name: 'CART-004: skipped',

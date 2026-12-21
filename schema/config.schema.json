@@ -103,6 +103,11 @@
         "type": "string"
       }
     },
+    "test": {
+      "description": "The command that runs the tests and writes the JUnit reports, such as \"pytest --junitxml=.specl/junit.xml {files}\". gate --run runs it, then once per Break with {files} replaced by the linked test files.",
+      "type": "string",
+      "minLength": 1
+    },
     "checkFreshness": {
       "default": true,
       "description": "Report a passing test or recipe result as stale when code in the criterion scope, or a test that names it, changed after the result was recorded.",

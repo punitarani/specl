@@ -51,7 +51,7 @@ jobs:
         with:
           bun-version: 1.2.x
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test && pnpm build
+      - run: pnpm build
       - run: node dist/cli.mjs gate --strict --run --tier bun
       - uses: actions/upload-artifact@v4
         if: always()

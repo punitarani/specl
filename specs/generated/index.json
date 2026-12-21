@@ -1088,6 +1088,7 @@
       "source": "specs/planning.specl.md",
       "scope": [
         "src/markdown/**",
+        "src/breaks/**",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -1100,6 +1101,7 @@
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"
@@ -1116,6 +1118,7 @@
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"
@@ -1132,6 +1135,7 @@
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"
@@ -1148,6 +1152,7 @@
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"
@@ -1164,6 +1169,7 @@
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"
@@ -1180,6 +1186,7 @@
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"
@@ -1196,6 +1203,7 @@
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"
@@ -1208,15 +1216,33 @@
         {
           "id": "planning#break-caught",
           "title": "A Break counts only when a linked test fails on it",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"
           ],
-          "fingerprint": "842699cf92f6",
+          "fingerprint": "26675c7b08de",
+          "labels": [
+            "step-4"
+          ]
+        },
+        {
+          "id": "planning#breaks-scoped",
+          "title": "Only the Breaks of changed rules run",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/markdown/**",
+            "src/breaks/**",
+            "src/compile/load.ts",
+            "src/model/spec.ts",
+            "src/model/ids.ts"
+          ],
+          "fingerprint": "6475ae9892b1",
           "labels": [
             "step-4"
           ]
@@ -1224,15 +1250,16 @@
         {
           "id": "planning#break-stale",
           "title": "A Break whose text no longer occurs fails the gate",
-          "status": "draft",
+          "status": "active",
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"
           ],
-          "fingerprint": "08096a38cc2a",
+          "fingerprint": "0f0d80dfd235",
           "labels": [
             "step-4"
           ]
@@ -1244,6 +1271,7 @@
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"
@@ -1260,6 +1288,7 @@
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"
@@ -1276,6 +1305,7 @@
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"
@@ -1292,6 +1322,7 @@
           "kind": "test",
           "scope": [
             "src/markdown/**",
+            "src/breaks/**",
             "src/compile/load.ts",
             "src/model/spec.ts",
             "src/model/ids.ts"

@@ -54,6 +54,10 @@ const testCaseSchema = z.strictObject({
   status: z.enum(['passed', 'failed', 'skipped']),
   durationMs: z.number().optional(),
   message: z.string().optional(),
+  crash: z
+    .boolean()
+    .optional()
+    .describe('True when the failure is an error or a crash, not a failed assertion.'),
   report: z.string().optional().describe('The JUnit report this result was read from.'),
 });
 
