@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Workspaces.** `specl.workspace.json` lists the projects of a monorepo, globs allowed. Criterion
+  and spec IDs are unique across them: a project's own `compile` and `gate` read the others'
+  committed indexes and fail with `workspace-duplicate-id`. `specl compile` at the root compiles
+  every project and writes `specs/workspace/INDEX.md` and `index.json`. See ADR-019.
 - **Results bound to content.** `specl record -- <test command>` runs the tests and writes
   `<report>.specl.json` next to each JUnit report: the report's digest and the digest of every
   file the criteria depend on when the command started. The gate judges such a report by content,

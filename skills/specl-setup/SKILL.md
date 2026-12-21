@@ -86,8 +86,10 @@ choices.
 - In a monorepo, prefer one project at the root. Point `specs` and `junit` at every package, such
   as `packages/*/specs/**/*.specl.ts` and `services/*/reports/junit.xml`. Write each `scope` as a
   path from the root, and give each package its own ID prefix.
-- Use one project per package only when packages are released and reviewed separately. Put a
-  config in each package and run `npx specl gate --cwd <package>`.
+- Use one project per package when packages are released and reviewed separately, or tested one
+  at a time by a task runner. Put a config in each package, list the packages in a root
+  `specl.workspace.json` (`{ "projects": ["packages/*"] }`), and run `npx specl compile` at the
+  root. IDs must then be unique across packages; give each package its own prefix.
 - The workflow written by `--ci` installs and tests with npm. Replace those two steps with the
   repository's own install and test commands, keep `specl record --` in front of the test command,
   and keep the `specl gate` step.

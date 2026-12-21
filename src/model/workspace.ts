@@ -13,3 +13,5 @@ export const workspaceSchema = z.strictObject({
     .default('specs/workspace')
     .describe('Where the workspace index is written. Commit this directory.'),
 });
+
+export type Workspace = z.output<typeof workspaceSchema>;

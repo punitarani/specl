@@ -16,6 +16,7 @@ import { error, hasErrors, warning, type Problem } from './model/problem.ts';
 import type { Project } from './project.ts';
 import { traceProject } from './trace/scan.ts';
 import { VERSION } from './version.ts';
+import { workspaceProblems } from './workspace/duplicates.ts';
 
 export interface GateOptions extends DriftOptions {
   /** Require a passing result for every active criterion, not just a link. */
@@ -200,6 +201,7 @@ export async function runGate(project: Project, options: GateOptions = {}): Prom
     options.skipGeneratedCheck || !compiled.ok ? [] : await generatedProblems(project, contract);
   const problems = [
     ...compiled.problems,
+    ...(await workspaceProblems(project, contract)),
     ...stale,
     ...proof.problems,
     ...(await weakProofProblems(project, contract, trace.links)),

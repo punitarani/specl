@@ -16,12 +16,12 @@ Several specl projects in one repository, with one index, one gate and unique ID
 
 | ID | Criterion | Verified by | Status |
 | --- | --- | --- | --- |
-| WORK-001 | A criterion or spec ID declared in two projects is an error | test | draft |
-| WORK-002 | Compiling at the root compiles every project and writes a root index | test | draft |
+| WORK-001 | A criterion or spec ID declared in two projects is an error | test | active |
+| WORK-002 | Compiling at the root compiles every project and writes a root index | test | active |
 | WORK-003 | The root gate passes only when every gated project passes | test | draft |
 | WORK-004 | Context and brief at the root route files to their project | test | draft |
 
-### WORK-001 · A criterion or spec ID declared in two projects is an error (draft)
+### WORK-001 · A criterion or spec ID declared in two projects is an error
 
 - **Given** a specl.workspace.json that lists two projects
 - **When** both declare the same criterion ID or spec ID, and either project compiles or gates on its own
@@ -29,7 +29,7 @@ Several specl projects in one repository, with one index, one gate and unique ID
 
 Verified by a test whose name contains `WORK-001`.
 
-### WORK-002 · Compiling at the root compiles every project and writes a root index (draft)
+### WORK-002 · Compiling at the root compiles every project and writes a root index
 
 - **When** specl compile runs in the directory that holds specl.workspace.json
 - **Then** each listed project is compiled into its own generated directory

@@ -4,6 +4,7 @@ import { SpeclError, messageOf } from '../errors.ts';
 import { toJsonText } from '../fs.ts';
 import { loadProject } from '../project.ts';
 import { VERSION } from '../version.ts';
+import { loadWorkspace } from '../workspace/load.ts';
 import type { Command } from './command.ts';
 import { stringFlag } from './command.ts';
 import { attestCommand } from './commands/attest.ts';
@@ -93,15 +94,20 @@ async function runCommandLine(command: Command, rest: readonly string[], io: Io)
     return 0;
   }
   const root = path.resolve(stringFlag(values, 'cwd') ?? '.');
-  const project = await loadProject(root, stringFlag(values, 'config'));
-  return command.run({
-    project,
+  const common = {
     args: positionals,
     flags: values,
-    report: (data, text) => io.stdout(values.json ? toJsonText(data).trimEnd() : text),
+    report: (data: unknown, text: string) =>
+      io.stdout(values.json ? toJsonText(data).trimEnd() : text),
     warn: io.stderr,
     readInput: io.stdin,
-  });
+  };
+  const configFile = stringFlag(values, 'config');
+  const workspace = command.workspace && !configFile ? await loadWorkspace(root) : undefined;
+  if (workspace && command.workspace) {
+    return command.workspace({ ...common, workspace });
+  }
+  return command.run({ ...common, project: await loadProject(root, configFile) });
 }
 
 /** Runs the CLI with the given arguments and resolves to the process exit code. */

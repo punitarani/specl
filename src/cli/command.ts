@@ -4,6 +4,7 @@ import type { Contract } from '../compile/types.ts';
 import { formatProblem } from '../evidence/report.ts';
 import { SpeclError } from '../errors.ts';
 import type { Project } from '../project.ts';
+import type { LoadedWorkspace } from '../workspace/load.ts';
 
 type Flags = Record<string, string | boolean | (string | boolean)[] | undefined>;
 
@@ -21,6 +22,11 @@ export interface Invocation {
   readInput(): Promise<string>;
 }
 
+/** One run of a command at the root of a workspace, where there is no single project. */
+export interface WorkspaceInvocation extends Omit<Invocation, 'project'> {
+  workspace: LoadedWorkspace;
+}
+
 export interface Command {
   name: string;
   summary: string;
@@ -31,6 +37,8 @@ export interface Command {
   hidden?: boolean;
   /** Resolves to the process exit code: 0 for success, 1 for a failed check. */
   run(invocation: Invocation): Promise<number>;
+  /** How the command runs at a workspace root. Commands without it run on the root as a project. */
+  workspace?(invocation: WorkspaceInvocation): Promise<number>;
 }
 
 export function stringFlag(flags: Flags, name: string): string | undefined {
