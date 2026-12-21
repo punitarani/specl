@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Results bound to content.** `specl record -- <test command>` runs the tests and writes
+  `<report>.specl.json` next to each JUnit report: the report's digest and the digest of every
+  file the criteria depend on when the command started. The gate judges such a report by content,
+  so a checkout, rebase or cache restore no longer flips a verdict either way, and a code change
+  under a restored report is `stale`. A file that changed during the run is left out. Recipe
+  results carry the same digests. Reports without a record are judged by file times, as before.
+  The README shows the Nx and Turborepo wiring. See ADR-018.
 - **Contract for 0.3.0.** New optional fields, all valid alongside every 0.2.0 spec and config:
   `labels` on a criterion and on a spec, `verify.caseSet`; config keys `caseSets`, `tierRecords`,
   `tierMaxAgeDays` and `deferredProof`; `inputs` on a recipe result; `labels` on the evidence; and

@@ -161,11 +161,23 @@ The full format is in [skills/specl-spec/reference.md](skills/specl-spec/referen
 | `stale`      | Evidence is older than the criterion, the code or tests. | with `--strict` |
 | `draft`      | Not gated yet.                                           | never           |
 
-A result counts for the code it was recorded on. When a file in a criterion's scope, or a test
-file that names it, is modified after the JUnit report was written or the recipe ran, the criterion
-is `stale` until the tests or the recipe run again. Files that git ignores, such as tool caches and
-build output, never count. Set `checkFreshness: false` when your CI restores reports from a cache
-and file times cannot be trusted.
+A result counts for the content it was recorded on. Run the tests through `specl record`:
+
+```sh
+npx specl record -- pnpm test
+```
+
+It writes `<report>.specl.json` next to each JUnit report the command wrote: the report's digest
+and the digest of every file in a criterion's scope and every test that names one, as they were
+when the command started. The gate then compares content. A checkout, rebase or cache restore that
+keeps the bytes keeps the verdict; any change to a criterion's code or tests makes it `stale`,
+whatever the file times say. Recipe results carry the same digests. A report without a record is
+judged by file times, as before: stale when a file in the scope or a test that names it was
+modified after the report was written. Files that git ignores, such as tool caches and build
+output, never count. `checkFreshness: false` turns freshness off.
+
+The record is a convenience, not a seal: whoever can write a report can write its record. The
+verdict that counts is the one CI computes after running the tests itself.
 
 ## Languages and monorepos
 
@@ -198,6 +210,48 @@ A monorepo, mixed languages included, can be set up in two ways:
 - **One project per package.** Each package has its own config, generated directory and gate. Run
   it with `specl gate --cwd services/api`. Drift then looks only at changes inside that package.
 
+### Task runners
+
+With Nx, Turborepo, Bazel, Pants, moon or Gradle, make the gate a target of each project that
+depends on its test target, run the tests through `specl record`, and cache the report together
+with its record. A cache hit then restores both, and the gate judges them by content.
+
+```jsonc
+// project.json (Nx)
+"targets": {
+  "test": {
+    "command": "npx specl record -- pytest --junitxml=reports/junit.xml",
+    "options": { "cwd": "{projectRoot}" },
+    "inputs": ["default", "{projectRoot}/specs/**/*"],
+    "outputs": ["{projectRoot}/reports"],
+    "cache": true
+  },
+  "gate": {
+    "command": "npx specl gate --strict",
+    "options": { "cwd": "{projectRoot}" },
+    "dependsOn": ["test"],
+    "inputs": ["default", "{projectRoot}/specs/**/*", "{projectRoot}/reports/**/*"],
+    "cache": true
+  }
+}
+```
+
+```jsonc
+// turbo.json (Turborepo)
+"tasks": {
+  "test": {
+    "inputs": ["$TURBO_DEFAULT$", "specs/**"],
+    "outputs": ["reports/**"]
+  },
+  "gate": { "dependsOn": ["test"], "inputs": ["$TURBO_DEFAULT$", "specs/**", "reports/**"] }
+}
+```
+
+where the package's `test` script is `specl record -- <test command>` and `gate` is
+`specl gate --strict`. The test target's inputs must cover everything the criteria's scopes and
+tests cover; the `default` set (Nx) and `$TURBO_DEFAULT$` (Turborepo) hold every tracked file of
+the project. The gate needs history for drift: give it the base with `--base`.
+
 Not there yet: a PyPI package, importing Pydantic models directly, running the gate for only the
 packages a change touches, and a CI template for anything but npm.
 
@@ -213,6 +267,7 @@ packages a change touches, and a CI template for anything but npm.
 | `specl status`                                                          | The same verdicts, without failing and without writing evidence.                          |
 | `specl trace`                                                           | Show which test names which criterion.                                                    |
 | `specl run [id]...`                                                     | Run recipes and record the results.                                                       |
+| `specl record [--junit <glob>] -- <test command>`                       | Run the tests and bind each JUnit report they write to the content they ran on.           |
 | `specl attest <id> --pass\|--fail --by <name>`                          | Record a manual check. Commit the file it writes.                                         |
 | `specl drift [--base <ref>]`                                            | Show drift findings for the current diff.                                                 |
 | `specl context [file]... [--changed]`                                   | List the criteria that govern files.                                                      |
@@ -273,7 +328,7 @@ Three rules keep the verdict honest, and the skills repeat them:
 | `evidenceDir`     | `.specl`                                         | Evidence for the current commit. Do not commit it.                                                                                                                                    |
 | `attestationsDir` | `specs/attestations`                             | Manual attestations. Commit them.                                                                                                                                                     |
 | `allowImports`    | `zod`, `valibot`, `arktype`, `typebox`, `xstate` | Packages a spec file may import.                                                                                                                                                      |
-| `checkFreshness`  | `true`                                           | Report a result as stale when the code or its tests changed after it.                                                                                                                 |
+| `checkFreshness`  | `true`                                           | Report a result as stale when the code or its tests changed after it: by content for reports and recipes with a record, otherwise by file time.                                       |
 | `guardSpecs`      | `false`                                          | Make the Claude Code hook refuse edits to spec sources too.                                                                                                                           |
 | `command`         | `npx specl`                                      | How this repository runs specl, such as `pnpm exec specl`, `bunx specl` or a task-runner target. Used in AGENTS.md, the skills, the hook, the CI workflow and printed advice.         |
 | `tiers`           | `[]`                                             | Slower test tiers, fastest first, such as `["nightly", "release"]`. A criterion with `verify.tier` is `deferred` until `gate --tier` reaches it.                                      |

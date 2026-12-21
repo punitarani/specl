@@ -5,6 +5,7 @@ import { ignoredByGit } from '../drift/git.ts';
 import { findFiles } from '../fs.ts';
 import type { Link } from '../model/evidence.ts';
 import type { Project } from '../project.ts';
+import { digestFile } from './digest.ts';
 
 /** The most recently modified file that a criterion's proof depends on. */
 export interface Change {
@@ -52,7 +53,9 @@ async function fileReader(project: Project, exclude: readonly string[]) {
   const scopes = new Map<string, Promise<string[]>>();
   const tracked = async (globs: readonly string[]): Promise<string[]> =>
     (await findFiles(root, globs, ignore)).filter((file) => !ignored(file));
+  const digests = new Map<string, Promise<string | undefined>>();
   return {
+    digest: (file: string) => remember(digests, file, () => digestFile(root, file)),
     time: (file: string) => remember(times, file, () => modifiedAt(root, file)),
     scope: (globs: readonly string[]) =>
       remember(scopes, JSON.stringify(globs), () => tracked(globs)),
@@ -90,4 +93,33 @@ export async function latestChanges(
     }
   }
   return changes;
+}
+
+/**
+ * For each active criterion, the digest of every file its proof depends on: the code in its scope
+ * and the test files that name it. A result is fresh when these match what was recorded with it.
+ */
+export async function currentInputs(
+  project: Project,
+  contract: Contract,
+  links: ReadonlyMap<string, Link[]>,
+  exclude: readonly string[] = [],
+): Promise<Map<string, Map<string, string>>> {
+  const reader = await fileReader(project, exclude);
+  const inputs = new Map<string, Map<string, string>>();
+  for (const entry of contract.criteria) {
+    if (entry.criterion.status !== 'active') {
+      continue;
+    }
+    const tests = (links.get(entry.id) ?? []).map((link) => link.file);
+    const files = new Map<string, string>();
+    for (const file of new Set([...(await reader.scope(entry.scope)), ...tests])) {
+      const digest = await reader.digest(file);
+      if (digest !== undefined) {
+        files.set(file, digest);
+      }
+    }
+    inputs.set(entry.id, files);
+  }
+  return inputs;
 }

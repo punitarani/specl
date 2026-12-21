@@ -3,14 +3,15 @@ import { buildOutputs, staleOutputs } from './compile/output.ts';
 import type { Contract } from './compile/types.ts';
 import { checkDrift, type DriftOptions } from './drift/check.ts';
 import { changedSince, headCommit, isDirty } from './drift/git.ts';
-import { latestChanges, modifiedAt } from './evidence/freshness.ts';
+import { readRunInputs, recordFileOf } from './evidence/digest.ts';
+import { currentInputs, latestChanges, modifiedAt } from './evidence/freshness.ts';
 import { parseJUnit } from './evidence/junit.ts';
 import { weakProofProblems } from './evidence/signals.ts';
 import { runRecipe } from './evidence/recipes.ts';
 import { readAttestations, readRecipeResults, saveRecipeResults } from './evidence/store.ts';
 import { failingStatuses, isDeferred, judgeContract, summarize } from './evidence/verdict.ts';
 import { findFiles, globMatcher, readFiles } from './fs.ts';
-import type { Attestation, Evidence, TestCase } from './model/evidence.ts';
+import type { Attestation, Evidence, Link, RecipeResult, TestCase } from './model/evidence.ts';
 import { error, hasErrors, warning, type Problem } from './model/problem.ts';
 import type { Project } from './project.ts';
 import { traceProject } from './trace/scan.ts';
@@ -45,6 +46,8 @@ interface TestResults {
   files: string[];
   /** When each report was written, in milliseconds. */
   reportTimes: Map<string, number>;
+  /** The inputs `specl record` bound to each report that has a matching record. */
+  reportInputs: Map<string, Record<string, string>>;
   problems: Problem[];
 }
 
@@ -57,20 +60,31 @@ async function readTestResults(project: Project, extra: readonly string[]): Prom
       ? [warning('junit-missing', `No JUnit report matches ${patterns.join(', ')}.`)]
       : [];
   const reportTimes = new Map<string, number>();
-  for (const file of files) {
+  const reportInputs = new Map<string, Record<string, string>>();
+  for (const { file, text } of reports) {
     reportTimes.set(file, await modifiedAt(project.root, file));
+    const recorded = await readRunInputs(project.root, file, text);
+    if (recorded) {
+      reportInputs.set(file, recorded);
+    }
   }
   const tests = reports.flatMap(({ file, text }) =>
     parseJUnit(text).map((test) => ({ ...test, report: file })),
   );
-  return { tests, files, reportTimes, problems };
+  return { tests, files, reportTimes, reportInputs, problems };
 }
+
+/** JUnit reports and their records: outputs of a test run, never inputs to one. */
+const reportGlobs = (patterns: readonly string[]): string[] => [
+  ...patterns,
+  ...patterns.map(recordFileOf),
+];
 
 async function runAllRecipes(
   project: Project,
   contract: Contract,
-  commit: string | null,
-  tier: string | undefined,
+  links: ReadonlyMap<string, Link[]>,
+  { commit, tier }: { commit: string | null; tier: string | undefined },
 ) {
   const tiers = { tiers: project.config.tiers, gatedTier: tier };
   const recipes = contract.criteria.filter(
@@ -79,9 +93,14 @@ async function runAllRecipes(
       entry.criterion.status === 'active' &&
       !isDeferred(entry, tiers),
   );
+  const inputs =
+    recipes.length > 0
+      ? await currentInputs(project, contract, links, reportGlobs(project.config.junit))
+      : new Map();
   const results = [];
   for (const entry of recipes) {
-    results.push(await runRecipe(entry, project.root, commit));
+    const recorded = Object.fromEntries(inputs.get(entry.id) ?? []);
+    results.push(await runRecipe(entry, project.root, commit, recorded));
   }
   await saveRecipeResults(project, results);
 }
@@ -109,6 +128,63 @@ async function outdatedAttestations(
 }
 
 /**
+ * What freshness is judged by: file times for every criterion, and content digests when a report
+ * or a recipe result carries recorded inputs. Reports and their records never count as inputs.
+ */
+async function freshnessInputs(
+  project: Project,
+  contract: Contract,
+  links: ReadonlyMap<string, Link[]>,
+  { junit, recipes }: { junit: TestResults; recipes: ReadonlyMap<string, RecipeResult> },
+) {
+  const exclude = reportGlobs([...project.config.junit, ...junit.files]);
+  const changes = await latestChanges(project, contract, links, exclude);
+  const recorded =
+    junit.reportInputs.size > 0 || Array.from(recipes.values()).some((result) => result.inputs);
+  return recorded
+    ? { changes, inputs: await currentInputs(project, contract, links, exclude) }
+    : { changes };
+}
+
+/** Links, results and verdicts: everything the gate reads about the proof of each criterion. */
+async function judgeProof(
+  project: Project,
+  contract: Contract,
+  {
+    compiledOk,
+    commit,
+    options,
+  }: { compiledOk: boolean; commit: string | null; options: GateOptions },
+) {
+  const trace = await traceProject(project, contract);
+  if (options.runRecipes && compiledOk) {
+    await runAllRecipes(project, contract, trace.links, { commit, tier: options.tier });
+  }
+  const junit = await readTestResults(project, options.junit ?? []);
+  const attested = await readAttestations(project);
+  const recipes = await readRecipeResults(project);
+  const freshness = project.config.checkFreshness
+    ? await freshnessInputs(project, contract, trace.links, { junit, recipes })
+    : {};
+  const results = judgeContract({
+    contract,
+    links: trace.links,
+    tests: junit.tests,
+    recipes,
+    attestations: attested.attestations,
+    outdatedAttestations: await outdatedAttestations(project, contract, attested.attestations),
+    commit,
+    reportTimes: junit.reportTimes,
+    command: project.config.command,
+    tiers: project.config.tiers,
+    gatedTier: options.tier,
+    reportInputs: junit.reportInputs,
+    ...freshness,
+  });
+  return { trace, results, problems: [...trace.problems, ...junit.problems, ...attested.problems] };
+}
+
+/**
  * Runs every check and returns the evidence record: compile, generated output, trace, test
  * results, recipes, attestations, verdicts and drift. Everything is recomputed from source.
  */
@@ -117,39 +193,16 @@ export async function runGate(project: Project, options: GateOptions = {}): Prom
   const compiled = await compileContract(project);
   const { contract } = compiled;
   const commit = await headCommit(project.root);
-  if (options.runRecipes && compiled.ok) {
-    await runAllRecipes(project, contract, commit, options.tier);
-  }
-  const trace = await traceProject(project, contract);
-  const junit = await readTestResults(project, options.junit ?? []);
-  const attested = await readAttestations(project);
-  const changes = project.config.checkFreshness
-    ? await latestChanges(project, contract, trace.links, junit.files)
-    : undefined;
-  const results = judgeContract({
-    contract,
-    links: trace.links,
-    tests: junit.tests,
-    recipes: await readRecipeResults(project),
-    attestations: attested.attestations,
-    outdatedAttestations: await outdatedAttestations(project, contract, attested.attestations),
-    commit,
-    reportTimes: junit.reportTimes,
-    command: project.config.command,
-    tiers: project.config.tiers,
-    gatedTier: options.tier,
-    ...(changes ? { changes } : {}),
-  });
+  const proof = await judgeProof(project, contract, { compiledOk: compiled.ok, commit, options });
+  const { trace, results } = proof;
   const drifted = await checkDrift(project, contract, trace.links, options);
   const stale =
     options.skipGeneratedCheck || !compiled.ok ? [] : await generatedProblems(project, contract);
   const problems = [
     ...compiled.problems,
     ...stale,
-    ...trace.problems,
+    ...proof.problems,
     ...(await weakProofProblems(project, contract, trace.links)),
-    ...junit.problems,
-    ...attested.problems,
     ...drifted.problems,
   ];
   const failing = failingStatuses(strict);

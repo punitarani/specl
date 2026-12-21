@@ -20,7 +20,7 @@
     {
       "id": "FRESH-001",
       "title": "A recorded result survives a checkout that keeps the bytes",
-      "status": "draft",
+      "status": "active",
       "given": [
         "a JUnit report written by a test command run through specl record"
       ],
@@ -47,7 +47,7 @@
     {
       "id": "FRESH-002",
       "title": "A recorded result is stale when what it ran on changed, whatever the file times say",
-      "status": "draft",
+      "status": "active",
       "given": [
         "a JUnit report with a specl record next to it"
       ],
@@ -75,7 +75,7 @@
     {
       "id": "FRESH-003",
       "title": "specl record binds a test run to the content it started on",
-      "status": "draft",
+      "status": "active",
       "when": [
         "specl record -- <command> runs a test command"
       ],
@@ -101,7 +101,7 @@
     {
       "id": "FRESH-004",
       "title": "A recipe result is judged by the digest of its scope",
-      "status": "draft",
+      "status": "active",
       "when": [
         "a recipe ran and the code in its scope is rewritten afterwards"
       ],
