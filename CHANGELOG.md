@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.4.0
+
+Spec-first planning. Every 0.3.0 spec and config still compiles with the same verdicts; all new
+fields are optional. ADR-027 to ADR-037 record the decisions and stay `proposed` until accepted.
+
+- **Markdown specs are plans.** A `*.specl.md` file holds front matter (`spec`, `code`, `owners`,
+  `labels`, `links`, `intent`), Decisions, Rules, a Build order and Open questions. Each rule is a
+  `### <slug>: Title` heading with its statement and `Proof:`, `Break:`, `Risk:`, `Tier:`,
+  `Labels:`, `Rests on:` and `Reason:` lines, and an optional example table. A mistyped field or
+  section is a compile error, never a lost line; fenced code is statement text. Rule IDs are
+  `<spec>#<slug>`; a slug written like a 0.x ID (`cart-001`) keeps that ID. See ADR-027, ADR-028,
+  ADR-033.
+- **Proof links.** `Proof: <file> > <test name>` links a rule to a test without its ID in the test
+  name, for pytest, Vitest, Jest, Bun, Go, Surefire and others; a command in backticks is a recipe;
+  `planned (step <n>)` marks work not built yet. A Proof that matches no test leaves the rule
+  unproven and names the closest test. Rules show as planned, unproven or proven. See ADR-029,
+  ADR-030.
+- **`specl ready`** checks a plan before any code: every rule has a Proof, every `Risk: high` rule
+  has a Break, nothing rests on an undecided decision, no blocking question is open, and the Build
+  order names every rule. See ADR-032.
+- **Breaks in the PR gate.** A Break is a bug the rule's tests must catch. With `test` set in the
+  config, `specl gate --run` runs the tests once, then plants each Break whose spec, files or tests
+  changed, runs the linked tests, and restores every byte. A Break counts only when a linked test
+  fails on an assertion; a crash, a hang (stopped after ten minutes) or a passing test fails the
+  rule. A Break whose text is gone is `break-stale`. Results are bound to content in
+  `.specl/breaks.json`; `--breaks all` runs every one. A test command that exits non-zero fails the
+  gate (`tests-failed`). See ADR-031.
+- **No generated files by default.** Drift compiles the base commit in memory, so `specs/generated/`
+  is optional and two branches that add rules conflict only in the spec. `init` writes a Markdown
+  starter and a `test` comment in the config. See ADR-034.
+- **Weakening goes to a person.** Removing a rule, Proof, Break or example row, lowering Risk, or
+  making a rule planned again is `weakened` drift (default `warn`), shown with its `Reason:`.
+  `specl brief` shows changed rules before and after. `specl init --owner @team` makes the team a
+  code owner of the specs. A Markdown plan may widen its `code` list without `amended` drift. See
+  ADR-035.
+- **Context for agents.** `specl context` groups rules by spec, puts rules with a Break on the file
+  first, and lists open questions once; `--all` lists every rule. See ADR-036.
+- **`specl import specl`** converts TypeScript, YAML and JSON specs to Markdown with the same IDs
+  and verdicts, and keeps a spec it cannot convert whole, with the reason.
+- **One skill.** `specl-spec`, `specl-implement` and `specl-verify` are now one `specl` skill (plan,
+  build, prove) with a reference beside it; `specl-setup` and `specl-review` stay.
+- **Fixes.** CLI output is written with `process.stdout`, since Bun 1.2 cut `console.log` output to a
+  pipe at 64 KiB. JUnit crash detection knows RSpec, PHPUnit, xUnit, Playwright, node:test and
+  nextest assertion types.
+
 ## 0.3.0
 
 - **Bun is supported.** specl runs on Bun 1.2 or later as well as Node 22; `engines` says so. A CI
