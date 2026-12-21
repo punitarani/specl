@@ -1191,6 +1191,39 @@
       ]
     },
     {
+      "id": "runtime",
+      "title": "Runtimes",
+      "source": "specs/runtime.specl.ts",
+      "scope": [
+        "src/module-loader.ts",
+        "scripts/verdict-parity.mjs"
+      ],
+      "criteria": [
+        {
+          "id": "RUNTIME-001",
+          "title": "Bun gives the same verdicts as Node",
+          "status": "active",
+          "kind": "recipe",
+          "scope": [
+            "src/module-loader.ts",
+            "scripts/verdict-parity.mjs"
+          ],
+          "fingerprint": "6a021fdcfe96"
+        },
+        {
+          "id": "RUNTIME-002",
+          "title": "The standalone executable gates a YAML project",
+          "status": "active",
+          "kind": "recipe",
+          "scope": [
+            "src/module-loader.ts",
+            "scripts/verdict-parity.mjs"
+          ],
+          "fingerprint": "249ef612c34f"
+        }
+      ]
+    },
+    {
       "id": "workspace",
       "title": "Workspaces",
       "source": "specs/workspace.specl.ts",

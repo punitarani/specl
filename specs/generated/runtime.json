@@ -1,0 +1,103 @@
+{
+  "specVersion": 1,
+  "id": "runtime",
+  "title": "Runtimes",
+  "summary": "The same verdicts under Node and Bun, and a standalone executable for other repositories.",
+  "intent": "specs/runtime.md",
+  "links": {
+    "adr": [
+      "ADR-024"
+    ]
+  },
+  "scope": [
+    "src/module-loader.ts",
+    "scripts/verdict-parity.mjs"
+  ],
+  "models": {},
+  "machines": {},
+  "criteria": [
+    {
+      "id": "RUNTIME-001",
+      "title": "Bun gives the same verdicts as Node",
+      "status": "active",
+      "when": [
+        "specl's own specs are judged under Bun and under Node, on the same test report"
+      ],
+      "then": [
+        "every criterion has the same status under both"
+      ],
+      "verify": {
+        "kind": "recipe",
+        "steps": [
+          {
+            "name": "compare the verdicts",
+            "run": "node scripts/verdict-parity.mjs",
+            "timeoutMs": 60000,
+            "expect": {
+              "exitCode": 0,
+              "stdoutIncludes": [
+                "same verdicts under node and bun"
+              ]
+            }
+          }
+        ],
+        "tier": "bun"
+      },
+      "scope": [
+        "src/module-loader.ts",
+        "scripts/verdict-parity.mjs"
+      ]
+    },
+    {
+      "id": "RUNTIME-002",
+      "title": "The standalone executable gates a YAML project",
+      "status": "active",
+      "when": [
+        "specl is built with bun build --compile and run in a project with YAML specs and a JSON config"
+      ],
+      "then": [
+        "it prints its version",
+        "it compiles the specs and the gate passes"
+      ],
+      "verify": {
+        "kind": "recipe",
+        "steps": [
+          {
+            "name": "build the executable",
+            "run": "bun build --compile dist/cli.mjs --outfile .specl/specl-standalone",
+            "timeoutMs": 300000,
+            "expect": {
+              "exitCode": 0
+            }
+          },
+          {
+            "name": "print the version",
+            "run": ".specl/specl-standalone --version",
+            "timeoutMs": 60000,
+            "expect": {
+              "exitCode": 0,
+              "stdoutMatches": "^\\d+\\.\\d+\\.\\d+"
+            }
+          },
+          {
+            "name": "gate the starter YAML project",
+            "run": "bin=\"$PWD/.specl/specl-standalone\" && dir=$(mktemp -d) && mkdir \"$dir/specs\" && cp templates/example.specl.yaml templates/example.md \"$dir/specs/\" && echo \"{}\" > \"$dir/specl.config.json\" && cd \"$dir\" && \"$bin\" compile && \"$bin\" gate",
+            "timeoutMs": 60000,
+            "expect": {
+              "exitCode": 0,
+              "stdoutIncludes": [
+                "Gate passed."
+              ]
+            }
+          }
+        ],
+        "tier": "bun"
+      },
+      "scope": [
+        "src/module-loader.ts",
+        "scripts/verdict-parity.mjs"
+      ]
+    }
+  ],
+  "source": "specs/runtime.specl.ts"
+}

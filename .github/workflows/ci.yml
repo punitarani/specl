@@ -33,3 +33,29 @@ jobs:
           name: specl-evidence-${{ matrix.os }}
           path: .specl/
           include-hidden-files: true
+
+  bun:
+    # Bun is a supported runtime (ADR-024). This job judges specl's own specs under Bun and Node on
+    # the same report (RUNTIME-001) and checks the standalone executable (RUNTIME-002).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.x
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test && pnpm build
+      - run: node dist/cli.mjs gate --strict --run --tier bun
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: specl-evidence-bun
+          path: .specl/
+          include-hidden-files: true

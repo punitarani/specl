@@ -158,6 +158,18 @@ Makes the proof match what a criterion demands: every case, the right tier, the 
 | PROOF-007 | A tier run leaves a record that later gates age | test | active |
 | PROOF-008 | Every case of a named case set needs a result | test | active |
 
+## Runtimes
+
+The same verdicts under Node and Bun, and a standalone executable for other repositories.
+
+- Spec `runtime`: [readable view](runtime.md), [contract](runtime.json), source `specs/runtime.specl.ts`
+- Governs: `src/module-loader.ts`, `scripts/verdict-parity.mjs`
+
+| ID | Criterion | Verified by | Status |
+| --- | --- | --- | --- |
+| RUNTIME-001 | Bun gives the same verdicts as Node | recipe | active |
+| RUNTIME-002 | The standalone executable gates a YAML project | recipe | active |
+
 ## Workspaces
 
 Several specl projects in one repository, with one index, one gate and unique IDs.
