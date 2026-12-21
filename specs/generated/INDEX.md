@@ -101,10 +101,10 @@ A test or recipe result counts for the content it ran on, not for file times.
 
 | ID | Criterion | Verified by | Status |
 | --- | --- | --- | --- |
-| FRESH-001 | A recorded result survives a checkout that keeps the bytes | test | draft |
-| FRESH-002 | A recorded result is stale when what it ran on changed, whatever the file times say | test | draft |
-| FRESH-003 | specl record binds a test run to the content it started on | test | draft |
-| FRESH-004 | A recipe result is judged by the digest of its scope | test | draft |
+| FRESH-001 | A recorded result survives a checkout that keeps the bytes | test | active |
+| FRESH-002 | A recorded result is stale when what it ran on changed, whatever the file times say | test | active |
+| FRESH-003 | specl record binds a test run to the content it started on | test | active |
+| FRESH-004 | A recipe result is judged by the digest of its scope | test | active |
 
 ## Traceability gate
 

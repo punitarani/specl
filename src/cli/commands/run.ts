@@ -1,10 +1,13 @@
 import type { CriterionEntry } from '../../compile/types.ts';
 import { headCommit } from '../../drift/git.ts';
 import { SpeclError } from '../../errors.ts';
+import { recordFileOf } from '../../evidence/digest.ts';
+import { currentInputs } from '../../evidence/freshness.ts';
 import { runRecipe } from '../../evidence/recipes.ts';
 import { saveRecipeResults } from '../../evidence/store.ts';
 import type { RecipeResult } from '../../model/evidence.ts';
 import { canonicalId } from '../../model/ids.ts';
+import { traceProject } from '../../trace/scan.ts';
 import { requireContract, type Command } from '../command.ts';
 
 function selectRecipes(all: readonly CriterionEntry[], ids: readonly string[]): CriterionEntry[] {
@@ -39,9 +42,16 @@ export const runCommand: Command = {
   async run({ project, args, report }) {
     const contract = await requireContract(project);
     const commit = await headCommit(project.root);
+    const { links } = await traceProject(project, contract);
+    const { junit } = project.config;
+    const inputs = await currentInputs(project, contract, links, [
+      ...junit,
+      ...junit.map(recordFileOf),
+    ]);
     const results: RecipeResult[] = [];
     for (const entry of selectRecipes(contract.criteria, args)) {
-      results.push(await runRecipe(entry, project.root, commit));
+      const recorded = Object.fromEntries(inputs.get(entry.id) ?? []);
+      results.push(await runRecipe(entry, project.root, commit, recorded));
     }
     await saveRecipeResults(project, results);
     const failed = results.filter((result) => !result.ok).length;

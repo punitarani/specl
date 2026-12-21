@@ -40,7 +40,9 @@ async function git(root: string, ...args: string[]): Promise<void> {
 async function runCli(root: string, args: string[], input = ''): Promise<CliResult> {
   const stdout: string[] = [];
   const stderr: string[] = [];
-  const code = await main([...args, '--cwd', root], {
+  // The global options go right after the command, so a `--` in the arguments still ends them.
+  const [name = '', ...rest] = args;
+  const code = await main([name, '--cwd', root, ...rest], {
     stdout: (text) => stdout.push(text),
     stderr: (text) => stderr.push(text),
     stdin: () => Promise.resolve(input),
@@ -70,7 +72,8 @@ function projectAt(root: string): TempProject {
       ),
     specl: (...args) => runCli(root, args),
     async json<T>(...args: string[]) {
-      const result = await runCli(root, [...args, '--json']);
+      const [name = '', ...rest] = args;
+      const result = await runCli(root, [name, '--json', ...rest]);
       return { ...(JSON.parse(result.stdout) as T), exitCode: result.code };
     },
     async commitAll(message = 'snapshot') {

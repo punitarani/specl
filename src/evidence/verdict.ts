@@ -8,6 +8,7 @@ import type {
   TestCase,
 } from '../model/evidence.ts';
 import { findKnownIds } from '../model/ids.ts';
+import { changedSinceRecorded } from './digest.ts';
 import type { Change } from './freshness.ts';
 
 export interface VerdictInputs {
@@ -24,6 +25,16 @@ export interface VerdictInputs {
   reportTimes?: ReadonlyMap<string, number>;
   /** The newest file each criterion's proof depends on. Left out when freshness is not checked. */
   changes?: ReadonlyMap<string, Change>;
+  /**
+   * The inputs `specl record` bound to each JUnit report, by root-relative report path. A result
+   * from such a report is fresh when its criterion's files still have these digests.
+   */
+  reportInputs?: ReadonlyMap<string, Readonly<Record<string, string>>>;
+  /**
+   * The current digest of every file each criterion's proof depends on. Left out when freshness is
+   * not checked, or when no result carries recorded inputs.
+   */
+  inputs?: ReadonlyMap<string, ReadonlyMap<string, string>>;
   /** How this repository runs specl, for the commands a reason suggests. Defaults to `specl`. */
   command?: string;
   /** The slower tiers from the config, fastest first. */
@@ -95,6 +106,30 @@ function outdated(
   return { status: 'stale', reason: `${change.file} changed after ${advice}` };
 }
 
+/**
+ * Whether passing results still hold for the current files. A result from a report that `specl
+ * record` bound to its inputs is judged by content; any other by the time its report was written.
+ */
+function testFreshness(
+  entry: CriterionEntry,
+  inputs: VerdictInputs,
+  passed: readonly TestCase[],
+): Verdict | undefined {
+  const recordOf = (test: TestCase) => inputs.reportInputs?.get(test.report ?? '');
+  const records = Array.from(
+    new Set(passed.map(recordOf).filter((record) => record !== undefined)),
+  );
+  const file = changedSinceRecorded(inputs.inputs?.get(entry.id), entry.scope, records);
+  if (file !== undefined) {
+    return { status: 'stale', reason: `${file} changed after the tests ran. Run the tests again.` };
+  }
+  const unrecorded = passed.filter((test) => recordOf(test) === undefined);
+  const advice = 'the test report was written. Run the tests again.';
+  return unrecorded.length === 0
+    ? undefined
+    : outdated(entry, inputs, oldestReport(unrecorded, inputs), advice);
+}
+
 /** When the oldest of the reports behind these results was written, if every report is known. */
 function oldestReport(tests: readonly TestCase[], inputs: VerdictInputs): number | undefined {
   const times = tests.map((test) => inputs.reportTimes?.get(test.report ?? ''));
@@ -144,11 +179,27 @@ function judgeTests(
   if (byCase && byCase.status !== 'passed') {
     return byCase;
   }
-  const advice = 'the test report was written. Run the tests again.';
   return (
-    outdated(entry, inputs, oldestReport(passed, inputs), advice) ??
+    testFreshness(entry, inputs, passed) ??
     byCase ?? { status: 'passed', reason: `${plural(passed.length, 'test')} passed.` }
   );
+}
+
+/** A recipe result with recorded inputs is judged by content, an older one by when it ran. */
+function recipeFreshness(
+  entry: CriterionEntry,
+  inputs: VerdictInputs,
+  result: RecipeResult,
+): Verdict | undefined {
+  const advice = `the recipe ran. Run: ${inputs.command ?? 'specl'} run ${entry.id}`;
+  const current = inputs.inputs?.get(entry.id);
+  if (!result.inputs || !current) {
+    return outdated(entry, inputs, Date.parse(result.ranAt), advice);
+  }
+  const changed = changedSinceRecorded(current, entry.scope, [result.inputs]);
+  return changed === undefined
+    ? undefined
+    : { status: 'stale', reason: `${changed} changed after ${advice}` };
 }
 
 function judgeRecipe(entry: CriterionEntry, inputs: VerdictInputs): Verdict {
@@ -170,9 +221,8 @@ function judgeRecipe(entry: CriterionEntry, inputs: VerdictInputs): Verdict {
       reason: `Step "${failure.name ?? failure.run}" failed: ${failure.failure}`,
     };
   }
-  const advice = `the recipe ran. Run: ${inputs.command ?? 'specl'} run ${entry.id}`;
   return (
-    outdated(entry, inputs, Date.parse(result.ranAt), advice) ?? {
+    recipeFreshness(entry, inputs, result) ?? {
       status: 'passed',
       reason: `${plural(result.steps.length, 'recipe step')} passed.`,
     }

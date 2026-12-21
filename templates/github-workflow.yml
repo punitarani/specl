@@ -19,7 +19,8 @@ jobs:
       - run: npm ci
       # Make your test runner write JUnit XML into reports/. For Vitest:
       #   vitest run --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
-      - run: npm test
+      # `record` binds each report to the content the tests ran on.
+      - run: npx specl record --junit "reports/junit*.xml" -- npm test
       # Rebuilds the contract from source, runs recipes, and requires proof for every criterion.
       - run: npx specl gate --strict --run --junit "reports/junit*.xml"
       - name: Publish the report

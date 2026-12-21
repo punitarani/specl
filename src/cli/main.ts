@@ -16,6 +16,7 @@ import { hookCommand } from './commands/hook.ts';
 import { importCommand } from './commands/import.ts';
 import { initCommand } from './commands/init.ts';
 import { pathsCommand } from './commands/paths.ts';
+import { recordCommand } from './commands/record.ts';
 import { runCommand } from './commands/run.ts';
 import { scaffoldCommand } from './commands/scaffold.ts';
 import { skillsCommand } from './commands/skills.ts';
@@ -37,6 +38,7 @@ const COMMANDS: readonly Command[] = [
   statusCommand,
   traceCommand,
   runCommand,
+  recordCommand,
   attestCommand,
   driftCommand,
   contextCommand,

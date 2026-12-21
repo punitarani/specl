@@ -16,12 +16,12 @@ A test or recipe result counts for the content it ran on, not for file times.
 
 | ID | Criterion | Verified by | Status |
 | --- | --- | --- | --- |
-| FRESH-001 | A recorded result survives a checkout that keeps the bytes | test | draft |
-| FRESH-002 | A recorded result is stale when what it ran on changed, whatever the file times say | test | draft |
-| FRESH-003 | specl record binds a test run to the content it started on | test | draft |
-| FRESH-004 | A recipe result is judged by the digest of its scope | test | draft |
+| FRESH-001 | A recorded result survives a checkout that keeps the bytes | test | active |
+| FRESH-002 | A recorded result is stale when what it ran on changed, whatever the file times say | test | active |
+| FRESH-003 | specl record binds a test run to the content it started on | test | active |
+| FRESH-004 | A recipe result is judged by the digest of its scope | test | active |
 
-### FRESH-001 · A recorded result survives a checkout that keeps the bytes (draft)
+### FRESH-001 · A recorded result survives a checkout that keeps the bytes
 
 - **Given** a JUnit report written by a test command run through specl record
 - **When** a file in a criterion scope or a linked test is rewritten with the same content, so only its modification time changes
@@ -31,7 +31,7 @@ Verified by a test whose name contains `FRESH-001`.
 
 ADR: [ADR-018](../../docs/adr/0018-content-bound-results.md) (proposed)
 
-### FRESH-002 · A recorded result is stale when what it ran on changed, whatever the file times say (draft)
+### FRESH-002 · A recorded result is stale when what it ran on changed, whatever the file times say
 
 - **Given** a JUnit report with a specl record next to it
 - **When** a file in the criterion scope or a test that names it differs from the record, was added or was removed, even if the report is newer than that file
@@ -42,7 +42,7 @@ Verified by a test whose name contains `FRESH-002`.
 
 ADR: [ADR-018](../../docs/adr/0018-content-bound-results.md) (proposed)
 
-### FRESH-003 · specl record binds a test run to the content it started on (draft)
+### FRESH-003 · specl record binds a test run to the content it started on
 
 - **When** specl record -- <command> runs a test command
 - **Then** it exits with the exit code of the command
@@ -53,7 +53,7 @@ Verified by a test whose name contains `FRESH-003`.
 
 ADR: [ADR-018](../../docs/adr/0018-content-bound-results.md) (proposed)
 
-### FRESH-004 · A recipe result is judged by the digest of its scope (draft)
+### FRESH-004 · A recipe result is judged by the digest of its scope
 
 - **When** a recipe ran and the code in its scope is rewritten afterwards
 - **Then** the result stays passed when the content is the same

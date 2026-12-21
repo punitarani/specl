@@ -10,8 +10,14 @@ checks and report what they say. You do not get to decide the answer.
 
 ## Steps
 
-1. Run the tests so they write JUnit XML. Use the repository's test command. If no JUnit report is
-   configured, see the table in the `specl-setup` skill.
+1. Run the tests so they write JUnit XML, through `specl record` so the report is bound to the
+   content it ran on:
+
+   ```sh
+   npx specl record -- <the repository's test command>
+   ```
+
+   If no JUnit report is configured, see the table in the `specl-setup` skill.
 
 2. Run the strict gate, with recipes:
 
@@ -33,7 +39,7 @@ checks and report what they say. You do not get to decide the answer.
    | `unlinked`, `skipped`                     | Write or enable the test. Keep the criterion ID in its name.                                                                                           |
    | `linked`                                  | Test results are missing. Check the JUnit path and that the tests ran. With `cases`, a case has no passing result yet.                                 |
    | `deferred`                                | Proven in a slower tier, such as nightly. Not gated here. Never move a criterion to a tier to get past the gate: that is an amendment.                 |
-   | `stale` on a test                         | The code or a test changed after the JUnit report was written. Run the tests again, then the gate.                                                     |
+   | `stale` on a test                         | The code or a test changed after the tests ran. Run them again through `specl record`, then the gate. Never touch or copy a report to make it fresh.   |
    | `unverified` or `stale` on a recipe       | `npx specl run <id>`, then read its output.                                                                                                            |
    | `unverified` or `stale` on a manual check | Ask a person. Give them the steps from `specs/generated/<spec>.md` and the command `npx specl attest <id> --pass --by <name>`. Do not attest yourself. |
    | `generated-stale`                         | `npx specl compile`, and include the regenerated files in the change.                                                                                  |

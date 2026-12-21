@@ -89,7 +89,11 @@ choices.
 - Use one project per package only when packages are released and reviewed separately. Put a
   config in each package and run `npx specl gate --cwd <package>`.
 - The workflow written by `--ci` installs and tests with npm. Replace those two steps with the
-  repository's own install and test commands, and keep the `specl gate` step.
+  repository's own install and test commands, keep `specl record --` in front of the test command,
+  and keep the `specl gate` step.
+- With a task runner that caches test results (Nx, Turborepo and others), run the tests through
+  `specl record` and declare `<report>.specl.json` as an output next to the report. See "Task
+  runners" in the README. Do not set `checkFreshness: false` for this.
 
 ## If something fails
 

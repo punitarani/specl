@@ -137,6 +137,7 @@ export async function runRecipe(
   entry: CriterionEntry,
   root: string,
   commit: string | null,
+  inputs?: Readonly<Record<string, string>>,
 ): Promise<RecipeResult> {
   const steps = entry.criterion.verify.kind === 'recipe' ? entry.criterion.verify.steps : [];
   const results: StepResult[] = [];
@@ -154,5 +155,6 @@ export async function runRecipe(
     commit,
     ranAt: new Date().toISOString(),
     steps: results,
+    ...(inputs ? { inputs: { ...inputs } } : {}),
   };
 }

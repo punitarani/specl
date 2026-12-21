@@ -421,6 +421,7 @@ describe('recipes', () => {
     await modify(project, ['src/cart/add.ts'], -60);
     expect((await gate(project, '--strict', '--run')).statuses).toEqual({ 'CART-010': 'passed' });
 
+    await project.write({ 'src/cart/add.ts': 'export const add = 2;\n' });
     await modify(project, ['src/cart/add.ts'], 0.05);
     const changed = await gate(project, '--strict');
     expect(changed.statuses).toEqual({ 'CART-010': 'stale' });
