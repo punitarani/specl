@@ -127,6 +127,18 @@ describe('linking tests to criteria', () => {
     expect(statuses).toEqual({ 'CART-001': 'passed', 'CART-002': 'passed' });
   });
 
+  it('SPEC-017: a criterion declared in lowercase links to tests in any spelling', async () => {
+    const project = await cartProject([CART_001.replace('CART-001', 'cart_001')], {
+      'tests/test_cart.py': 'def test_cart_001_adds_an_item():\n    assert add(1) == 2\n',
+      'tests/cart.test.ts': "it('CART-001: adds an item', () => {});\n",
+      'reports/junit.xml': junitReport({ test_cart_001_adds_an_item: 'passed' }),
+    });
+    const { statuses, evidence } = await gate(project, '--strict');
+
+    expect(statuses).toEqual({ 'CART-001': 'passed' });
+    expect(evidence.results[0]?.links).toHaveLength(2);
+  });
+
   it('GATE-024: lowercase tokens that name no criterion are never reported', async () => {
     const project = await cartProject([CART_001], {
       'tests/test_cart.py': [
@@ -453,6 +465,14 @@ describe('manual checks', () => {
 
     await project.specl('attest', 'CART-020', '--fail', '--by', 'Ada', '--note', 'overlaps');
     expect((await gate(project, '--strict')).statuses).toEqual({ 'CART-020': 'failed' });
+  });
+
+  it('SPEC-017: attest accepts a criterion ID in lowercase or with underscores', async () => {
+    const project = await cartProject([MANUAL]);
+    const attested = await project.specl('attest', 'cart_020', '--pass', '--by', 'Ada');
+
+    expect(attested.stdout).toContain('specs/attestations/CART-020.json');
+    expect((await gate(project, '--strict')).statuses).toEqual({ 'CART-020': 'passed' });
   });
 
   it('GATE-012: an attestation is stale once the criterion or its code changes', async () => {

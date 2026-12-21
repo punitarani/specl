@@ -1,8 +1,22 @@
-/** Criterion IDs look like `CART-001` or `CHECKOUT-FR-012`: an uppercase prefix, then a number. */
+/**
+ * The canonical form of a criterion ID, such as `CART-001` or `CHECKOUT-FR-012`: an uppercase
+ * prefix, then a number, joined by hyphens. Compiled contracts, evidence and reports use this form.
+ */
 export const CRITERION_ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+$/;
 
-/** Spec IDs are kebab-case, such as `checkout` or `user-auth`. */
-export const SPEC_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+/**
+ * A criterion ID as a spec may declare it: in any case, with hyphens or underscores, so `CART-001`,
+ * `cart-001`, `cart_001` and `CART_001` all declare the same criterion.
+ */
+export const DECLARED_CRITERION_ID = /^[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*[-_]\d+$/;
+
+/** Spec IDs are lowercase kebab-case or snake_case, such as `checkout`, `user-auth` or `user_auth`. */
+export const SPEC_ID = /^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/;
+
+/** The canonical form of a criterion ID written in any case or with underscores: `cart_001` is `CART-001`. */
+export function canonicalId(id: string): string {
+  return id.toUpperCase().replaceAll('_', '-');
+}
 
 /**
  * A criterion ID as it may appear inside a test file or a test name. Underscores are accepted in

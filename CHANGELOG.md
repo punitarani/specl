@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Declare IDs in lowercase or with underscores.** A spec may write `cart-001`, `cart_001` or
+  `CART_001`; all are the criterion `CART-001`, which is what the compiled contract, evidence and
+  attestation files hold. `specl attest cart_001` and `specl run cart_001` work too. Spec IDs and
+  tier names may be snake_case, such as `user_auth`. See ADR-008.
+
 ## 0.2.0
 
 - **Amending an active criterion needs a reason in the spec.** The new `amended` drift rule fails

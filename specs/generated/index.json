@@ -478,6 +478,20 @@
             "scripts/generate-schema.ts"
           ],
           "fingerprint": "f66177e7aad7"
+        },
+        {
+          "id": "SPEC-017",
+          "title": "Criterion IDs may be declared in lowercase or with underscores",
+          "status": "active",
+          "kind": "test",
+          "scope": [
+            "src/model/**",
+            "src/compile/**",
+            "src/api.ts",
+            "src/module-loader.ts",
+            "scripts/generate-schema.ts"
+          ],
+          "fingerprint": "fdf9ed206e4c"
         }
       ]
     },

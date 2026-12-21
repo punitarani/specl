@@ -101,7 +101,7 @@ describe('compiling specs', () => {
   it('SPEC-002: an invalid spec is reported with the path of the wrong field', async () => {
     const broken = cartSpec([
       CART_001.replace('verify: test', 'verify: { kind: recipe, steps: [] }'),
-      CART_002.replace('CART-002', 'cart-2'),
+      CART_002.replace('CART-002', 'cart.2'),
     ]);
     const output = await compileProblems({ 'specs/cart.specl.yaml': broken });
 
@@ -135,6 +135,33 @@ describe('compiling specs', () => {
     expect(output).toContain('CART-001');
     expect(output).toContain('duplicate-spec');
     expect(output).toContain('"cart"');
+  });
+
+  it('SPEC-017: a criterion ID in lowercase or with underscores compiles to the canonical form', async () => {
+    const project = await createProject({
+      'specs/user_auth.specl.yaml': cartSpec([
+        CART_001.replace('CART-001', 'cart_001'),
+        CART_002.replace('CART-002', 'cart-002'),
+      ]).replace('id: cart', 'id: user_auth'),
+    });
+    const result = await project.specl('compile');
+    const compiled = JSON.parse(await project.read('specs/generated/user_auth.json')) as {
+      id: string;
+      criteria: { id: string }[];
+    };
+
+    expect(result.code).toBe(0);
+    expect(compiled.id).toBe('user_auth');
+    expect(compiled.criteria.map((criterion) => criterion.id)).toEqual(['CART-001', 'CART-002']);
+  });
+
+  it('SPEC-017: two spellings of one criterion ID are a duplicate', async () => {
+    const output = await compileProblems({
+      'specs/cart.specl.yaml': cartSpec([CART_001, CART_002.replace('CART-002', 'Cart_001')]),
+    });
+
+    expect(output).toContain('duplicate-criterion');
+    expect(output).toContain('CART-001');
   });
 
   it('SPEC-005: a model criterion that names a missing transition is rejected', async () => {

@@ -32,6 +32,7 @@ Specs are typed data with stable criterion IDs, compiled to JSON and readable Ma
 | SPEC-014 | The published JSON Schemas match the contract | test | active |
 | SPEC-015 | A project without specs is an error | test | active |
 | SPEC-016 | A scope that matches no file is reported | test | active |
+| SPEC-017 | Criterion IDs may be declared in lowercase or with underscores | test | active |
 
 ### SPEC-001 · Every source language compiles to the same contract
 
@@ -153,3 +154,15 @@ Verified by a test whose name contains `SPEC-015`.
 Verified by a test whose name contains `SPEC-016`.
 
 ADR: [ADR-007](../../docs/adr/0007-amending-an-active-criterion.md) (proposed)
+
+### SPEC-017 · Criterion IDs may be declared in lowercase or with underscores
+
+- **When** a spec declares a criterion ID in any case, joined by hyphens or underscores, such as cart-001 or cart_001
+- **Then** the compiled contract holds the canonical uppercase, hyphenated form, such as CART-001
+- **And** every spelling of one ID is the same criterion, so declaring cart_001 and CART-001 is a duplicate
+- **And** tests and the attest and run commands may name it in any of those spellings
+- **And** spec IDs may be snake_case as well as kebab-case, such as user_auth
+
+Verified by a test whose name contains `SPEC-017`.
+
+ADR: [ADR-008](../../docs/adr/0008-lowercase-ids.md) (proposed)

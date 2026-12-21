@@ -149,5 +149,18 @@ export default defineSpec({
       verify: 'test',
       links: { adr: ['ADR-007'] },
     },
+    {
+      id: 'SPEC-017',
+      title: 'Criterion IDs may be declared in lowercase or with underscores',
+      when: 'a spec declares a criterion ID in any case, joined by hyphens or underscores, such as cart-001 or cart_001',
+      then: [
+        'the compiled contract holds the canonical uppercase, hyphenated form, such as CART-001',
+        'every spelling of one ID is the same criterion, so declaring cart_001 and CART-001 is a duplicate',
+        'tests and the attest and run commands may name it in any of those spellings',
+        'spec IDs may be snake_case as well as kebab-case, such as user_auth',
+      ],
+      verify: 'test',
+      links: { adr: ['ADR-008'] },
+    },
   ],
 });

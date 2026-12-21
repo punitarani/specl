@@ -15,7 +15,7 @@
     },
     "id": {
       "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+      "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$"
     },
     "title": {
       "type": "string",
@@ -162,7 +162,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\\d+$"
+            "pattern": "^[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*[-_]\\d+$"
           },
           "title": {
             "type": "string",
@@ -276,7 +276,7 @@
                       "tier": {
                         "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+                        "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$"
                       }
                     },
                     "required": [
@@ -307,7 +307,7 @@
                       "tier": {
                         "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+                        "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$"
                       }
                     },
                     "required": [
@@ -359,7 +359,7 @@
                       "tier": {
                         "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+                        "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$"
                       }
                     },
                     "required": [
@@ -437,7 +437,7 @@
                       "tier": {
                         "description": "The slower tier whose run proves this criterion, such as nightly. Left out: every gate run proves it.",
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+                        "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$"
                       }
                     },
                     "required": [
