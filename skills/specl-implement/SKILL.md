@@ -17,7 +17,9 @@ whether you did, from the sources, and you cannot change its verdict by editing 
    npx specl context --changed                # for everything changed on this branch
    ```
 
-   Read each listed criterion. For the full picture, open `specs/generated/<spec>.md`.
+   Read each listed criterion. For the full picture, open `specs/generated/<spec>.md`. In a
+   monorepo with a `specl.workspace.json`, run these from the root: each file is answered by the
+   package that holds it, and `specs/workspace/INDEX.md` lists every package's criteria.
 
    If the work has no criterion, stop and use the `specl-spec` skill first. Do not build behavior
    that no criterion asks for.

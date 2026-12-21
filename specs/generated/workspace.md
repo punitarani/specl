@@ -18,8 +18,8 @@ Several specl projects in one repository, with one index, one gate and unique ID
 | --- | --- | --- | --- |
 | WORK-001 | A criterion or spec ID declared in two projects is an error | test | active |
 | WORK-002 | Compiling at the root compiles every project and writes a root index | test | active |
-| WORK-003 | The root gate passes only when every gated project passes | test | draft |
-| WORK-004 | Context and brief at the root route files to their project | test | draft |
+| WORK-003 | The root gate passes only when every gated project passes | test | active |
+| WORK-004 | Context and brief at the root route files to their project | test | active |
 
 ### WORK-001 · A criterion or spec ID declared in two projects is an error
 
@@ -38,7 +38,7 @@ Verified by a test whose name contains `WORK-001`.
 
 Verified by a test whose name contains `WORK-002`.
 
-### WORK-003 · The root gate passes only when every gated project passes (draft)
+### WORK-003 · The root gate passes only when every gated project passes
 
 - **When** specl gate runs at the workspace root
 - **Then** each project is gated with the same flags and base, and the gate fails if any project fails
@@ -46,7 +46,7 @@ Verified by a test whose name contains `WORK-002`.
 
 Verified by a test whose name contains `WORK-003`.
 
-### WORK-004 · Context and brief at the root route files to their project (draft)
+### WORK-004 · Context and brief at the root route files to their project
 
 - **When** specl context or specl brief runs at the workspace root
 - **Then** each file is looked up in the deepest project that holds it

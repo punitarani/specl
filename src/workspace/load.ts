@@ -10,7 +10,7 @@ import { loadProject, type Project } from '../project.ts';
 const WORKSPACE_FILE = 'specl.workspace.json';
 
 /** One project of a workspace: its directory from the workspace root, and the project itself. */
-interface Member {
+export interface Member {
   dir: string;
   project: Project;
 }
@@ -109,4 +109,22 @@ export async function enclosingWorkspace(
     }
     current = parent;
   }
+}
+
+/** The project that holds a path from the workspace root: the deepest listed directory above it. */
+export function memberOf(workspace: LoadedWorkspace, file: string): Member | undefined {
+  const holds = (dir: string): boolean => dir === '.' || file === dir || file.startsWith(`${dir}/`);
+  return workspace.members
+    .filter((member) => holds(member.dir))
+    .toSorted((left, right) => right.dir.length - left.dir.length)[0];
+}
+
+/** A path from the workspace root, made relative to the project that holds it. */
+export function withinMember(member: Member, file: string): string {
+  return member.dir === '.' ? file : file.slice(member.dir.length + 1);
+}
+
+/** A path inside a project, made relative to the workspace root. */
+export function fromMember(member: Member, file: string): string {
+  return member.dir === '.' ? file : `${member.dir}/${file}`;
 }

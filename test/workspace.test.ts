@@ -108,3 +108,83 @@ describe('workspace compile', () => {
     expect((await repo.specl('compile', '--check')).code).toBe(1);
   });
 });
+
+interface WorkspaceVerdict {
+  ok: boolean;
+  projects: { dir: string; ok: boolean }[];
+  notGated: string[];
+  problems: { code: string }[];
+}
+
+describe('workspace gate', () => {
+  it('WORK-003: the root gate passes only when every project passes', async () => {
+    const { repo, web } = await monorepo();
+    await repo.specl('compile');
+    const green = await repo.json<WorkspaceVerdict>('gate', '--strict');
+    expect(green).toMatchObject({ ok: true, exitCode: 0, notGated: [] });
+    expect(green.projects.map((p) => [p.dir, p.ok])).toEqual([
+      ['packages/web', true],
+      ['services/api', true],
+    ]);
+    expect(await web.exists('.specl/evidence.json')).toBe(true);
+
+    await web.write({ 'reports/junit.xml': junitReport({ 'WEB-001: works': 'failed' }) });
+    const red = await repo.json<WorkspaceVerdict>('gate', '--strict');
+    expect(red).toMatchObject({ ok: false, exitCode: 1 });
+    expect((await repo.json<WorkspaceVerdict>('status', '--strict')).exitCode).toBe(0);
+  });
+
+  it('WORK-003: --project gates only those projects and never hides a duplicate', async () => {
+    const { repo, web } = await monorepo();
+    await repo.specl('compile');
+    await web.write({ 'reports/junit.xml': junitReport({ 'WEB-001: works': 'failed' }) });
+    const api = await repo.json<WorkspaceVerdict>('gate', '--strict', '--project', 'services/api');
+    expect(api).toMatchObject({ ok: true, notGated: ['packages/web'] });
+    expect(api.projects.map((p) => p.dir)).toEqual(['services/api']);
+
+    // A duplicate between two projects fails the root gate even when neither is gated.
+    const third = packageIn(repo, 'services/billing');
+    await third.write({ 'specs/billing.specl.yaml': spec('billing', 'WEB-001') });
+    await third.specl('compile');
+    const dodge = await repo.json<WorkspaceVerdict>('gate', '--project', 'services/api');
+    expect(dodge.ok).toBe(false);
+    expect(dodge.problems.map((p) => p.code)).toContain('workspace-duplicate-id');
+
+    expect((await repo.specl('gate', '--project', 'services/nope')).code).toBe(2);
+  });
+});
+
+describe('workspace context and brief', () => {
+  it('WORK-004: context at the root answers from the project that holds each file', async () => {
+    const { repo } = await monorepo();
+    await repo.specl('compile');
+    const result = await repo.specl(
+      'context',
+      'services/api/src/api.py',
+      'packages/web/src/web.ts',
+      'tools/x.sh',
+    );
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('== services/api ==\nAPI-001');
+    expect(result.stdout).toContain('spec: packages/web/specs/web.specl.yaml');
+    expect(result.stdout).toContain('In no project:\n    tools/x.sh');
+  });
+
+  it('WORK-004: brief at the root covers each project the diff touches', async () => {
+    const { repo, web } = await monorepo();
+    await repo.specl('compile');
+    await repo.commitAll();
+    await web.write({ 'src/web.ts': 'export const web = () => 2;\n' });
+    await repo.write({ 'tools/x.sh': 'echo\n' });
+    const brief = await repo.json<{ projects: { dir: string }[]; outside: string[] }>(
+      'brief',
+      '--base',
+      'main',
+    );
+    expect(brief.projects.map((p) => p.dir)).toEqual(['packages/web']);
+    expect(brief.outside).toEqual(['tools/x.sh']);
+    const text = (await repo.specl('brief', '--base', 'main')).stdout;
+    expect(text).toContain('# packages/web');
+    expect(text).toContain('WEB-001');
+  });
+});

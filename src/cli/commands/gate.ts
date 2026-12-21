@@ -3,7 +3,15 @@ import { formatEvidence, renderReport } from '../../evidence/report.ts';
 import { saveEvidence } from '../../evidence/store.ts';
 import { runGate, type GateOptions } from '../../gate.ts';
 import type { Evidence } from '../../model/evidence.ts';
-import { listFlag, stringFlag, type Command, type Invocation } from '../command.ts';
+import type { Project } from '../../project.ts';
+import { gateWorkspace } from '../../workspace/gate.ts';
+import {
+  listFlag,
+  stringFlag,
+  type Command,
+  type Invocation,
+  type WorkspaceInvocation,
+} from '../command.ts';
 
 const GATE_OPTIONS = {
   strict: { type: 'boolean' },
@@ -12,9 +20,10 @@ const GATE_OPTIONS = {
   run: { type: 'boolean' },
   'allow-spec-change': { type: 'boolean' },
   tier: { type: 'string' },
+  project: { type: 'string', multiple: true },
 } as const;
 
-function gateOptions({ flags, project }: Invocation): GateOptions {
+function gateOptions({ flags, project }: Pick<Invocation, 'flags' | 'project'>): GateOptions {
   const base = stringFlag(flags, 'base');
   const tier = stringFlag(flags, 'tier');
   if (tier !== undefined && !project.config.tiers.includes(tier)) {
@@ -45,7 +54,7 @@ export const gateCommand: Command = {
   name: 'gate',
   summary: 'Run every check and fail unless each criterion is proven. The command CI runs.',
   usage:
-    '[--strict] [--run] [--tier <name>] [--junit <glob>]... [--base <ref>] [--allow-spec-change]',
+    '[--strict] [--run] [--tier <name>] [--junit <glob>]... [--base <ref>] [--allow-spec-change] [--project <dir>]...',
   options: GATE_OPTIONS,
   async run(invocation) {
     const { project, report } = invocation;
@@ -60,6 +69,7 @@ export const gateCommand: Command = {
     report(evidence, text);
     return evidence.ok ? 0 : 1;
   },
+  workspace: (invocation) => workspaceGate(invocation, true),
 };
 
 export const statusCommand: Command = {
@@ -73,4 +83,22 @@ export const statusCommand: Command = {
     report(evidence, formatEvidence(evidence));
     return 0;
   },
+  workspace: (invocation) => workspaceGate(invocation, false),
 };
+
+/** The gate at a workspace root: every project, or the ones named with --project. */
+async function workspaceGate(invocation: WorkspaceInvocation, save: boolean): Promise<number> {
+  const { workspace, flags, report } = invocation;
+  const verdict = await gateWorkspace(workspace, {
+    names: listFlag(flags, 'project'),
+    save,
+    options: (project: Project) => ({
+      ...gateOptions({ flags, project }),
+      ...(save ? {} : { runRecipes: false }),
+    }),
+  });
+  const { text, ...data } = verdict;
+  const ending = save ? `\n\n${verdict.ok ? 'Gate passed.' : 'Gate failed.'}` : '';
+  report(data, `${text}${ending}`);
+  return save && !verdict.ok ? 1 : 0;
+}
