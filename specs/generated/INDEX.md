@@ -161,7 +161,7 @@ A spec is a plan written before the code and proven after it: one Markdown file 
 | planning#break-stale | A Break whose text no longer occurs fails the gate | test | active |
 | planning#no-generated-files | Nothing is generated into the repository by default | test | active |
 | planning#brief-shows-weakening | brief shows every weakening with old and new | test | active |
-| planning#context-rules | context gives the rules for a file and nothing else | test | draft |
+| planning#context-rules | context gives the rules for a file and nothing else | test | active |
 | planning#import-keeps-ids | import converts a 0.x spec to Markdown and keeps its IDs | test | draft |
 
 ## Strength of proof

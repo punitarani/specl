@@ -433,7 +433,7 @@ packages a change touches, and a CI template for anything but npm.
 | `specl record [--junit <glob>] -- <test command>`                       | Run the tests and bind each JUnit report they write to the content they ran on.           |
 | `specl attest <id> --pass\|--fail --by <name>`                          | Record a manual check. Commit the file it writes.                                         |
 | `specl drift [--base <ref>]`                                            | Show drift findings for the current diff.                                                 |
-| `specl context [file]... [--changed]`                                   | List the criteria that govern files.                                                      |
+| `specl context [file]... [--changed] [--all]`                           | The rules that govern files: statement, Proof, Break, decisions, open questions.          |
 | `specl brief [--base <ref>] [--max-bytes <n>]`                          | Everything a reviewer needs for a diff: criteria, why, verdicts, tests, documents, drift. |
 | `specl scaffold [id]... [--framework vitest\|jest\|playwright\|pytest]` | Print pending tests for criteria no test names yet.                                       |
 | `specl paths <spec> [machine]`                                          | List paths through a state machine, for model-based tests.                                |
