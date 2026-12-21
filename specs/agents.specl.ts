@@ -33,12 +33,15 @@ export default defineSpec({
       title: 'Init leaves a repository that passes the gate',
       when: 'init runs in a repository without specl',
       then: [
-        'the config, a starter spec, the generated files, AGENTS.md, CLAUDE.md and the skills exist',
+        'the config, a Markdown starter spec, AGENTS.md, CLAUDE.md and the skills exist',
+        'nothing is written to the generated directory',
         'the evidence directory is ignored by git',
         'the gate passes',
-        'a repository without a package.json gets a JSON config and a YAML starter spec',
+        'a repository without a package.json gets a JSON config',
       ],
       verify: 'test',
+      changeReason:
+        'ADR-034: init no longer writes generated files, and the starter spec is a Markdown plan.',
     },
     {
       id: 'AGENT-003',

@@ -1,7 +1,15 @@
 ---
 spec: planning
 owners: [punitarani]
-code: [src/markdown/**, src/breaks/**, src/compile/load.ts, src/model/spec.ts, src/model/ids.ts]
+code:
+  [
+    src/markdown/**,
+    src/breaks/**,
+    src/drift/base-index.ts,
+    src/compile/load.ts,
+    src/model/spec.ts,
+    src/model/ids.ts,
+  ]
 ---
 
 # Spec-first planning
@@ -109,7 +117,11 @@ Proof: test/breaks.test.ts > Breaks in the gate > a Break that plants its bug in
 
 The gate SHALL check generated output only in a project that keeps it, and `specl init` SHALL not
 write it.
-Proof: planned (step 5)
+Proof: test/no-generated.test.ts > no generated files > the gate passes a project that keeps no generated directory
+Proof: test/no-generated.test.ts > no generated files > a project that keeps its generated directory is still checked
+Proof: test/no-generated.test.ts > no generated files > two branches that each add a rule conflict only in the spec they both change
+Proof: test/agents.test.ts > specl init > AGENT-002: init sets up a repository that passes the gate
+Break: src/compile/output.ts `onDisk.length === 0 && !writing` -> `false`
 
 ### brief-shows-weakening: brief shows every weakening with old and new
 
@@ -137,7 +149,7 @@ Proof: planned (step 8)
 2. [x] Proof links and states: proof-links, proof-miss-names-closest, three-states
 3. [x] Ready check: ready-check
 4. [x] Breaks in the gate: break-caught, break-stale, breaks-scoped
-5. [ ] No generated files: no-generated-files
+5. [x] No generated files: no-generated-files
 6. [ ] Weakening goes to a person: brief-shows-weakening
 7. [ ] Context for agents: context-rules
 8. [ ] Import from 0.x: import-keeps-ids

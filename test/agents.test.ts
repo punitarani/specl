@@ -114,10 +114,7 @@ describe('specl init', () => {
     expect(result.code).toBe(0);
     for (const file of [
       'specl.config.ts',
-      'specs/example.specl.ts',
-      'specs/example.md',
-      'specs/generated/INDEX.md',
-      'specs/generated/example.json',
+      'specs/example.specl.md',
       'AGENTS.md',
       'CLAUDE.md',
       '.github/workflows/specl.yml',
@@ -129,8 +126,9 @@ describe('specl init', () => {
     }
     expect(await project.read('.gitignore')).toBe('.specl/\n');
     expect(await project.read('CLAUDE.md')).toBe('@AGENTS.md\n');
+    expect(await project.exists('specs/generated'), 'nothing generated').toBe(false);
     expect((await project.specl('gate')).code).toBe(0);
-    expect((await project.specl('compile', '--check')).code).toBe(0);
+    expect((await project.specl('ready')).code).toBe(0);
   });
 
   it('AGENT-013: init writes the configured command everywhere it installs one', async () => {
@@ -178,15 +176,15 @@ describe('specl init', () => {
     const project = await createProject({});
     await project.specl('init');
 
-    expect(await project.read('AGENTS.md')).toContain('`npx @punitarani/specl gate`');
+    expect(await project.read('AGENTS.md')).toContain('`npx @punitarani/specl gate --run`');
   });
 
-  it('AGENT-002: a repository without Node tooling gets YAML and JSON instead', async () => {
+  it('AGENT-002: a repository without Node tooling gets a JSON config', async () => {
     const project = await createProject();
     await project.specl('init', '--skip-skills');
 
     expect(await project.exists('specl.config.json')).toBe(true);
-    expect(await project.exists('specs/example.specl.yaml')).toBe(true);
+    expect(await project.exists('specs/example.specl.md')).toBe(true);
     expect(await project.exists('.claude/skills')).toBe(false);
     expect((await project.specl('gate')).code).toBe(0);
   });
@@ -199,7 +197,7 @@ describe('specl init', () => {
       '.claude/settings.json': '{"permissions":{"allow":["Bash(pnpm test)"]}}',
     });
     await project.specl('init', '--guard');
-    await project.write({ 'specs/example.specl.ts': await project.read('specs/example.specl.ts') });
+    await project.write({ 'specs/example.specl.md': await project.read('specs/example.specl.md') });
     const edited = (await project.read('specl.config.ts')).replace('reports/', 'out/');
     await project.write({ 'specl.config.ts': edited });
     const before = await project.read('AGENTS.md');

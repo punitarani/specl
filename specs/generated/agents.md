@@ -44,10 +44,11 @@ Verified by a test whose name contains `AGENT-001`.
 ### AGENT-002 · Init leaves a repository that passes the gate
 
 - **When** init runs in a repository without specl
-- **Then** the config, a starter spec, the generated files, AGENTS.md, CLAUDE.md and the skills exist
+- **Then** the config, a Markdown starter spec, AGENTS.md, CLAUDE.md and the skills exist
+- **And** nothing is written to the generated directory
 - **And** the evidence directory is ignored by git
 - **And** the gate passes
-- **And** a repository without a package.json gets a JSON config and a YAML starter spec
+- **And** a repository without a package.json gets a JSON config
 
 Verified by a test whose name contains `AGENT-002`.
 

@@ -35,12 +35,23 @@ export function buildOutputs(contract: Contract, outDir: string): Map<string, st
   return outputs;
 }
 
-/** Compares the generated directory on disk with what the sources produce. */
+/**
+ * Compares the generated directory on disk with what the sources produce. A project that keeps no
+ * generated directory has nothing to compare, so nothing is stale (ADR-034).
+ */
 export async function staleOutputs(
   project: Project,
   outputs: ReadonlyMap<string, string>,
+  writing = false,
 ): Promise<StaleOutput[]> {
   const { root, config } = project;
+  const onDisk = await findFiles(root, [
+    `${config.outDir}/*.{json,md}`,
+    `${config.outDir}/schema/*.schema.json`,
+  ]);
+  if (onDisk.length === 0 && !writing) {
+    return [];
+  }
   const stale: StaleOutput[] = [];
   for (const [file, expected] of outputs) {
     const actual = await readTextIfExists(path.join(root, file));
@@ -48,10 +59,6 @@ export async function staleOutputs(
       stale.push({ file, state: actual === undefined ? 'missing' : 'changed' });
     }
   }
-  const onDisk = await findFiles(root, [
-    `${config.outDir}/*.{json,md}`,
-    `${config.outDir}/schema/*.schema.json`,
-  ]);
   const extra = onDisk.filter((file) => !outputs.has(file));
   return [...stale, ...extra.map((file) => ({ file, state: 'extra' as const }))];
 }
@@ -61,7 +68,7 @@ export async function writeOutputs(
   project: Project,
   outputs: ReadonlyMap<string, string>,
 ): Promise<StaleOutput[]> {
-  const stale = await staleOutputs(project, outputs);
+  const stale = await staleOutputs(project, outputs, true);
   await Promise.all(
     stale.map(({ file, state }) => {
       const target = path.join(project.root, file);

@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import * as fc from 'fast-check';
@@ -244,9 +245,14 @@ export default defineSpec({ id: 'cart', title: 'Cart', criteria: [] });
 
   it('SPEC-008: compile --check fails when generated files are stale, missing or left over', async () => {
     const project = await createProject({ 'specs/cart.specl.yaml': cartSpec() });
-    expect((await project.specl('compile', '--check')).code).toBe(1);
+    // A project that keeps no generated directory has nothing that can be stale.
+    expect((await project.specl('compile', '--check')).code).toBe(0);
     await project.specl('compile');
     expect((await project.specl('compile', '--check')).code).toBe(0);
+    await rm(path.join(project.root, 'specs/generated/cart.md'));
+    const missing = await project.specl('compile', '--check');
+    expect(missing.code).toBe(1);
+    expect(missing.stdout).toContain('missing specs/generated/cart.md');
 
     await project.write({ 'specs/cart.specl.yaml': cartSpec([CART_001, CART_002]) });
     const changed = await project.specl('compile', '--check');

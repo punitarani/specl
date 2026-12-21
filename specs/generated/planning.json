@@ -6,6 +6,7 @@
   "scope": [
     "src/markdown/**",
     "src/breaks/**",
+    "src/drift/base-index.ts",
     "src/compile/load.ts",
     "src/model/spec.ts",
     "src/model/ids.ts"
@@ -80,7 +81,7 @@
     {
       "step": 5,
       "title": "No generated files",
-      "done": false,
+      "done": true,
       "rules": [
         "planning#no-generated-files"
       ]
@@ -144,6 +145,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -175,6 +177,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -200,6 +203,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -231,6 +235,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -253,6 +258,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -276,6 +282,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -301,6 +308,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -335,6 +343,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -359,6 +368,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -382,6 +392,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -390,20 +401,31 @@
     {
       "id": "planning#no-generated-files",
       "title": "Nothing is generated into the repository by default",
-      "status": "draft",
+      "status": "active",
       "text": "The gate SHALL check generated output only in a project that keeps it, and `specl init` SHALL not write it.",
       "verify": {
-        "kind": "test"
+        "kind": "test",
+        "proof": [
+          "test/no-generated.test.ts > no generated files > the gate passes a project that keeps no generated directory",
+          "test/no-generated.test.ts > no generated files > a project that keeps its generated directory is still checked",
+          "test/no-generated.test.ts > no generated files > two branches that each add a rule conflict only in the spec they both change",
+          "test/agents.test.ts > specl init > AGENT-002: init sets up a repository that passes the gate"
+        ]
       },
       "labels": [
         "step-5"
       ],
-      "planned": {
-        "step": 5
-      },
+      "breaks": [
+        {
+          "file": "src/compile/output.ts",
+          "from": "onDisk.length === 0 && !writing",
+          "to": "false"
+        }
+      ],
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -429,6 +451,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -451,6 +474,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"
@@ -473,6 +497,7 @@
       "scope": [
         "src/markdown/**",
         "src/breaks/**",
+        "src/drift/base-index.ts",
         "src/compile/load.ts",
         "src/model/spec.ts",
         "src/model/ids.ts"

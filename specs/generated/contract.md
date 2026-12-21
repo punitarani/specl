@@ -92,10 +92,11 @@ Verified by a test whose name contains `SPEC-007`.
 - **Given** generated files that are missing, out of date or left over from a removed spec
 - **When** the compiler runs in check mode
 - **Then** it fails and lists each such file without changing anything
+- **And** in a project that keeps no generated directory, nothing is stale
 
 Verified by a test whose name contains `SPEC-008`.
 
-ADR: [ADR-003](../../docs/adr/0003-spec-files-and-generated-output.md)
+ADR: [ADR-003](../../docs/adr/0003-spec-files-and-generated-output.md), [ADR-034](../../docs/adr/0034-no-generated-files.md) (proposed)
 
 ### SPEC-009 · Models from a schema library become JSON Schema
 

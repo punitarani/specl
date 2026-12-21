@@ -8,7 +8,7 @@ A spec is a plan written before the code and proven after it: one Markdown file 
 | --- | --- |
 | Spec | `planning` |
 | Source | [specs/planning.specl.md](../planning.specl.md) |
-| Scope | `src/markdown/**`, `src/breaks/**`, `src/compile/load.ts`, `src/model/spec.ts`, `src/model/ids.ts` |
+| Scope | `src/markdown/**`, `src/breaks/**`, `src/drift/base-index.ts`, `src/compile/load.ts`, `src/model/spec.ts`, `src/model/ids.ts` |
 | Out of scope | generating code from specs; a model call inside the gate. |
 
 ## Criteria
@@ -25,7 +25,7 @@ A spec is a plan written before the code and proven after it: one Markdown file 
 | planning#break-caught | A Break counts only when a linked test fails on it | test | active |
 | planning#breaks-scoped | Only the Breaks of changed rules run | test | active |
 | planning#break-stale | A Break whose text no longer occurs fails the gate | test | active |
-| planning#no-generated-files | Nothing is generated into the repository by default | test | draft |
+| planning#no-generated-files | Nothing is generated into the repository by default | test | active |
 | planning#brief-shows-weakening | brief shows every weakening with old and new | test | draft |
 | planning#context-rules | context gives the rules for a file and nothing else | test | draft |
 | planning#import-keeps-ids | import converts a 0.x spec to Markdown and keeps its IDs | test | draft |
@@ -110,7 +110,7 @@ Verified by a test whose name contains `planning#break-stale`.
 
 Labels: `step-4`
 
-### planning#no-generated-files · Nothing is generated into the repository by default (draft)
+### planning#no-generated-files · Nothing is generated into the repository by default
 
 The gate SHALL check generated output only in a project that keeps it, and `specl init` SHALL not write it.
 
